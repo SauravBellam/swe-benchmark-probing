@@ -4,9 +4,8 @@ A new project: the final, submitted version of Paper 2 (ACL ARR, Interpretabilit
 
 | File | Content |
 |---|---|
-| `DESIGN.md` | **The authoritative design and methodology**: questions, data (development / test split), models, harness, hypotheses (H1–H3 behaviour; PR1–PR6 probe), statistics, hardware, budget, safeguards, order of work, deviations log. |
+| `DESIGN.md` | **The authoritative design and methodology**: questions, data (development / test split), models, harness, hypotheses (H1–H3 behaviour; PR1–PR6 probe), statistics, hardware, budget, safeguards, order of work, anticipated reviewer objections with pre-registered tests (§13), deviations log. |
 | `EXPLORATION.md` | What the earlier exploration (`../Coding_Graphs/`) established and why it shaped the design. Development evidence only, never findings. |
-| `OBJECTIONS.md` | Anticipated reviewer objections, each with a pre-registered test, decision rule, cost and build status. |
 | `literature.md` | Literature used (Parts C and D of the project literature review, with references). |
 | `code/` | Code for the confirmatory runs (below). |
 
@@ -30,5 +29,6 @@ Every script has a `--selftest` / `selftest` mode.
 2. Gemma 4 template adapter for the probe replay.
 3. Adapt `analysis_behaviour.py`.
 4. Fit checks on the 2× RTX 5090 instance.
-5. End-to-end smoke run on development tasks.
-6. Freeze commit.
+5. Code for the §13 objection tests (DESIGN §12 lists the components).
+6. End-to-end smoke run on development tasks.
+7. Freeze commit.
