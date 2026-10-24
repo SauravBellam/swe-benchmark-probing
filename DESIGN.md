@@ -4,7 +4,7 @@
 
 **Target venue:** ACL (via ARR), Interpretability & Analysis of Models for NLP track, January 2027 cycle. Long paper: 8 pages plus a mandatory Limitations section, the Responsible NLP checklist and appendices.
 
-**Status:** DESIGN, not frozen. It is frozen by a git commit once the pre-freeze steps (§13) are done; that commit hash and date are the protocol freeze. Every change after the freeze goes in the deviations log (§15).
+**Status:** DESIGN, not frozen. **The freeze waits for external review**: it is not done until a reviewing professor has responded, even if every pre-freeze step (§13) is complete. Once frozen, it is fixed by a git commit; that commit hash and date are the protocol freeze. Every change after the freeze goes in the deviations log (§15).
 
 Everything done before this project, in `../Coding_Graphs/`, is **exploration**. It shaped this design. No exploratory number is reported as a finding; the paper may mention exploration only as "development", labelled as such. See `EXPLORATION.md`.
 
