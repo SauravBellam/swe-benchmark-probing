@@ -340,6 +340,7 @@ def graph_for(iid, files):
 
 
 NO_THINK = False    # --no-think: Qwen3 hybrid models (e.g. Qwen3-8B) answer without a thinking block
+MAX_TOKENS = 2048   # --max-tokens: per request (thinking-on runs use more, since reasoning tokens count against it)
 TEMPERATURE = 0.0   # --temperature
 SEED = None         # --seed: per-request sampling seed (vLLM), for reproducible T>0 runs
 FORCE_FIRST = {}    # --force-first "E=semantic_search;T=find_entity,graph_neighbors": tools required on turns 0, 1, ...
@@ -383,7 +384,7 @@ def run_agent(repo, issue, arm, gold, url, model):
         try:  # a turn without a tool call makes the next turn require one (at T=0 the model otherwise repeats itself)
             choice = ({"type": "function", "function": {"name": forced_tool}} if forced_tool
                       else "required" if force else "auto")
-            r = chat(url, model, msgs, tools, choice, FORCED_MAX_TOKENS if forced_tool else 2048)
+            r = chat(url, model, msgs, tools, choice, FORCED_MAX_TOKENS if forced_tool else MAX_TOKENS)
         except Exception as e:  # context overflow or server error ends the episode
             steps.append({"step": step, "error": str(e)[:200]}); break
         u = r.get("usage", {}); usage = u.get("total_tokens", usage)
@@ -574,7 +575,7 @@ def main():
     ap.add_argument("--embed-model", default="Qwen/Qwen3-Embedding-0.6B", help="hub id or local directory (offline runs)")
     ap.add_argument("--embedder", choices=["qwen", "potion", "st"], default="qwen",
                     help="B6: potion = weak static embedder; A3: st = sentence-transformers model given by --embed-model")
-    ap.add_argument("--max-steps", type=int, default=30)
+    ap.add_argument("--max-steps", type=int, default=30); ap.add_argument("--max-tokens", type=int, default=2048)
     ap.add_argument("--temperature", type=float, default=0.0); ap.add_argument("--seed", type=int)
     ap.add_argument("--force-first", default="", help="e.g. 'E=semantic_search;T=find_entity,graph_neighbors'")
     ap.add_argument("--graph-style", choices=["raw", "compressed"], default="raw")
@@ -584,12 +585,12 @@ def main():
     ap.add_argument("--only-pairs", help="file of 'instance_id arm' lines: run exactly these episodes (harness-fix reruns)")
     ap.add_argument("--skip-sample", type=int, default=0, help="drop the seeded K-per-bucket sample (B1: --per-bucket 0 --skip-sample 40 = 340 tasks)")
     a = ap.parse_args()
-    global NO_THINK, TEMPERATURE, SEED, FORCE_FIRST, MAX_STEPS, GRAPH_STYLE, GRAPH_OBS, SCRIPTED_HOP2, GRAPH_CACHE, PROMPT_VARIANT
+    global NO_THINK, TEMPERATURE, SEED, FORCE_FIRST, MAX_STEPS, GRAPH_STYLE, GRAPH_OBS, SCRIPTED_HOP2, GRAPH_CACHE, PROMPT_VARIANT, MAX_TOKENS
     GRAPH_CACHE = a.graph_cache
     MAX_STEPS, GRAPH_STYLE, GRAPH_OBS, SCRIPTED_HOP2 = a.max_steps, a.graph_style, a.graph_obs_chars, a.scripted_hop2
     print(f"config: graph_style {GRAPH_STYLE} graph_obs_chars {GRAPH_OBS} scripted_hop2 {SCRIPTED_HOP2} max_steps {MAX_STEPS}", flush=True)
     NO_THINK, TEMPERATURE, SEED, FORCE_FIRST = a.no_think, a.temperature, a.seed, parse_force_first(a.force_first)
-    PROMPT_VARIANT = a.prompt_variant
+    PROMPT_VARIANT, MAX_TOKENS = a.prompt_variant, a.max_tokens
     print(f"config: model {a.model} temperature {TEMPERATURE} seed {SEED} force_first {FORCE_FIRST} no_think {NO_THINK}", flush=True)
     if a.selftest: return selftest()
     if not a.model: raise SystemExit("--model is required (no default model)")

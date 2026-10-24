@@ -1,23 +1,96 @@
-"""Synthetic scale-curve outputs with known effects, to test SC9's statistics: 120 tasks, 6 Qwen sizes + 14B-FP8, 4 arms,
-greedy + 4 seeds. True accuracy: G rises with size; tool gain (ET-G) is 0.20 at 1.7B/4B and 0.02 at 32B; 4B-ET = 32B-G.
-  python make_synthetic_sc9.py OUT_ROOT"""
-import json, os, random, sys
-out = sys.argv[1]; rnd = random.Random(1)
-G = {"qwen3-0.6b": .02, "qwen3-1.7b": .05, "qwen3-4b": .12, "qwen3-8b": .18, "qwen3-14b": .30, "qwen3-32b-fp8": .32, "qwen3-14b-fp8": .29}
-GAIN = {"qwen3-0.6b": .05, "qwen3-1.7b": .20, "qwen3-4b": .20, "qwen3-8b": .16, "qwen3-14b": .10, "qwen3-32b-fp8": .02, "qwen3-14b-fp8": .10}
-NB = {"qwen3-0.6b": "SC1_qwen3_0.6b", "qwen3-1.7b": "SC2_qwen3_1.7b", "qwen3-4b": "SC3_qwen3_4b", "qwen3-8b": "SC4_qwen3_8b",
-      "qwen3-14b": "SC5_qwen3_14b", "qwen3-32b-fp8": "SC6_qwen3_32b_fp8", "qwen3-14b-fp8": "SC7_qwen3_14b_fp8"}
-diff = {f"t{i}": rnd.gauss(0, 1.2) for i in range(120)}       # task difficulty shared across models (makes pairing matter)
-bk = ["hop0", "hop1", "hop2", "hop3+"]
-for m, nb in NB.items():
-    for dec in ["greedy"] + [f"t07_seed{s}" for s in (1, 2, 3, 4)]:
-        d = f"{out}/scale_curve/{nb}/{m}_{dec}/core"; os.makedirs(d, exist_ok=True)
-        with open(f"{d}/results.jsonl", "w") as f:
-            for t, z in diff.items():
-                for arm, eff in (("G", 0), ("E", GAIN[m] * .8), ("T", GAIN[m] * .7), ("ET", GAIN[m])):
-                    p = min(.98, max(.01, (G[m] + eff) * (1.6 if z < -0.5 else 1.0 if z < 0.7 else 0.4)))
-                    y = float(rnd.random() < p)
-                    f.write(json.dumps({"instance_id": t, "arm": arm, "bucket": bk[int(t[1:]) % 4], "func_acc10": y, "file_acc5": max(y, float(rnd.random() < .5)),
-                                        "gold": ["a.py:f"], "submitted": ["a.py:f"] if y else ["a.py:g"], "tokens": 3000, "seconds": 5.0,
-                                        "n_steps": 6, "gold_revealed": ["a.py:f"] if rnd.random() < .6 else [], "error": None}) + "\n")
-print("wrote", out)
+"""Synthetic behavioural results with known effects, in the runner's layout, to test analysis_behaviour.py.
+Planted: G accuracy rises with size; ET - G gain 0.20 at Qwen3-1.7B / 4B and 0.02 at 32B (H2 supported), Gemma E2B / E4B
+0.15 vs 12B 0.02 (replication supported); Qwen3-4B-ET = Qwen3-32B-G (H3 non-inferior, under every prompt); arm N at
+0.1 x G except Gemma E2B at 0.8 x G (flagged); thinking removes the gain for 14B only; FP8 = BF16; the A100 copy of the
+Qwen3-4B runs equals the RTX 5090 runs up to 3% flipped outcomes (equivalent), the shifted copy is 0.10 higher (not).
+  python test/synth_behaviour.py OUT_DIR --check"""
+import argparse, json, os, random, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+G = {"qwen3-0.6b": .02, "qwen3-1.7b": .05, "qwen3-4b": .30, "qwen3-8b": .25, "qwen3-14b": .32, "qwen3-32b-fp8": .50,
+     "qwen3-14b-fp8": .32, "gemma-e2b": .10, "gemma-e4b": .15, "gemma-12b": .30}
+GAIN = {"qwen3-0.6b": .05, "qwen3-1.7b": .20, "qwen3-4b": .20, "qwen3-8b": .16, "qwen3-14b": .10, "qwen3-32b-fp8": .02,
+        "qwen3-14b-fp8": .10, "gemma-e2b": .15, "gemma-e4b": .15, "gemma-12b": .02}
+N_TASKS, SEEDS = 300, ["greedy"] + [f"t07_seed{s}" for s in (1, 2, 3, 4)]
+
+
+def write(root, block, tag, run, rows):
+    d = os.path.join(root, block, tag, run); os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "results.jsonl"), "w") as f: f.writelines(json.dumps(r) + "\n" for r in rows)
+
+
+def ep(task, arm, y, bucket):
+    return {"instance_id": task, "arm": arm, "bucket": bucket, "gold": ["a.py:f"], "submitted": ["a.py:f"] if y else ["a.py:g"],
+            "func_acc10": float(y), "file_acc5": float(y), "func_recall10": float(y), "tokens": 1000, "seconds": 1.0, "n_steps": 5,
+            "gold_revealed": ["a.py:f"] if y else [], "steps": [{"step": 0, "tool": "grep"}]}
+
+
+def make(root, rnd):
+    tasks = {f"django__django-{i}": rnd.gauss(0, 1) for i in range(N_TASKS)}
+    bk = ["hop0", "hop1", "hop2", "hop3+"]
+    p = lambda base, z: min(.97, max(.01, base * (1.5 if z < -.5 else 1.0 if z < .7 else .5)))
+    out = {}
+    for tag in G:
+        block = "B3" if tag == "qwen3-14b-fp8" else "B1"
+        for dec in (SEEDS[:3] if tag == "qwen3-14b-fp8" else SEEDS):
+            rows = []
+            for n, (t, z) in enumerate(tasks.items()):
+                for arm, eff in (("G", 0), ("E", GAIN[tag] * .8), ("T", GAIN[tag] * .7), ("ET", GAIN[tag])):
+                    y = rnd.random() < p(G[tag] + eff, z); rows.append(ep(t, arm, y, bk[n % 4])); out[(tag, dec, t, arm)] = y
+            write(root, block, tag, dec, rows)
+        if tag != "qwen3-14b-fp8":   # arm N
+            for dec in SEEDS[:3]:
+                k = .8 if tag == "gemma-e2b" else .1
+                write(root, "B2", tag, dec, [ep(t, "N", rnd.random() < p(k * G[tag], z), bk[n % 4]) for n, (t, z) in enumerate(tasks.items())])
+    for tag in ("qwen3-4b", "qwen3-32b-fp8"):   # prompt wording, greedy
+        for v in ("p1", "p2"):
+            write(root, "B4", tag, f"greedy_{v}", [ep(t, arm, rnd.random() < p(G[tag] + (GAIN[tag] if arm == "ET" else 0), z), bk[n % 4])
+                                                   for n, (t, z) in enumerate(tasks.items()) for arm in ("G", "ET")])
+    for tag, gain in (("qwen3-4b", GAIN["qwen3-4b"]), ("qwen3-14b", -0.10)):   # thinking on: 14B loses its gain
+        for dec in SEEDS[:3]:
+            write(root, "B5", tag, f"{dec}_think", [ep(t, arm, rnd.random() < p(G[tag] + (gain if arm == "ET" else 0), z), bk[n % 4])
+                                                     for n, (t, z) in enumerate(tasks.items()) for arm in ("G", "ET")])
+    return tasks, out, bk
+
+
+def make_a100(root, tasks, out, bk, rnd, shift):
+    for dec in ("t07_seed1", "t07_seed2"):
+        rows = []
+        for n, t in enumerate(tasks):
+            for arm in ("G", "ET"):
+                y = out[("qwen3-4b", dec, t, arm)]
+                if rnd.random() < .03: y = not y
+                if arm == "ET" and shift and not y and rnd.random() < shift / (1 - .45): y = True
+                rows.append(ep(t, arm, y, bk[n % 4]))
+        write(root, "X2", "qwen3-4b", dec, rows)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("--check", action="store_true"); a = ap.parse_args()
+    rnd = random.Random(1); tasks, out, bk = make(os.path.join(a.out, "r5090"), rnd)
+    make_a100(os.path.join(a.out, "rA100_same"), tasks, out, bk, rnd, 0.0)
+    make_a100(os.path.join(a.out, "rA100_shift"), tasks, out, bk, rnd, 0.10)
+    print("wrote", a.out)
+    if a.check:
+        def run(*x):
+            r = subprocess.run([sys.executable, os.path.join(HERE, "..", "analysis_behaviour.py"), *x, "--reps", "2000"], capture_output=True, text=True)
+            if r.returncode: print(r.stdout[-3000:], r.stderr[-3000:]); raise SystemExit("analysis_behaviour failed")
+        run("main", "--results", os.path.join(a.out, "r5090"), "--out", os.path.join(a.out, "analysis"))
+        R = json.load(open(os.path.join(a.out, "analysis", "behaviour_analysis.json")))
+        h1 = {(t["model"], t["arm"]): t for t in R["H1_canonical"]}
+        assert h1[("qwen3-4b", "ET")]["supported"] and not h1[("qwen3-32b-fp8", "ET")]["supported"], "H1"
+        assert R["H2"]["PRIMARY_directional"]["supported"], R["H2"]["PRIMARY_directional"]
+        assert R["H2_gemma_replication"]["PRIMARY_directional"]["supported"], "gemma replication"
+        assert "gee_omnibus" in R["H2"] and "gee_error" not in R["H2"], R["H2"].get("gee_error")
+        assert R["H3"]["non_inferior"] and R["H3"]["holds_under_all_prompts"], R["H3"]
+        assert [m for m, f in R["arm_N"].items() if f["memorisation_flag"]] == ["gemma-e2b"], R["arm_N"]
+        assert R["thinking"]["qwen3-14b"]["depends_on_thinking"] and not R["thinking"]["qwen3-4b"]["depends_on_thinking"], R["thinking"]
+        assert all(abs(v["delta"]) < 0.05 for v in R["fp8_control_14b"].values()), R["fp8_control_14b"]
+        assert "H1_canonical_excl_hop0" in R and "H1_canonical_valid_only" in R and "H1_exact" in R
+        for nm, eq in (("rA100_same", True), ("rA100_shift", False)):
+            run("xhw", "--a", os.path.join(a.out, "r5090"), "--b", os.path.join(a.out, nm), "--out", os.path.join(a.out, f"xhw_{nm}.json"))
+            X = json.load(open(os.path.join(a.out, f"xhw_{nm}.json")))
+            assert X["ET_accuracy"]["equivalent"] == eq, (nm, X["ET_accuracy"])
+        print("H2 primary", R["H2"]["PRIMARY_directional"]["delta"], R["H2"]["PRIMARY_directional"]["lower95_one_sided"],
+              "| H3 lower", R["H3"]["lower95_one_sided"], "| thinking 14B", R["thinking"]["qwen3-14b"]["gain_thinking_on"]["delta"])
+        print("synthetic behaviour check OK")

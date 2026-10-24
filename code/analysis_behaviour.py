@@ -1,41 +1,34 @@
-# SC9: final confirmatory analysis (source of SC9_final_analysis.ipynb; cells are separated by '# %%').
-# Pre-specified in v2/README.md Section 0.2 / RESEARCH_PLAN.md. Primary metric: canonical function Acc@10 on the T=0.7 seeds.
-# Locally: SC9_ROOT=<dir containing scale_curve/> SC9_GRAPHS=<dir of <instance>.pkl.gz> python sc9_final_analysis.py
-import os, sys, json, glob, gzip, pickle, re, random, math, collections, subprocess, tarfile
-ROOT = os.environ.get("SC9_ROOT")
-if not ROOT:
-    from google.colab import drive
-    drive.mount("/content/drive"); ROOT = "/content/drive/MyDrive/graphcomp_paper2"
-SC = f"{ROOT}/scale_curve"; OUT = f"{SC}/final"; os.makedirs(OUT, exist_ok=True)
-GRAPHS = os.environ.get("SC9_GRAPHS") or "/content/graphs"
-if not os.path.isdir(GRAPHS) and os.path.exists(f"{ROOT}/precomputed/graphs.tar"):
-    tarfile.open(f"{ROOT}/precomputed/graphs.tar").extractall(os.path.dirname(GRAPHS))   # the tar holds graphs/<instance>.pkl.gz
-try:
-    import statsmodels.api as sm, statsmodels.formula.api as smf, pandas as pd
-except ImportError:
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "statsmodels", "pandas", "tabulate"], check=True)
-    import statsmodels.api as sm, statsmodels.formula.api as smf, pandas as pd
-import statsmodels
-print("statsmodels", statsmodels.__version__, "| runs under", SC, "| graphs", GRAPHS, os.path.isdir(GRAPHS))
+"""Behavioural analysis (DESIGN 6) and the cross-hardware behavioural check (DESIGN 12.2).
 
-# %%
-# canonical scoring (identical to the per-notebook analysis cell and to the audit's rescoring)
+Results layout (written by runner.py): ROOT/<block>/<model tag>/<run>/results.jsonl, run = <decoding>[_<prompt variant>][_think],
+decoding = greedy | t07_seed<k>. Blocks: B1 main, B2 arm N, B3 FP8 control, B4 prompt wording, B5 thinking on, X2 A100.
+Primary metric: canonical function Acc@10; unit: per (model, arm, task) mean over the T = 0.7 seeds.
+  python analysis_behaviour.py main --results ROOT --graphs GRAPHS --out OUT_DIR [--reps 10000]
+  python analysis_behaviour.py xhw --a ROOT_5090 --b ROOT_A100 --graphs GRAPHS --out OUT.json"""
+import argparse, collections, glob, gzip, json, math, os, pickle, random, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import models as MD
+
+SEEDS = lambda d: d.startswith("t07_seed")
+MARGIN_H3, DELTA_XHW, MAX_STEPS, G_FLOOR = -0.05, 0.03, 30, 0.05
+
+
+# ------------------------------------------------------------------ canonical scoring (DESIGN 6.2)
 def innermost(spans, path, line):
     best = None
     for s, e, nid in spans.get(path, []):
         if s <= line <= e and (best is None or e - s < best[1] - best[0]): best = (s, e, nid)
     return best[2] if best else path
-_G = {}
-def graph(i):
-    if i not in _G:
-        p = os.path.join(GRAPHS, i + ".pkl.gz")
-        _G[i] = pickle.loads(gzip.decompress(open(p, "rb").read())) if os.path.exists(p) else None
-    return _G[i]
+
+
 def norm_path(p):
     """'./a/b.py', '/a/b.py', ' a/b.py ' -> 'a/b.py' (the harness's own path normalisation)"""
     p = p.strip()
     while p.startswith("./"): p = p[2:]
     return p.lstrip("/")
+
+
 def repair(s, nodes, spans):
     fp, _, q = s.partition(":")
     fp = norm_path(fp); s = f"{fp}:{q}" if q else fp
@@ -46,144 +39,228 @@ def repair(s, nodes, spans):
     if f"{fp}:{q2}" in nodes: return f"{fp}:{q2}"
     c = [n for n, v in nodes.items() if v[2] == fp and v[1] == q2.split(".")[-1]]
     return c[0] if len(c) == 1 else s
+
+
 def fscore(sub, gold, exact=False):
     """function Acc@10; exact=True drops the nesting rule (a submitted class no longer matches the methods inside it)"""
     funcs = [s for s in (sub or []) if ":" in s][:10]; gf = {g for g in gold if ":" in g}
     m = (lambda s, g: s == g) if exact else (lambda s, g: s == g or g.startswith(s + ".") or s.startswith(g + "."))
     return float(all(any(m(s, g) for s in funcs) for g in gf)) if gf else None
-NOGRAPH = set()
-def canonical(r, exact=False):
-    g = graph(r["instance_id"])
-    if g is None: NOGRAPH.add(r["instance_id"]); return r["func_acc10"]
-    nodes, _, _, spans = g
-    return fscore([repair(s, nodes, spans) for s in (r.get("submitted") or [])], r["gold"], exact)
 
-# model tag -> (family, size label, parameters in billions)
-MODELS = {"qwen3-0.6b": ("qwen", "0.6B", 0.6), "qwen3-1.7b": ("qwen", "1.7B", 1.7), "qwen3-4b": ("qwen", "4B", 4.0),
-          "qwen3-8b": ("qwen", "8B", 8.2), "qwen3-14b": ("qwen", "14B", 14.8), "qwen3-32b-fp8": ("qwen", "32B", 32.8),
-          "qwen3-14b-fp8": ("control", "14B-FP8", 14.8),
-          "gemma-e2b": ("gemma", "E2B", 5.1), "gemma-e4b": ("gemma", "E4B", 8.0), "gemma-12b": ("gemma", "12B", 12.0)}
-rows = []
-for path in sorted(glob.glob(f"{SC}/SC*/*/core/results.jsonl")):
-    run = path.split("/")[-3]; tag, _, dec = run.rpartition("_")
-    if dec.startswith("seed"): tag, _, d0 = tag.rpartition("_"); dec = f"{d0}_{dec}"   # '<tag>_t07_seedN'
-    if tag not in MODELS: print("skip unknown run", run); continue
-    for r in map(json.loads, open(path)):
-        if r.get("error"): continue
-        tok = r.get("tokens"); tok = sum(tok.values()) if isinstance(tok, dict) else tok
-        rows.append(dict(model=tag, family=MODELS[tag][0], size=MODELS[tag][1], params=MODELS[tag][2], dec=dec, arm=r["arm"],
-                         task=r["instance_id"], bucket=r["bucket"], strict=r["func_acc10"],
-                         canonical=canonical(r) if r["func_acc10"] is not None else None,
-                         exact=canonical(r, exact=True) if r["func_acc10"] is not None else None, file5=r.get("file_acc5"),
-                         tokens=tok, seconds=r.get("seconds"), steps=r.get("n_steps"),
-                         revealed=bool(r.get("gold_revealed")), submitted_gold=(r["func_acc10"] or 0) > 0))
-D = pd.DataFrame(rows)
-print(len(D), "episodes;", D.groupby(["model", "dec"]).size().unstack(fill_value=0).to_string())
-print("tasks without a graph cache (canonical = strict):", len(NOGRAPH))
 
-# %%
-# helpers: per-task paired differences over the T=0.7 seeds; bootstrap CI and sign-flip p over tasks
-SEEDS = lambda d: d.startswith("t07_seed")
-def per_task(model, arm, metric="canonical", base_model=None, base_arm="G", data=None):
-    """task -> mean over shared T=0.7 seeds of metric(model, arm) - metric(base_model or model, base_arm)"""
-    D = globals()["D"] if data is None else data
-    a = D[(D.model == model) & (D.arm == arm) & D.dec.map(SEEDS) & D[metric].notna()].set_index(["task", "dec"])[metric]
-    b = D[(D.model == (base_model or model)) & (D.arm == base_arm) & D.dec.map(SEEDS) & D[metric].notna()].set_index(["task", "dec"])[metric]
-    j = pd.concat([a.rename("a"), b.rename("b")], axis=1, join="inner")
+class Graphs:
+    def __init__(self, d): self.d, self.c = d, {}
+
+    def __call__(self, iid):
+        if iid not in self.c:
+            p = self.d and os.path.join(self.d, iid + ".pkl.gz")
+            self.c[iid] = pickle.loads(gzip.decompress(open(p, "rb").read())) if p and os.path.exists(p) else None
+        return self.c[iid]
+
+
+def episode(r, G):
+    """one results row -> metrics and format flags"""
+    sub = [str(x) for x in (r.get("submitted") or [])]
+    g = G(r["instance_id"]); gold = r.get("gold") or []
+    if g is not None:
+        nodes, _, _, spans = g; rep = [repair(s, nodes, spans) for s in sub]
+        valid = [s in nodes for s in rep]
+    else: rep, valid = sub, [True] * len(sub)
+    err = " ".join(str(s.get("error", "")) for s in r.get("steps") or [])
+    tok = r.get("tokens"); tok = sum(tok.values()) if isinstance(tok, dict) else tok
+    tools = collections.Counter(s.get("tool") for s in r.get("steps") or [] if s.get("tool") and not s.get("scripted"))
+    return {"canonical": fscore(rep, gold), "strict": r.get("func_acc10"), "exact": fscore(rep, gold, exact=True),
+            "file5": r.get("file_acc5"), "recall10": r.get("func_recall10"),
+            "valid": any(valid), "invalid_share": (1 - sum(valid) / len(valid)) if valid else None,
+            "no_submit": r.get("submitted") is None, "step_cap": r.get("submitted") is None and (r.get("n_steps") or 0) >= MAX_STEPS,
+            "overflow": bool(re.search(r"context length|max_model_len|maximum context", err)),
+            "tokens": tok, "seconds": r.get("seconds"), "steps": r.get("n_steps"), "revealed": bool(r.get("gold_revealed")),
+            "tool_calls": dict(tools), "graph_missing": g is None}
+
+
+def load(root, graphs):
+    import pandas as pd
+    G, rows = Graphs(graphs), []
+    for path in sorted(glob.glob(os.path.join(root, "*", "*", "*", "results.jsonl"))):
+        block, tag, run = path.split(os.sep)[-4:-1]
+        if tag not in MD.MODELS: print("skip unknown model", path); continue
+        think = run.endswith("_think"); run0 = run[:-6] if think else run
+        dec, _, variant = run0.partition("_p") if "_p" in run0 else (run0, "", "")
+        variant = f"p{variant}" if variant else "main"
+        for r in map(json.loads, open(path)):
+            if r.get("error"): continue
+            if r.get("func_acc10") is None and not (r.get("gold") and any(":" in g for g in r["gold"])): continue
+            rows.append({"block": block, "model": tag, "family": MD.family(tag), "size": MD.label(tag), "params": MD.params(tag),
+                         "dec": dec, "variant": variant, "think": think, "arm": r["arm"], "task": r["instance_id"],
+                         "repo": r["instance_id"].split("__")[0], "bucket": r.get("bucket"), **episode(r, G)})
+    return pd.DataFrame(rows)
+
+
+# ------------------------------------------------------------------ statistics
+def per_task(D, model, arm, metric="canonical", base_model=None, base_arm="G", decs=SEEDS, valid_only=False):
+    """task -> mean over shared decodings of metric(model, arm) - metric(base_model or model, base_arm)"""
+    import pandas as pd
+    sel = lambda m, a_: D[(D.model == m) & (D.arm == a_) & D.dec.map(decs) & D[metric].notna() & (D.valid if valid_only else True)]
+    a_ = sel(model, arm).set_index(["task", "dec"])[metric]; b_ = sel(base_model or model, base_arm).set_index(["task", "dec"])[metric]
+    j = pd.concat([a_.rename("a"), b_.rename("b")], axis=1, join="inner")
     if j.empty: return pd.Series(dtype=float), 0
     return (j.a - j.b).groupby(level=0).mean(), j.index.get_level_values(1).nunique()
-def boot(d, reps=10000, one_sided_lower=False):
-    d = list(d); rnd = random.Random(0); m = sum(d) / len(d)
-    bs = sorted(sum(rnd.choice(d) for _ in d) / len(d) for _ in range(reps))
-    perm = sum(abs(sum(x if rnd.random() < .5 else -x for x in d)) >= abs(m * len(d)) - 1e-9 for _ in range(reps))
-    out = {"n_tasks": len(d), "delta": round(m, 4), "ci95": [round(bs[int(.025 * reps)], 4), round(bs[int(.975 * reps)], 4)],
-           "p_signflip": round((perm + 1) / (reps + 1), 5)}
-    if one_sided_lower: out["lower95_one_sided"] = round(bs[int(.05 * reps)], 4)
+
+
+def boot(d, reps, one_sided_lower=False, ci90=False):
+    """percentile bootstrap over tasks + two-sided sign-flip permutation p (both `reps` draws, seed 0)"""
+    import numpy as np
+    d = np.asarray(list(d), float); rng = np.random.default_rng(0); m = float(d.mean()); n = len(d)
+    bs = np.sort(d[rng.integers(0, n, (reps, n))].mean(1))
+    flips = rng.choice([-1.0, 1.0], (reps, n)); perm = (np.abs((flips * d).mean(1)) >= abs(m) - 1e-12).sum()
+    q = lambda x: float(bs[min(int(x * reps), reps - 1)])
+    out = {"n_tasks": n, "delta": round(m, 4), "ci95": [round(q(.025), 4), round(q(.975), 4)], "p_signflip": float((perm + 1) / (reps + 1))}
+    if one_sided_lower: out["lower95_one_sided"] = round(q(.05), 4)
+    if ci90: out["ci90"] = [round(q(.05), 4), round(q(.95), 4)]
     return out
+
+
 def holm(ps):
     order = sorted(range(len(ps)), key=lambda i: ps[i]); adj, run = [0.0] * len(ps), 0.0
     for k, i in enumerate(order): run = max(run, min(1.0, (len(ps) - k) * ps[i])); adj[i] = run
     return adj
-QWEN = [m for m in MODELS if MODELS[m][0] == "qwen" and m in set(D.model)]
-REPORT = {"primary_metric": "canonical function Acc@10, T=0.7 seeds, per-task mean", "models_present": sorted(set(D.model)),
-          "tasks_without_graph_cache": len(NOGRAPH)}
 
-# %%
-# H1: each tool arm vs G for each of the 9 models (Holm over all model x arm tests). Primary: canonical.
-# Secondary: strict, exact-id (no nesting rule), and canonical with hop-0 tasks excluded (sensitivity to issue-named targets).
-H1_MODELS = [m for m in MODELS if MODELS[m][0] in ("qwen", "gemma") and m in set(D.model)]
-NOHOP0 = D[D.bucket != "hop0"]
-for metric, data in (("canonical", None), ("strict", None), ("exact", None), ("canonical_excl_hop0", NOHOP0)):
-    tests = []
-    for m in H1_MODELS:
-        for arm in ("E", "T", "ET"):
-            d, k = per_task(m, arm, metric.replace("_excl_hop0", ""), data=data)
-            if len(d): tests.append({"size": MODELS[m][1], "arm": arm, "n_seeds": k, **boot(d)})
-    for t, a in zip(tests, holm([t["p_signflip"] for t in tests])): t["p_holm"] = round(a, 5); t["supported"] = a < 0.05 and t["ci95"][0] > 0
-    REPORT[f"H1_{metric}"] = tests
-    print(f"\nH1 ({metric}):"); [print(f"  {t['size']:>5} {t['arm']:>2}-G {t['delta']:+.3f} {t['ci95']} p_holm {t['p_holm']} seeds {t['n_seeds']}") for t in tests]
 
-# %%
-# H2: primary = the directional contrast below; secondary: (a) GEE logistic, correct ~ C(arm) * C(size), clustered by task (exchangeable), Wald
-# test of the interaction; (b) paired bootstrap contrasts of the per-task gain between sizes; (c) secondary: log-size trend
-G2 = D[(D.family == "qwen") & D.arm.isin(["G", "ET"]) & D.dec.map(SEEDS) & D.canonical.notna()].copy()
-G2["y"] = G2.canonical.astype(float); G2["logp"] = G2.params.map(math.log)
-h2 = {}
-if G2["size"].nunique() >= 2:
-    try:
-        fit = smf.gee("y ~ C(arm) * C(size)", "task", G2, family=sm.families.Binomial(), cov_struct=sm.cov_struct.Exchangeable()).fit()
-        wt = fit.wald_test_terms(scalar=True).table
-        h2["gee_interaction"] = {str(k): {"chi2": round(float(v["statistic"]), 3), "p": float(v["pvalue"]), "df": int(v["df_constraint"])}
-                                 for k, v in wt.iterrows() if ":" in str(k)}
-        tr = smf.gee("y ~ C(arm) * logp", "task", G2, family=sm.families.Binomial(), cov_struct=sm.cov_struct.Exchangeable()).fit()
-        h2["log_size_trend_secondary"] = {k: {"coef": round(float(tr.params[k]), 4), "p": float(tr.pvalues[k])} for k in tr.params.index if ":" in k}
-    except Exception as e:   # recorded, never silent
-        h2["gee_error"] = repr(e); print("!!! H2 GEE failed:", repr(e))
-gains = {MODELS[m][1]: per_task(m, "ET")[0] for m in QWEN}
-h2["gain_ET_minus_G"] = {s: round(float(g.mean()), 4) for s, g in gains.items() if len(g)}
-if "32B" in gains:
-    for s in ("1.7B", "4B"):
-        if s in gains and len(gains[s]):
-            d = (gains[s] - gains["32B"]).dropna(); h2[f"contrast_gain_{s}_minus_32B"] = boot(d)
-    if all(s in gains and len(gains[s]) for s in ("1.7B", "4B")):
-        # PRIMARY H2 (pre-registered, directional): mean ET-G gain at 1.7B and 4B exceeds the gain at 32B; one-sided 95% lower bound > 0
-        d = ((gains["1.7B"] + gains["4B"]) / 2 - gains["32B"]).dropna()
-        h2["PRIMARY_directional_small_minus_32B"] = {**boot(d, one_sided_lower=True)}
-        h2["PRIMARY_directional_small_minus_32B"]["supported"] = h2["PRIMARY_directional_small_minus_32B"]["lower95_one_sided"] > 0
-REPORT["H2"] = h2; print("\nH2:", json.dumps(h2, indent=1))
+# ------------------------------------------------------------------ analysis
+def main_analysis(a):
+    import numpy as np, pandas as pd
+    import statsmodels.api as sm, statsmodels.formula.api as smf
+    D = load(a.results, a.graphs); os.makedirs(a.out, exist_ok=True)
+    R = {"primary_metric": "canonical function Acc@10, T=0.7 seeds, per-task mean", "n_episodes": int(len(D)),
+         "episodes_by_block_model_run": {f"{k[0]}/{k[1]}/{k[2]}": int(v) for k, v in D.groupby(["block", "model", "dec"]).size().items()},
+         "tasks_without_graph": int(D[D.graph_missing].task.nunique())}
+    B1 = D[(D.block == "B1") & (D.variant == "main") & ~D.think]
+    study = [m for m in MD.STUDY if m in set(B1.model)]
 
-# %%
-# H3: non-inferiority of Qwen3-4B arm ET vs Qwen3-32B arm G (margin 5 points, one-sided 95% bootstrap lower bound)
-MARGIN = -0.05
-if {"qwen3-4b", "qwen3-32b-fp8"} <= set(D.model):
-    d, k = per_task("qwen3-4b", "ET", base_model="qwen3-32b-fp8", base_arm="G")
-    h3 = {**boot(d, one_sided_lower=True), "margin": MARGIN, "n_seeds": k}
-    h3["non_inferior"] = h3["lower95_one_sided"] > MARGIN
-    ds, _ = per_task("qwen3-4b", "ET", "strict", base_model="qwen3-32b-fp8", base_arm="G")
-    h3["strict_secondary"] = boot(ds, one_sided_lower=True)
-    REPORT["H3"] = h3; print("\nH3:", h3)
+    # arm N (pre-training knowledge flag): N vs G over the same decodings (greedy + seeds 1-2)
+    B2 = D[D.block == "B2"]; flags = {}
+    for m in study:
+        n_ = B2[(B2.model == m) & (B2.arm == "N")]
+        if not len(n_): continue
+        decs = set(n_.dec); g_ = B1[(B1.model == m) & (B1.arm == "G") & B1.dec.isin(decs)]
+        flags[m] = {"N": float(n_.canonical.mean()), "G_same_decodings": float(g_.canonical.mean()), "decodings": sorted(decs)}
+        G0 = flags[m]["G_same_decodings"]   # below G_FLOOR the ratio is noise (a few lucky answers): flag not applicable
+        flags[m]["memorisation_flag"] = (flags[m]["N"] > 0.5 * G0) if G0 >= G_FLOOR else None
+    R["arm_N"] = flags
 
-# %%
-# descriptive (exploratory, no tests): accuracy tables, per-hop, tool use, cost, greedy, FP8 control, Gemma family
-S = D[D.dec.map(SEEDS)]
-tab = S.groupby(["family", "size", "arm"]).agg(canonical=("canonical", "mean"), strict=("strict", "mean"), file5=("file5", "mean"),
-      tokens=("tokens", "mean"), seconds=("seconds", "mean"), steps=("steps", "mean"), gold_revealed=("revealed", "mean")).round(4)
-hop = S[S.family == "qwen"].pivot_table(index=["size", "arm"], columns="bucket", values="canonical", aggfunc="mean").round(3)
-use = S[S.revealed].groupby(["size", "arm"]).submitted_gold.mean().round(3).rename("p(gold submitted | gold revealed)")
-greedy = D[D.dec == "greedy"].pivot_table(index=["family", "size"], columns="arm", values="canonical", aggfunc="mean").round(4)
-REPORT["descriptive"] = {"by_size_arm": json.loads(tab.reset_index().to_json(orient="records")),
-                         "per_hop_canonical": json.loads(hop.reset_index().to_json(orient="records")),
-                         "use_given_revealed": json.loads(use.reset_index().to_json(orient="records")),
-                         "greedy_canonical": json.loads(greedy.reset_index().to_json(orient="records"))}
-if {"qwen3-14b", "qwen3-14b-fp8"} <= set(D.model):   # FP8 control: same arm, FP8 - BF16, shared seeds (1-2)
-    REPORT["fp8_control_14b"] = {arm: boot(per_task("qwen3-14b-fp8", arm, base_model="qwen3-14b", base_arm=arm)[0]) for arm in ("G", "E", "T", "ET")}
-print(tab.to_string()); print(hop.to_string()); print(greedy.to_string())
+    # H1: each tool arm vs G, every study model; Holm over models x arms within each metric
+    for metric, kw in (("canonical", {}), ("strict", {}), ("exact", {}), ("canonical_excl_hop0", {}), ("canonical_valid_only", {"valid_only": True})):
+        data = B1[B1.bucket != "hop0"] if metric == "canonical_excl_hop0" else B1
+        tests = []
+        for m in study:
+            for arm in ("E", "T", "ET"):
+                d, k = per_task(data, m, arm, metric.split("_excl")[0].split("_valid")[0], **kw)
+                if len(d): tests.append({"model": m, "size": MD.label(m), "arm": arm, "n_seeds": k, **boot(d, a.reps)})
+        for t, adj in zip(tests, holm([t["p_signflip"] for t in tests])):
+            t["p_holm"] = adj; t["supported"] = adj < 0.05 and t["ci95"][0] > 0; t["memorisation_flag"] = flags.get(t["model"], {}).get("memorisation_flag")
+        R[f"H1_{metric}"] = tests
 
-# %%
-json.dump(REPORT, open(f"{OUT}/final_analysis.json", "w"), indent=1, default=str)
-with open(f"{OUT}/final_tables.md", "w") as f:
-    f.write("# Scale curve: final tables\n\nPrimary metric: canonical function Acc@10, mean over T=0.7 seeds.\n\n")
-    f.write("## By size and arm (T=0.7 seeds)\n\n" + tab.to_markdown() + "\n\n## Per hop bucket (Qwen3, canonical)\n\n" + hop.to_markdown() +
-            "\n\n## Greedy (reported separately)\n\n" + greedy.to_markdown() + "\n")
-D.to_csv(f"{OUT}/episodes.csv.gz", index=False)
-print("wrote", OUT)
+    # H2 (primary, directional) and secondary analyses; Gemma as a replication
+    def h2(family, small, large):
+        out, G2 = {}, B1[(B1.family == family) & B1.arm.isin(["G", "ET"]) & B1.dec.map(SEEDS) & B1.canonical.notna()].copy()
+        gains = {m: per_task(B1, m, "ET")[0] for m in MD.MODELS if MD.family(m) == family and m in set(B1.model)}
+        out["gain_ET_minus_G"] = {MD.label(m): float(g.mean()) for m, g in gains.items() if len(g)}
+        if all(m in gains and len(gains[m]) for m in small + [large]):
+            d = (sum(gains[m] for m in small) / len(small) - gains[large]).dropna()
+            out["PRIMARY_directional"] = {"contrast": f"mean({', '.join(MD.label(m) for m in small)}) - {MD.label(large)}", **boot(d, a.reps, one_sided_lower=True)}
+            out["PRIMARY_directional"]["supported"] = out["PRIMARY_directional"]["lower95_one_sided"] > 0
+            for m in small: out[f"contrast_{MD.label(m)}_minus_{MD.label(large)}"] = boot((gains[m] - gains[large]).dropna(), a.reps)
+        if G2["model"].nunique() >= 2:
+            G2["y"] = G2.canonical.astype(float); G2["logp"] = G2.params.map(math.log)
+            try:
+                fit = smf.gee("y ~ C(arm) * C(size)", "task", G2, family=sm.families.Binomial(), cov_struct=sm.cov_struct.Exchangeable()).fit()
+                wt = fit.wald_test_terms(scalar=True).table
+                out["gee_omnibus"] = {str(k): {"chi2": float(v["statistic"]), "p": float(v["pvalue"]), "df": int(v["df_constraint"])} for k, v in wt.iterrows() if ":" in str(k)}
+                tr = smf.gee("y ~ C(arm) * logp", "task", G2, family=sm.families.Binomial(), cov_struct=sm.cov_struct.Exchangeable()).fit()
+                out["gee_log_total_params"] = {k: {"coef": float(tr.params[k]), "p": float(tr.pvalues[k])} for k in tr.params.index if ":" in k}
+            except Exception as e:
+                out["gee_error"] = repr(e)
+        return out
+    R["H2"] = h2("qwen", ["qwen3-1.7b", "qwen3-4b"], "qwen3-32b-fp8")
+    R["H2_gemma_replication"] = h2("gemma", ["gemma-e2b", "gemma-e4b"], "gemma-12b")
+
+    # H3 non-inferiority; wording check (greedy, each prompt variant)
+    if {"qwen3-4b", "qwen3-32b-fp8"} <= set(B1.model):
+        d, k = per_task(B1, "qwen3-4b", "ET", base_model="qwen3-32b-fp8")
+        h3 = {**boot(d, a.reps, one_sided_lower=True), "margin": MARGIN_H3, "n_seeds": k}; h3["non_inferior"] = h3["lower95_one_sided"] > MARGIN_H3
+        words = {}
+        for v in ("main", "p1", "p2"):
+            data = B1 if v == "main" else D[(D.block == "B4") & (D.variant == v) & ~D.think]
+            dv, _ = per_task(data, "qwen3-4b", "ET", base_model="qwen3-32b-fp8", decs=lambda x: x == "greedy")
+            if len(dv): words[v] = {**boot(dv, a.reps, one_sided_lower=True), "direction_holds": float(dv.mean()) > MARGIN_H3}
+        h3["wording_greedy"] = words; h3["holds_under_all_prompts"] = bool(words) and all(w["direction_holds"] for w in words.values())
+        R["H3"] = h3
+
+    # thinking on (B5) vs off (B1), Qwen3-4B and 14B, seeds 1-2
+    B5 = D[(D.block == "B5") & D.think]; th = {}
+    for m in ("qwen3-4b", "qwen3-14b"):
+        on, _ = per_task(B5, m, "ET"); off, _ = per_task(B1, m, "ET", decs=lambda x: x in set(B5[B5.model == m].dec) and SEEDS(x))
+        if len(on) and len(off):
+            b_on = boot(on, a.reps); both = pd.concat([on.rename("on"), off.rename("off")], axis=1, join="inner")
+            th[m] = {"gain_thinking_on": b_on, "gain_thinking_off": float(off.mean()), "difference_on_minus_off": boot(both.on - both.off, a.reps)}
+            th[m]["depends_on_thinking"] = (np.sign(b_on["delta"]) != np.sign(off.mean())) or not (b_on["ci95"][0] <= off.mean() <= b_on["ci95"][1])
+    R["thinking"] = th
+
+    # FP8 control: Qwen3-14B-FP8 (B3) - Qwen3-14B (B1), same arm, shared seeds
+    B3 = D[D.block == "B3"]
+    if len(B3) and "qwen3-14b" in set(B1.model):
+        both = pd.concat([B1[B1.model == "qwen3-14b"], B3])
+        R["fp8_control_14b"] = {arm: boot(per_task(both, "qwen3-14b-fp8", arm, base_model="qwen3-14b", base_arm=arm)[0], a.reps) for arm in ("G", "E", "T", "ET")}
+
+    # format failures and descriptive tables (no tests)
+    S = B1[B1.dec.map(SEEDS)]
+    fmt = S.groupby(["model", "arm"]).agg(no_submit=("no_submit", "mean"), invalid_share=("invalid_share", "mean"), step_cap=("step_cap", "mean"),
+                                          overflow=("overflow", "mean"), valid_episode=("valid", "mean")).round(4)
+    tab = S.groupby(["family", "size", "arm"]).agg(canonical=("canonical", "mean"), strict=("strict", "mean"), exact=("exact", "mean"),
+                                                   file5=("file5", "mean"), recall10=("recall10", "mean"), tokens=("tokens", "mean"),
+                                                   seconds=("seconds", "mean"), steps=("steps", "mean"), gold_revealed=("revealed", "mean")).round(4)
+    hop = S.pivot_table(index=["size", "arm"], columns="bucket", values="canonical", aggfunc="mean").round(3)
+    repo = S.pivot_table(index=["size", "arm"], columns="repo", values="canonical", aggfunc="mean").round(3)
+    use = S[S.revealed].groupby(["size", "arm"]).canonical.mean().round(3).rename("p(correct | gold shown)")
+    calls = pd.DataFrame([{"size": r.size, "arm": r.arm, **r.tool_calls} for r in S.itertuples()]).groupby(["size", "arm"]).mean().round(2)
+    greedy = B1[B1.dec == "greedy"].pivot_table(index=["family", "size"], columns="arm", values="canonical", aggfunc="mean").round(4)
+    J = lambda df: json.loads(df.reset_index().to_json(orient="records"))
+    R["format_failures"] = J(fmt)
+    R["descriptive"] = {"by_size_arm": J(tab), "per_hop": J(hop), "per_repo": J(repo), "correct_given_gold_shown": J(use),
+                        "tool_calls_per_episode": J(calls), "greedy": J(greedy)}
+    json.dump(R, open(os.path.join(a.out, "behaviour_analysis.json"), "w"), indent=1, default=str)
+    with open(os.path.join(a.out, "behaviour_tables.md"), "w") as f:
+        f.write("# Behavioural tables\n\nPrimary metric: canonical function Acc@10, mean over T=0.7 seeds.\n\n")
+        for nm, df in (("By size and arm", tab), ("Format failures", fmt), ("Per hop bucket", hop), ("Per repository", repo),
+                       ("Tool calls per episode", calls), ("Greedy (reported separately)", greedy)):
+            f.write(f"## {nm}\n\n{df.to_markdown()}\n\n")
+    D.drop(columns=["tool_calls"]).to_csv(os.path.join(a.out, "episodes.csv.gz"), index=False)
+    print(json.dumps({k: R[k] for k in ("H2", "H3") if k in R}, indent=1, default=str)[:3000]); print("wrote", a.out)
+    return R
+
+
+def xhw(a):
+    """DESIGN 12.2: Qwen3-4B, arms G and ET, seeds 1-2, A100 (block X2) vs RTX 5090 (block B1). Per task, the mean over the
+    two seeds of Acc(A100) - Acc(5090) for ET accuracy and for the ET - G gain; TOST: the 90% bootstrap CI inside +-0.03."""
+    import pandas as pd
+    A_, B_ = load(a.a, a.graphs), load(a.b, a.graphs)
+    A_ = A_[(A_.block == "B1") & (A_.model == "qwen3-4b") & A_.arm.isin(["G", "ET"]) & A_.dec.isin(["t07_seed1", "t07_seed2"]) & (A_.variant == "main") & ~A_.think]
+    B_ = B_[(B_.block == "X2") & (B_.model == "qwen3-4b") & B_.arm.isin(["G", "ET"]) & B_.dec.isin(["t07_seed1", "t07_seed2"])]
+    piv = lambda X: X.pivot_table(index=["task", "dec"], columns="arm", values="canonical")
+    j = pd.concat([piv(A_).add_suffix("_5090"), piv(B_).add_suffix("_a100")], axis=1, join="inner").dropna()
+    out = {"n_task_seed": int(len(j)), "delta": DELTA_XHW}
+    for nm, d in (("ET_accuracy", j.ET_a100 - j.ET_5090), ("ET_minus_G_gain", (j.ET_a100 - j.G_a100) - (j.ET_5090 - j.G_5090))):
+        b = boot(d.groupby(level=0).mean(), a.reps, ci90=True)
+        out[nm] = {**b, "equivalent": -DELTA_XHW < b["ci90"][0] and b["ci90"][1] < DELTA_XHW}
+    json.dump(out, open(a.out, "w"), indent=1); print(json.dumps(out, indent=1))
+    return out
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(); sp = ap.add_subparsers(dest="cmd", required=True)
+    p = sp.add_parser("main"); p.add_argument("--results", required=True); p.add_argument("--graphs"); p.add_argument("--out", required=True)
+    p.add_argument("--reps", type=int, default=10000)
+    p = sp.add_parser("xhw"); [p.add_argument(f"--{k}", required=True) for k in ("a", "b", "out")]; p.add_argument("--graphs")
+    p.add_argument("--reps", type=int, default=10000)
+    a = ap.parse_args()
+    {"main": main_analysis, "xhw": xhw}[a.cmd](a)

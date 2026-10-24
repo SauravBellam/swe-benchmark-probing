@@ -9,26 +9,30 @@ A new project: the final, submitted version of Paper 2 (ACL ARR, Interpretabilit
 | `literature.md` | Literature used (Parts C and D of the project literature review, with references). |
 | `code/` | Code for the confirmatory runs (below). |
 
-**`code/`**
-- `loc_agent.py`: the agent harness (4 arms, path-fixed, end-of-run trace/result integrity check).
-- `hop_depth.py`: code graph builder, gold targets, hop labels.
-- `precompute.py`, `locagent_speed_patch.py`: graph cache.
-- `tooldag_probe.py`: probe pipeline. Subcommands:
-  - `extract`: exact generation-time replay;
-  - `analyze`: bilinear probe, estimands, matching test, controls;
-  - `fitcheck`: GPU memory check;
-  - `selftest`.
-- `probe2_contexts.py`, `probe_static.py`: secondary static repository-graph probe (appendix).
-- `analysis_behaviour.py`: behavioural analysis (H1–H3), carried over from exploration. **Must be adapted** to 9 models, the test set and Holm over 27 before the freeze.
-- `test/`: planted-structure synthetic generators for the probe (`synth_tooldag.py`) and the behavioural analysis (`synth_behaviour.py`).
+**`code/`** (map and roles in DESIGN §15). Every script has a `selftest`; the `test/` directory holds the checks that were run before the freeze:
+- `test/render_check.py`: rendered prompt sizes equal the logged ones; boundaries per turn (real trajectories, tokenizer only);
+- `test/replay_equivalence.py` + `test/tiny_models.py`: cached replay = fresh forward passes for Qwen3, Gemma 4 E2B and Gemma 4 12B architectures;
+- `test/hf_server_sim.py`: harness → exact replay end to end with a Hugging Face stand-in for vLLM;
+- `test/synth_tooldag.py`, `test/synth_behaviour.py`: planted-structure validation of every analysis component;
+- `test/causal_cpu.py`: PR5 and PR6 end to end with a real model on CPU;
+- `test/edge_cases.py`: 30 edge-case tests across every component (CPU, seconds);
+- `test/verify_vm.sh WORK pre|post`: every verification in order on the instance, before and after the smoke run.
 
-Every script has a `--selftest` / `selftest` mode.
+What was built and how it was checked: `BUILD_REPORT.md`.
 
-**Status (2026-10-24): design written, not frozen.** Pre-freeze to-do (DESIGN §13):
-1. CloudRift behaviour runner (replaces the Colab notebooks).
-2. Gemma 4 template adapter for the probe replay.
-3. Adapt `analysis_behaviour.py`.
-4. Fit checks on the 2× RTX 5090 instance.
-5. Probe and behaviour additions listed in DESIGN §13 (lexical controls, common-input replay, stratified scoring, resample ablation, decode-time capture, label-audit sheet, arm N, prompt variants).
-6. End-to-end smoke run on development tasks.
-7. Freeze commit.
+**Running on the instance** (CloudRift 2× RTX 5090; Ubuntu with an NVIDIA driver and git). Disk: at least 300 GB. The 10 checkpoints take about 160 GB (set `HF_HOME` to the large disk), the 12 repositories about 5 GB, the environment about 15 GB, and outputs the rest.
+```bash
+git clone https://github.com/SauravBellam/swe-benchmark-probing.git && cd swe-benchmark-probing
+hf auth login                                   # Gemma 4 checkpoints are gated
+bash code/setup_instance.sh ~/work               # environment, data, repositories, dev graphs and hop labels, selftests
+source ~/work/.venv/bin/activate
+bash code/test/verify_vm.sh ~/work pre                       # CPU verifications
+python code/runner.py all --work ~/work --split dev --smoke   # smoke run: every block on 3 development tasks
+bash code/test/verify_vm.sh ~/work post                      # checks on the smoke run's outputs
+python code/runner.py budget --work ~/work                    # measured GPU-hour projection of the full study
+```
+Outputs: `~/work/logs/jobs.jsonl` (each job: ok / error / seconds), `~/work/analysis/` (every analysis, `report.json`), `~/work/logs/budget.json`, `~/work/logs/MANIFEST.md5`. After the freeze only: `bash code/setup_instance.sh ~/work test`, then `python code/runner.py all --work ~/work --split test`.
+
+Cross-hardware part (§12) on the A100: set up the same way, copy `results/B1/<tag>/t07_seed1/` and `probe/P1_<tag>.npz` from the 5090 run, then `python code/runner.py all --work ~/work --split test --platform a100`. Copy its `probe/X1_*.npz` back into the 5090 work directory's `probe/`, and its `results/` to `results_a100/`. Rerun `--only A` there to produce the cross-hardware analyses and the final report.
+
+**Status (2026-10-24): design written, not frozen; code complete and tested locally.** Remaining before the freeze: the smoke run on the instance, then external review (DESIGN, Status).

@@ -118,4 +118,5 @@ Copied from the project literature review (`literature-review/lit_review.md`): P
 - 157. Dror & Reichart 2018. [Recommended Statistical Significance Tests for NLP Tasks](https://www.alphaxiv.org/abs/1809.01448)
 - 158. Miller 2024. [Adding Error Bars to Evals](https://www.alphaxiv.org/abs/2411.00640)
 - 159. Knopov & Shvai 2026. [Equivalence testing and run-count design for stochastic machine-learning experiments](https://www.alphaxiv.org/abs/2610.23700)
+- 161. Nadeau & Bengio 2003. Inference for the generalization error. *Machine Learning* 52(3):239–281. The corrected resampled t-test used for probe estimands (DESIGN §10): repeated k-fold CV, variance inflated by n_test/n_train for overlapping training sets.
 - 160. Colas, Sigaud & Oudeyer 2019. [A Hitchhiker's Guide to Statistical Comparisons of RL Algorithms](https://www.alphaxiv.org/abs/1904.06979)
