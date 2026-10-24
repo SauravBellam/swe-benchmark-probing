@@ -1,0 +1,167 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage[numbers,sort]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\setlist{itemsep=2pt,topsep=3pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\title{\textbf{Do Small Coding Agents Represent the Dependencies Between Their Own Tool Calls?}\\[4pt]
+\large A scale study of tool benefit and internal tool-call structure\\[2pt]
+\normalsize Research design for review}
+\author{Saurav Bellam\\ \small The University of Texas at Austin \;\textperiodcentered\; \href{mailto:sauravbellam@utexas.edu}{sauravbellam@utexas.edu}}
+\date{October 2026 \;\textperiodcentered\; target: ACL (ARR), Interpretability \& Analysis track, January 2027}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent LLM coding agents solve repository tasks by chaining tool calls: a search returns a file path, the next call reads that file, a third follows a function it found there. We ask two connected questions across 9 open models in two families (Qwen3 0.6B--32B; Gemma 4 E2B, E4B, 12B).
+
+\textbf{Behaviour.} How much do off-the-shelf structural tools (a code graph and an embedding index) help these agents localize the code that must change, and how does that help vary with model size?
+
+\textbf{Representation.} Do the models build an internal representation of which earlier tool call supplied the input to a later one? Is that representation genuinely relational rather than string overlap, and does it causally drive the next action?
+
+The study is pre-registered, runs on a held-out test set, and uses a low-rank bilinear probe validated on synthetic data with planted structure. A causal test uses interchange interventions with a behavioural outcome. I am writing to ask for your review of the design before the protocol is frozen and the compute is spent.
+\end{abstract}
+
+\section{Motivation}
+Small teams, students and researchers often cannot serve 30B+ models or fine-tune agents. Fine-tuning needs teacher trajectories, GPU time and retraining for every new base model. Recent work that makes small localization agents competitive does so by training: SFT and RL for 1--1.7B models \citep[colgrep;][]{colgrep}, or fine-tuned 7B/32B models \citep[LocAgent;][]{locagent}. Tools, in contrast, cost nothing at inference and work on any checkpoint. The first goal is to measure what off-the-shelf tools buy at each model size.
+
+The second goal concerns interpretability. Prior work probed static code for syntax or data flow, mostly in encoder models \citep{troshin}. Behavioural studies find that LLMs are poor at producing call graphs \citep{su}. Agents, however, build a different structure at run time: a dependency graph over their own tool calls. A recent preprint reports that this graph is linearly decodable in 32B--70B models \citep{sunkazakov}, but leaves smaller scales untested and finds no behavioural effect of patching. Whether \emph{small} models track how their own tool calls depend on each other, and whether that tracking matters for what they do next, is open. The question is relevant to deployment because small models are exactly the ones that need tools most.
+
+\section{Research questions and hypotheses}
+\textbf{Behaviour (code localization).} Four tool configurations (``arms'') are compared:
+\begin{itemize}
+  \item \textbf{G}: grep, read file and list directory only;
+  \item \textbf{E}: G plus embedding search;
+  \item \textbf{T}: G plus code-graph tools;
+  \item \textbf{ET}: G plus both.
+\end{itemize}
+\begin{itemize}
+  \item \textbf{H1}: each tool arm beats G, for each model (27 tests, Holm-corrected).
+  \item \textbf{H2}: the gain from tools depends on model size (arm $\times$ size interaction).
+  \item \textbf{H3}: Qwen3-4B with tools is no more than 5 points worse than Qwen3-32B without tools (non-inferiority).
+\end{itemize}
+
+\textbf{Representation (probing).} For every pair of tool calls $i<j$ in a trajectory, we ask whether call $j$ uses a value produced by call $i$.
+\begin{itemize}
+  \item \textbf{PR1}: the dependency can be decoded from the model's hidden states beyond what call order predicts.
+  \item \textbf{PR2}: the decoded information is \emph{relational}. It matches a specific source to a specific dependent, and is more than string overlap between the two calls.
+  \item \textbf{PR3}: how this changes with model size, measured on identical inputs for all models.
+  \item \textbf{PR4}: multi-hop (transitive) dependencies.
+  \item \textbf{PR5}: the representation tracks structure, not surface values.
+  \item \textbf{PR6}: the represented dependency causally affects the next tool call.
+\end{itemize}
+Across sizes, the representation results are set beside the behavioural tool gain. This link is descriptive only.
+
+\section{Data, models and agent}
+\textbf{Development / test split.} Pilot work used the 500 SWE-bench Verified tasks; these now serve only as a development set. All confirmatory results come from \textbf{500 held-out tasks} drawn once, after the protocol is frozen, from the 1,794 SWE-bench tasks outside Verified. They come from the same 12 Python repositories, and the draw is stratified by repository. The task is \emph{localization}: name the functions the reference fix edits.
+
+\textbf{Models.} Qwen3 0.6B, 1.7B, 4B, 8B, 14B and 32B, and Gemma~4 E2B, E4B and 12B, all off the shelf with thinking off. The 32B model runs in FP8 because of memory. A 14B FP8-versus-BF16 control measures the effect of that precision difference.
+
+\textbf{Runs.} One fixed agent harness, at most 30 tool steps, 32k context. Every model is run on every arm and task five times: greedy decoding plus four sampled runs at temperature 0.7. That is 90,000 episodes in total. The number of runs comes from a pilot power analysis: averaging over runs matters because 70--90\% of the variance is run-to-run noise \citep{wang_noise}.
+
+\textbf{Scoring.} The primary metric is function-level accuracy@10. Submitted names are first normalised to code-graph identifiers. Without this, tool arms that print exact identifiers would be unfairly favoured over the grep-only arm, which pilot work showed to be a real bias.
+
+\section{Probing method}
+\textbf{Exact replay.} Each saved trajectory is fed back through the model that produced it. Every tool call is placed in exactly the prompt context the model saw when it generated that call. We check that every replayed prompt matches the logged prompt length, and on 20 trajectories per model we compare the replay with live generation.
+
+\textbf{Call representation.} The hidden state after each tool call ends, averaged over seven fixed relative depths of the network. Fixing these in advance avoids choosing layers on test data.
+
+\textbf{Dependency labels.} Call $j$ depends on call $i$ if an argument value of $j$ appears as a whole token in $i$'s output and not in the issue text. This rule is checked against a human audit of 300 pairs by two annotators (precision, recall, Cohen's $\kappa$).
+
+\textbf{Low-rank bilinear probe.} A pair of calls is scored as
+\[ s(i,j) = (U h_i)^\top (V h_j) + a^\top h_i + c^\top h_j + w^\top \mathrm{pos}(i,j) + b. \]
+The rank is 32 and every setting is fixed in advance. A linear probe on concatenated vectors can only detect properties of each call separately (``this call's output gets reused''). The bilinear term can detect a \emph{match} between two calls. The probe is fitted in two stages, first the per-call and position terms and then the bilinear term with early stopping on training tasks, because a joint fit was found to overfit in pilot tests.
+
+\textbf{Separating real structure from simpler explanations.} Each of the following is built into the analysis:
+\begin{itemize}
+  \item \emph{Call order and tool type.} Every effect is measured as the gain \emph{over} a position-only baseline and a tool-name baseline, and is also reported within the same tool-type pair and call distance.
+  \item \emph{Per-call properties vs a true match.} In a within-source matching test, the true dependents of a call are ranked against calls that depend on a \emph{different} call. Both kinds share the ``is a dependent'' property, so only a genuine pairwise match separates them.
+  \item \emph{String overlap.} The probe's gain is measured after string-overlap features are already in the model. It is also tested on pairs whose strings overlap but carry no dependency. In a counterfactual replay, the shared value in call $i$'s output is swapped for another valid one while call $j$ is held fixed: the string link breaks but the plan does not.
+  \item \emph{Differences in the data across sizes.} Larger models produce different trajectories. The size comparison is therefore made on a \emph{common} set of 297 trajectories replayed through every model.
+  \item \emph{Probe capacity.} Random-label controls (global and within-trajectory), an untrained network of the same architecture, a fixed-dimension projection so wider models do not get a more expressive probe, and rank sensitivity.
+\end{itemize}
+On synthetic data with planted structure, the method separates the cases as intended:
+
+\begin{center}\small
+\begin{tabular}{lcc}
+\toprule
+Planted structure & Pairwise gain $D_\text{rel}$ [95\% CI] & Matching AUC [95\% CI] \\
+\midrule
+Relational (shared key) & $+0.241$ [0.212, 0.276] & 0.732 [0.672, 0.799] \\
+Per-call properties only & $+0.022$ [0.013, 0.030] & 0.492 [0.435, 0.547] \\
+None & $+0.001$ [$-$0.004, 0.007] & 0.500 [0.444, 0.551] \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Causal test}
+Decodability does not show that the model uses the information. We therefore intervene on the model directly. In a replay, the hidden state at a source call is replaced with the state from a counterfactual replay in which that call's output was structurally changed. This is an interchange intervention: everything else (later inputs, weights) is held fixed, so any downstream change is caused by the patched state.
+
+The outcome is behavioural: the model's log-probability of the argument value in the dependent call that the label says came from the source. Five controls are run on every pair:
+\begin{itemize}
+  \item a random patch of the same size;
+  \item a patch from a value-only (non-structural) counterfactual;
+  \item a patch from a different trajectory's call of the same tool type;
+  \item a patch at a non-source position;
+  \item a patch at the embedding layer.
+\end{itemize}
+A dose-response sweep interpolates between the clean and the counterfactual state. A graded response supports a causal reading, whereas generic disruption would not produce one. Inference uses paired sign-flip tests and task-level bootstrap intervals, with Holm correction.
+
+\section{Statistics and pre-registration}
+\begin{itemize}
+  \item \textbf{Paired, task-level tests.} All comparisons are paired at the task level \citep{miller_errorbars,dror}, with resampling clustered by task, because arms, runs and call pairs within a task are not independent.
+  \item \textbf{Tests used.} Bootstrap BCa intervals for AUROC-type statistics, sign-flip permutation tests, and non-inferiority or equivalence bounds against margins fixed in advance \citep{knopov}.
+  \item \textbf{Freeze.} The design, code and pass criterion for every claim are frozen in a git commit before the test set is drawn. A claim is made only if its criterion holds; otherwise the outcome is reported as it is. Changes after the freeze are logged.
+  \item \textbf{One platform.} All confirmatory runs use one hardware platform (2$\times$ RTX 5090) and a pinned software stack, since GPU numerics can affect outputs \citep{du_precision}.
+\end{itemize}
+
+\section{Pilot work (development only, not results)}
+Pilot runs on the development set shaped the design:
+\begin{itemize}
+  \item \textbf{Tool gains.} In a single greedy run per size, tool gains appeared largest for mid-sized models and smallest at 32B. Qwen3-4B with both tools came close to Qwen3-32B without tools (0.31 vs 0.32 strict accuracy). These observations motivated H2 and H3.
+  \item \textbf{Harness and scoring.} A harness path bug was found and fixed, and the identifier-format scoring bias was corrected. Silently lost trajectory logs now trigger a hard integrity check.
+  \item \textbf{Earlier static-code probes.} These showed how a probe can be fooled: their ``call'' signal was almost entirely explained by whether the callee's name appeared in the caller's text. That finding motivated the string-overlap controls and the relational design above.
+\end{itemize}
+None of these numbers will be reported as findings.
+
+\section{Compute and timeline}
+\begin{itemize}
+  \item \textbf{Compute.} About 94 GPU-hours on a cloud 2$\times$ RTX 5090 instance, roughly \$120 covered by a compute grant, plus 4--6 annotator-hours for the label audit.
+  \item \textbf{Late Oct -- mid Nov:} build and test the remaining components on development tasks; freeze.
+  \item \textbf{Mid Nov -- mid Dec:} draw the test set; run all experiments; human audit.
+  \item \textbf{Mid Dec -- Jan:} analysis and writing; submit to ARR.
+\end{itemize}
+
+\section{Where I would value your input}
+\begin{enumerate}
+  \item \textbf{Framing.} Is the combination of a behavioural scale study and an internal-representation study one coherent paper for the Interpretability \& Analysis track, or would the probing study be stronger on its own?
+  \item \textbf{The relational probe.} Are the bilinear probe, the within-source matching test and the string-overlap controls convincing evidence of a \emph{relational} representation? Is there a standard control I am missing?
+  \item \textbf{The causal test.} Is a log-probability outcome with the listed controls and a dose-response sufficient, or would you expect a different intervention, for example ablating a learned probe direction?
+  \item \textbf{Test set.} Is a held-out sample of SWE-bench tasks outside Verified an acceptable confirmatory set, given that these tasks were not human-screened?
+  \item \textbf{Label audit.} Could two annotators from your group be available for about 3 hours each?
+\end{enumerate}
+
+\begin{thebibliography}{99}\small
+\bibitem[Chen et al.(2025)]{locagent} Z. Chen et al. LocAgent: Graph-guided LLM agents for code localization. ACL 2025. arXiv:2503.09089.
+\bibitem[Lasbordes et al.(2026)]{colgrep} M. Lasbordes et al. Small agents with semantic search: Efficient multilingual code localization. arXiv:2610.05099.
+\bibitem[Troshin and Chirkova(2022)]{troshin} S. Troshin and N. Chirkova. Probing pretrained models of source codes. BlackboxNLP 2022. arXiv:2202.08975.
+\bibitem[Su and McMillan(2025)]{su} C.-Y. Su and C. McMillan. Do code LLMs do static analysis? Empirical Software Engineering. arXiv:2505.12118.
+\bibitem[Sun and Kazakov(2026)]{sunkazakov} T. Sun and D. Kazakov. Tool-call dependency structure is linearly decodable in LLM agent residual streams. Preprint, arXiv:2605.25310.
+\bibitem[Wang(2025)]{wang_noise} S. I. Wang. Measuring all the noises of LLM evals. arXiv:2512.21326.
+\bibitem[Miller(2024)]{miller_errorbars} E. Miller. Adding error bars to evals: A statistical approach to language model evaluations. arXiv:2411.00640.
+\bibitem[Dror and Reichart(2018)]{dror} R. Dror and R. Reichart. Recommended statistical significance tests for NLP tasks (appendix to The Hitchhiker's Guide to Testing Statistical Significance in NLP, ACL 2018). arXiv:1809.01448.
+\bibitem[Knopov and Shvai(2026)]{knopov} D. Knopov and N. Shvai. Equivalence testing and run-count design for stochastic machine-learning experiments. arXiv:2610.23700.
+\bibitem[Du et al.(2026)]{du_precision} G. Du et al. Greedy decoding is not precision-invariant: Cross-precision output divergence in LLM inference. TMLR 2026. arXiv:2609.26621.
+\end{thebibliography}
+\end{document}

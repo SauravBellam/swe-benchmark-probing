@@ -3,3 +3,6 @@ __pycache__/
 .DS_Store
 runs/
 *.npz
+docs/*.aux
+docs/*.log
+docs/*.out

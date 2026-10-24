@@ -4,7 +4,7 @@ A new project: the final, submitted version of Paper 2 (ACL ARR, Interpretabilit
 
 | File | Content |
 |---|---|
-| `DESIGN.md` | **The authoritative design and methodology**: questions, data (development / test split), models, harness, hypotheses (H1–H3 behaviour; PR1–PR6 probe), statistics, hardware, budget, safeguards, order of work, anticipated reviewer objections with pre-registered tests (§13), deviations log. |
+| `DESIGN.md` | **The authoritative design and methodology**: questions, data (development / test split), models, harness, hypotheses (H1–H3 behaviour; PR1–PR6 probe), statistics, hardware, budget, safeguards, built-in robustness checks and controls, claim criteria (§7), timeline, deviations log. A readable summary for reviewers and advisors is `docs/proposal.pdf`. |
 | `EXPLORATION.md` | What the earlier exploration (`../Coding_Graphs/`) established and why it shaped the design. Development evidence only, never findings. |
 | `literature.md` | Literature used (Parts C and D of the project literature review, with references). |
 | `code/` | Code for the confirmatory runs (below). |
@@ -24,11 +24,11 @@ A new project: the final, submitted version of Paper 2 (ACL ARR, Interpretabilit
 
 Every script has a `--selftest` / `selftest` mode.
 
-**Status (2026-10-24): design written, not frozen.** Pre-freeze to-do (DESIGN §12):
+**Status (2026-10-24): design written, not frozen.** Pre-freeze to-do (DESIGN §13):
 1. CloudRift behaviour runner (replaces the Colab notebooks).
 2. Gemma 4 template adapter for the probe replay.
 3. Adapt `analysis_behaviour.py`.
 4. Fit checks on the 2× RTX 5090 instance.
-5. Code for the §13 objection tests (DESIGN §12 lists the components).
+5. Probe and behaviour additions listed in DESIGN §13 (lexical controls, common-input replay, stratified scoring, resample ablation, decode-time capture, label-audit sheet, arm N, prompt variants).
 6. End-to-end smoke run on development tasks.
 7. Freeze commit.
