@@ -188,6 +188,12 @@ In the clean replay, the residual at source call $i$'s boundary, at relative dep
   \item \textbf{Freeze.} The design, code and claim criteria are frozen in a git commit before the test set is drawn, and later deviations are logged.
   \item \textbf{Claim rule.} A claim is made only if its criterion holds. For example, ``relational'' requires the matching AUC $>0.5$ (also within tool-type strata), $D_\text{rel}>0$ and $D_\text{lex}>0$, and a value-swap shift below half the structural shift. ``Causally used'' requires an effect above every control and a positive dose-response slope.
   \item \textbf{Platform.} All confirmatory runs use one platform (2$\times$ RTX 5090) with pinned software, given known numerical sensitivity to hardware and precision \citep{du_precision}.
+  \item \textbf{Cross-hardware equivalence.} Results are checked to reproduce on an A100 80\,GB with two one-sided tests against fixed margins.
+  \begin{itemize}
+    \item \emph{Probe level.} Qwen3-4B is the pilot, with all 300 trajectories extracted on both GPUs and scored by the same fitted probe; $|\Delta\text{AUROC}|$, $\Delta D_\text{rel}$ and $\Delta$matching AUC must each be within $\pm 0.01$. The sample size for the other models is set from the pilot's upper-bound variance at 80\% power.
+    \item \emph{Behavioural level.} Qwen3-4B, arms G and ET, two seeds; the accuracy and gain differences must be within $\pm 3$ points.
+    \item A failed test means the affected result is reported from both GPUs.
+  \end{itemize}
   \item \textbf{Limitation.} Conclusions concern this scaffold \citep{hardy}.
 \end{itemize}
 
