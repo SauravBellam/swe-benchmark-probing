@@ -2,7 +2,7 @@
 
 **Working title:** *Do small coding agents represent the dependencies between their own tool calls, and does it matter? A scale study of tool benefit and internal tool-call structure.*
 
-**Target venue:** TMLR (conference-length).
+**Target venue:** ACL (via ARR), Interpretability & Analysis of Models for NLP track, January 2027 cycle. Long paper: 8 pages plus a mandatory Limitations section, the Responsible NLP checklist and appendices.
 
 **Status:** DESIGN, not frozen. It is frozen by a git commit once the pre-freeze steps (§12) are done; that commit hash and date are the protocol freeze. Every change after the freeze goes in the deviations log (§13).
 
@@ -168,6 +168,15 @@ Everything done before this project, in `../Coding_Graphs/` (v1, v2, the roadmap
 
 **6.8 Link (descriptive).** Per model, D_pos, D_rel and matching AUC are set against the ET − G tool gain (H1). Nine points; no significance claim.
 
+**6.10 Robustness tests for anticipated objections (pre-registered; `OBJECTIONS.md`).** Every test there, with its decision rule, is part of this design. The must-haves:
+- **O1:** is the probe more than string overlap? Lexical baselines and D_lex, lexically matched hard negatives, and the string-break counterfactual.
+- **O2:** common-input replay. The same 297 trajectories go through all 9 models, so the scale trend is not a data artefact.
+- **O3:** AUROC and the matching test stratified by tool type and distance.
+- **O4:** resample-ablation control for the causal test.
+- **O10:** a no-repository memorisation control for the behavioural results.
+
+A claim whose decision rule in `OBJECTIONS.md` fails is not made; the paper reports the failed test instead.
+
 **6.9 Secondary, appendix (static repository-graph probe).** Only if budget remains.
 - Call / inherit / two-hop relations between definitions in source files (`code/probe2_contexts.py`, `code/probe_static.py`).
 - Two-hop labels require a *causally visible* intermediate (in exploration, 22% of two-hop pairs were not).
@@ -206,7 +215,7 @@ Everything done before this project, in `../Coding_Graphs/` (v1, v2, the roadmap
 - **Storage:** results are written to local disk, checked (§11), then copied with md5 verification.
 
 ## 10. Budget
-About 85 GPU-hours (CloudRift on demand, about \$1.30/h for 2× RTX 5090), about \$110:
+About 94 GPU-hours (CloudRift on demand, about \$1.30/h for 2× RTX 5090), about \$120. That is 85 for the core blocks below plus about 9 for the `OBJECTIONS.md` tests, with an O8 human oracle audit of about 4–6 annotator-hours:
 
 | Item | GPU hours |
 |---|---|

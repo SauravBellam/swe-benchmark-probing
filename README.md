@@ -1,11 +1,12 @@
 # Swe_Graphs_Prob
 
-A new project: the final, submitted version of Paper 2 (TMLR). No compute has been spent here yet; every confirmatory run is still to come.
+A new project: the final, submitted version of Paper 2 (ACL ARR, Interpretability & Analysis track, January 2027). No compute has been spent here yet; every confirmatory run is still to come.
 
 | File | Content |
 |---|---|
 | `DESIGN.md` | **The authoritative design and methodology**: questions, data (development / test split), models, harness, hypotheses (H1–H3 behaviour; PR1–PR6 probe), statistics, hardware, budget, safeguards, order of work, deviations log. |
 | `EXPLORATION.md` | What the earlier exploration (`../Coding_Graphs/`) established and why it shaped the design. Development evidence only, never findings. |
+| `OBJECTIONS.md` | Anticipated reviewer objections, each with a pre-registered test, decision rule, cost and build status. |
 | `literature.md` | Literature used (Parts C and D of the project literature review, with references). |
 | `code/` | Code for the confirmatory runs (below). |
 
