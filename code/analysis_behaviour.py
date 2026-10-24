@@ -31,8 +31,14 @@ def graph(i):
         p = os.path.join(GRAPHS, i + ".pkl.gz")
         _G[i] = pickle.loads(gzip.decompress(open(p, "rb").read())) if os.path.exists(p) else None
     return _G[i]
+def norm_path(p):
+    """'./a/b.py', '/a/b.py', ' a/b.py ' -> 'a/b.py' (the harness's own path normalisation)"""
+    p = p.strip()
+    while p.startswith("./"): p = p[2:]
+    return p.lstrip("/")
 def repair(s, nodes, spans):
     fp, _, q = s.partition(":")
+    fp = norm_path(fp); s = f"{fp}:{q}" if q else fp
     if s in nodes or not q or fp not in nodes: return s
     q = q.strip()
     if re.fullmatch(r"\d+", q): return innermost(spans, fp, int(q))
@@ -40,16 +46,17 @@ def repair(s, nodes, spans):
     if f"{fp}:{q2}" in nodes: return f"{fp}:{q2}"
     c = [n for n, v in nodes.items() if v[2] == fp and v[1] == q2.split(".")[-1]]
     return c[0] if len(c) == 1 else s
-def fscore(sub, gold):
+def fscore(sub, gold, exact=False):
+    """function Acc@10; exact=True drops the nesting rule (a submitted class no longer matches the methods inside it)"""
     funcs = [s for s in (sub or []) if ":" in s][:10]; gf = {g for g in gold if ":" in g}
-    m = lambda s, g: s == g or g.startswith(s + ".") or s.startswith(g + ".")
+    m = (lambda s, g: s == g) if exact else (lambda s, g: s == g or g.startswith(s + ".") or s.startswith(g + "."))
     return float(all(any(m(s, g) for s in funcs) for g in gf)) if gf else None
 NOGRAPH = set()
-def canonical(r):
+def canonical(r, exact=False):
     g = graph(r["instance_id"])
     if g is None: NOGRAPH.add(r["instance_id"]); return r["func_acc10"]
     nodes, _, _, spans = g
-    return fscore([repair(s, nodes, spans) for s in (r.get("submitted") or [])], r["gold"])
+    return fscore([repair(s, nodes, spans) for s in (r.get("submitted") or [])], r["gold"], exact)
 
 # model tag -> (family, size label, parameters in billions)
 MODELS = {"qwen3-0.6b": ("qwen", "0.6B", 0.6), "qwen3-1.7b": ("qwen", "1.7B", 1.7), "qwen3-4b": ("qwen", "4B", 4.0),
@@ -66,7 +73,8 @@ for path in sorted(glob.glob(f"{SC}/SC*/*/core/results.jsonl")):
         tok = r.get("tokens"); tok = sum(tok.values()) if isinstance(tok, dict) else tok
         rows.append(dict(model=tag, family=MODELS[tag][0], size=MODELS[tag][1], params=MODELS[tag][2], dec=dec, arm=r["arm"],
                          task=r["instance_id"], bucket=r["bucket"], strict=r["func_acc10"],
-                         canonical=canonical(r) if r["func_acc10"] is not None else None, file5=r.get("file_acc5"),
+                         canonical=canonical(r) if r["func_acc10"] is not None else None,
+                         exact=canonical(r, exact=True) if r["func_acc10"] is not None else None, file5=r.get("file_acc5"),
                          tokens=tok, seconds=r.get("seconds"), steps=r.get("n_steps"),
                          revealed=bool(r.get("gold_revealed")), submitted_gold=(r["func_acc10"] or 0) > 0))
 D = pd.DataFrame(rows)
@@ -76,8 +84,9 @@ print("tasks without a graph cache (canonical = strict):", len(NOGRAPH))
 # %%
 # helpers: per-task paired differences over the T=0.7 seeds; bootstrap CI and sign-flip p over tasks
 SEEDS = lambda d: d.startswith("t07_seed")
-def per_task(model, arm, metric="canonical", base_model=None, base_arm="G"):
+def per_task(model, arm, metric="canonical", base_model=None, base_arm="G", data=None):
     """task -> mean over shared T=0.7 seeds of metric(model, arm) - metric(base_model or model, base_arm)"""
+    D = globals()["D"] if data is None else data
     a = D[(D.model == model) & (D.arm == arm) & D.dec.map(SEEDS) & D[metric].notna()].set_index(["task", "dec"])[metric]
     b = D[(D.model == (base_model or model)) & (D.arm == base_arm) & D.dec.map(SEEDS) & D[metric].notna()].set_index(["task", "dec"])[metric]
     j = pd.concat([a.rename("a"), b.rename("b")], axis=1, join="inner")
@@ -100,19 +109,22 @@ REPORT = {"primary_metric": "canonical function Acc@10, T=0.7 seeds, per-task me
           "tasks_without_graph_cache": len(NOGRAPH)}
 
 # %%
-# H1: each tool arm vs G at each Qwen3 size (Holm over all size x arm tests), primary + strict as secondary
-for metric in ("canonical", "strict"):
+# H1: each tool arm vs G for each of the 9 models (Holm over all model x arm tests). Primary: canonical.
+# Secondary: strict, exact-id (no nesting rule), and canonical with hop-0 tasks excluded (sensitivity to issue-named targets).
+H1_MODELS = [m for m in MODELS if MODELS[m][0] in ("qwen", "gemma") and m in set(D.model)]
+NOHOP0 = D[D.bucket != "hop0"]
+for metric, data in (("canonical", None), ("strict", None), ("exact", None), ("canonical_excl_hop0", NOHOP0)):
     tests = []
-    for m in QWEN:
+    for m in H1_MODELS:
         for arm in ("E", "T", "ET"):
-            d, k = per_task(m, arm, metric)
+            d, k = per_task(m, arm, metric.replace("_excl_hop0", ""), data=data)
             if len(d): tests.append({"size": MODELS[m][1], "arm": arm, "n_seeds": k, **boot(d)})
-    for t, a in zip(tests, holm([t["p_signflip"] for t in tests])): t["p_holm"] = round(a, 5); t["supported"] = a < 0.05 and t["delta"] > 0
+    for t, a in zip(tests, holm([t["p_signflip"] for t in tests])): t["p_holm"] = round(a, 5); t["supported"] = a < 0.05 and t["ci95"][0] > 0
     REPORT[f"H1_{metric}"] = tests
     print(f"\nH1 ({metric}):"); [print(f"  {t['size']:>5} {t['arm']:>2}-G {t['delta']:+.3f} {t['ci95']} p_holm {t['p_holm']} seeds {t['n_seeds']}") for t in tests]
 
 # %%
-# H2: does the ET-G gain depend on size? (a) GEE logistic, correct ~ C(arm) * C(size), clustered by task (exchangeable), Wald
+# H2: primary = the directional contrast below; secondary: (a) GEE logistic, correct ~ C(arm) * C(size), clustered by task (exchangeable), Wald
 # test of the interaction; (b) paired bootstrap contrasts of the per-task gain between sizes; (c) secondary: log-size trend
 G2 = D[(D.family == "qwen") & D.arm.isin(["G", "ET"]) & D.dec.map(SEEDS) & D.canonical.notna()].copy()
 G2["y"] = G2.canonical.astype(float); G2["logp"] = G2.params.map(math.log)
@@ -133,6 +145,11 @@ if "32B" in gains:
     for s in ("1.7B", "4B"):
         if s in gains and len(gains[s]):
             d = (gains[s] - gains["32B"]).dropna(); h2[f"contrast_gain_{s}_minus_32B"] = boot(d)
+    if all(s in gains and len(gains[s]) for s in ("1.7B", "4B")):
+        # PRIMARY H2 (pre-registered, directional): mean ET-G gain at 1.7B and 4B exceeds the gain at 32B; one-sided 95% lower bound > 0
+        d = ((gains["1.7B"] + gains["4B"]) / 2 - gains["32B"]).dropna()
+        h2["PRIMARY_directional_small_minus_32B"] = {**boot(d, one_sided_lower=True)}
+        h2["PRIMARY_directional_small_minus_32B"]["supported"] = h2["PRIMARY_directional_small_minus_32B"]["lower95_one_sided"] > 0
 REPORT["H2"] = h2; print("\nH2:", json.dumps(h2, indent=1))
 
 # %%

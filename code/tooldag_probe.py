@@ -22,10 +22,11 @@ DEPTHS = (0, .22, .44, .64, .78, .89, 1.0)
 VAL = r"[\w./:\-]"   # characters that continue an id/path token
 
 
-def calls_of(msgs):
-    """-> issue text, [(name, args_json_str, output_text)] for agent tool calls (submit excluded), nudged?"""
+def calls_of(msgs, keep_unanswered=False):
+    """-> issue text, [(name, args_json_str, output_text)] for agent tool calls (submit excluded), nudged?
+    keep_unanswered=True keeps calls whose tool output is missing (output None), so indices align with call boundaries."""
     issue = msgs[1]["content"] if len(msgs) > 1 else ""
-    out, pending, nudged, seen_tool = [], {}, False, False
+    out, pending, nudged = [], {}, False
     for m in msgs[2:]:
         if m["role"] == "user": nudged = True
         for c in m.get("tool_calls") or []:
@@ -34,7 +35,7 @@ def calls_of(msgs):
         if m["role"] == "tool":
             k = pending.get(m.get("tool_call_id"))
             if k is not None: out[k][2] = m.get("content") or ""
-    return issue, [tuple(x) for x in out if x[2] is not None], nudged
+    return issue, [tuple(x) for x in out if keep_unanswered or x[2] is not None], nudged
 
 
 def norm(s): return re.sub(r"\s+", " ", s)
@@ -86,18 +87,28 @@ def layer_ids(L): return sorted({round(f * L) for f in DEPTHS})
 def ids_of(x): return list(x["input_ids"] if not isinstance(x, list) else x)
 
 
+class RenderError(Exception):
+    pass
+
+
 def views(tok, msgs, tools):
-    """Exact generation-time views. H[k] = history render of msgs[:k]; for each assistant message k the model generated its
-    turn after G = render(msgs[:k], generation prompt) (which ends in an empty think block that later history renders drop).
-    -> [(k, H_k, gen_tail)] with gen_tail = G_k[len(H_k):] + the turn's generated tokens (history view minus its header)."""
+    """Canonical generation-time views. For each assistant message k: H_k = history render of msgs[:k]; G_k = render of
+    msgs[:k] with the generation prompt (ends in the empty think block the model generated after); the turn = the history
+    render of msgs[:k+1] beyond H_k. When turn k is the LAST message the template keeps its think block, so that render
+    is exactly G_k's tail followed by the turn's content: we feed it as is and check that it starts with G_k's tail.
+    This turn is the template's rendering of the PARSED call (arguments re-serialised by the server's parser and the
+    harness), i.e. a canonical replay. extract() replaces it with the logged generated token ids when the harness recorded
+    them (exact replay); the history part H_k is always exactly what the server was sent.
+    -> [(k, H_k, turn_tail, len(G_k), len(G_k tail))]; raises RenderError if the template is not prefix-consistent."""
     r = lambda m, g: ids_of(tok.apply_chat_template(m, tools=tools, enable_thinking=False, tokenize=True, add_generation_prompt=g))
     out = []
     for k, m in enumerate(msgs):
         if m["role"] != "assistant": continue
         Hk, Gk, Hk1 = r(msgs[:k], False), r(msgs[:k], True), r(msgs[:k + 1], False)
-        assert Gk[:len(Hk)] == Hk and Hk1[:len(Hk)] == Hk, "history render is not prefix-consistent"
-        hdr = len(ids_of(tok("<|im_start|>assistant\n", add_special_tokens=False)))
-        out.append((k, Hk, Gk[len(Hk):] + Hk1[len(Hk) + hdr:], len(Gk)))
+        if Gk[:len(Hk)] != Hk or Hk1[:len(Hk)] != Hk: raise RenderError(f"history render not prefix-consistent at turn {k}")
+        gtail, turn = Gk[len(Hk):], Hk1[len(Hk):]
+        if turn[:len(gtail)] != gtail: raise RenderError(f"turn {k} does not start with the generation prompt")
+        out.append((k, Hk, turn, len(Gk), len(gtail)))
     return out
 
 
@@ -141,35 +152,55 @@ def extract(a):
     X, meta, check = [], [], collections.Counter()
     for ti, t in enumerate(pick):
         msgs = t["messages"]; tools = [tool_schema(x) for x in ARMS[t["arm"]] + ["submit"]]
-        issue, calls, _ = calls_of(msgs)
+        issue, allcalls, _ = calls_of(msgs, keep_unanswered=True)   # every non-submit call, in boundary order
         steps = [s for s in (res.get((t["instance_id"], t["arm"]), {}).get("steps") or []) if s.get("prompt_tokens")]
-        V = views(tok, msgs, tools)
-        for (k, Hk, tail, nG), st in zip(V, steps):  # the harness logged the prompt size of every request
+        try:
+            V = views(tok, msgs, tools)
+        except RenderError:
+            check["dropped_render"] += 1; continue
+        for (k, Hk, turn, nG, _), st in zip(V, steps):   # the harness logged the prompt size of every request
             check["prompt_match" if nG == st["prompt_tokens"] else "prompt_mismatch"] += 1
-        cache, fed, vecs, ci, ok = DynamicCache(), 0, [], 0, True
+        # exact replay: when the harness logged the generated token ids (one entry per assistant turn = per 'step'),
+        # the turn fed is the generation-prompt tail + those ids; otherwise the template's canonical rendering (flagged)
+        by_step, lp_step = {}, {}
+        for st in steps: by_step.setdefault(st["step"], st.get("completion_token_ids")); lp_step.setdefault(st["step"], st.get("completion_logprobs"))
+        gen_ids = [by_step.get(i) for i in sorted(by_step)]; gen_lps = [lp_step.get(i) for i in sorted(lp_step)]
+        if len(gen_ids) == len(V) and all(g for g in gen_ids):
+            V = [(k, Hk, turn[:ng] + list(g), nG, ng) for (k, Hk, turn, nG, ng), g in zip(V, gen_ids)]; mode = "exact"
+        else:
+            mode = "canonical"
+        check[f"replay_{mode}"] += 1
+        cache, fed, vecs, ok, agree, n_gen, lp_diffs = DynamicCache(), 0, [], True, 0, 0, []
         with torch.no_grad():
-            for k, Hk, tail, _ in V:
-                if len(Hk) + len(tail) > a.max_tok: break
+            for ti_turn, (k, Hk, turn, _, ng) in enumerate(V):
+                if len(Hk) + len(turn) > a.max_tok: break
                 if len(Hk) > fed:                         # extend the shared history cache (no capture)
                     POS["p"] = None
                     model(torch.tensor([Hk[fed:]], device=model.device), past_key_values=cache, use_cache=True, logits_to_keep=1); fed = len(Hk)
-                bpos = [i + 1 for i, x in enumerate(tail) if x == end_id and i + 1 < len(tail)]
+                bpos = [i + 1 for i, x in enumerate(turn) if x == end_id and i + 1 < len(turn)]
                 names = [c["function"]["name"] for c in msgs[k].get("tool_calls") or []]
-                if len(bpos) != len(names): check["boundary_mismatch"] += 1; ok = False; break
+                if len(bpos) != len(names): check["dropped_boundary"] += 1; ok = False; break
                 keep = [p for p, n in zip(bpos, names) if n != "submit"]
-                if keep:                                  # branch: the turn exactly as generated, then roll back
-                    POS["p"] = torch.tensor(keep)
-                    model(torch.tensor([tail], device=model.device), past_key_values=cache, use_cache=True, logits_to_keep=1)
-                    vecs += [np.stack([cap[l][q].numpy() for l in layers]) for q in range(len(keep))]
-                    cache.crop(fed)
-                ci += len(keep)
-        if not ok or len(vecs) < 2: check["dropped"] += 1; continue
-        X.append(np.stack(vecs).astype("float16"))                                    # (calls kept, 7, d)
+                POS["p"] = torch.tensor(keep) if keep else None
+                gen = len(turn) - ng                      # generated part of the turn (after the generation-prompt tail)
+                o = model(torch.tensor([turn], device=model.device), past_key_values=cache, use_cache=True, logits_to_keep=gen + 1)
+                pred = o.logits[0, :-1].argmax(-1).tolist(); tgt = turn[ng:]   # token agreement: argmax at each position vs the replayed token
+                agree += sum(int(p_ == t_) for p_, t_ in zip(pred, tgt)); n_gen += len(tgt)
+                if mode == "exact" and gen_lps[ti_turn]:   # numerics: HF log-prob of each generated token vs vLLM's logged one
+                    lps = torch.log_softmax(o.logits[0, :-1].float(), -1)[torch.arange(len(tgt)), torch.tensor(tgt)].tolist()
+                    lp_diffs += [abs(a_ - b_) for a_, b_ in zip(lps, gen_lps[ti_turn])]
+                if keep: vecs += [np.stack([cap[l][q].numpy() for l in layers]) for q in range(len(keep))]
+                cache.crop(fed)
+        n = min(len(vecs), len(allcalls))                 # rows align with allcalls by index
+        idx = [c for c in range(n) if allcalls[c][2] is not None]   # keep only calls that received an output
+        if not ok or len(idx) < 2: check["dropped_short"] += 1; continue
+        calls = [allcalls[c] for c in idx]
+        X.append(np.stack([vecs[c] for c in idx]).astype("float16"))                  # (calls kept, 7, d)
         A, B, TR = oracle(issue, calls)
-        vecs = vecs[: len(calls)]                       # a final call without a tool output has no label
-        keep_idx = list(range(len(vecs)))
-        meta.append({"instance_id": t["instance_id"], "arm": t["arm"], "n_calls": len(calls), "keep": keep_idx,
-                     "tools": [calls[c][0] for c in keep_idx], "A": sorted(A), "B": sorted(B), "TR": sorted(TR), "n_tok": fed})
+        meta.append({"instance_id": t["instance_id"], "arm": t["arm"], "n_calls": len(calls), "keep": list(range(len(calls))),
+                     "tools": [c_[0] for c_ in calls], "A": sorted(A), "B": sorted(B), "TR": sorted(TR), "n_tok": fed,
+                     "token_agreement": agree / max(n_gen, 1), "n_generated_tokens": n_gen, "replay": mode,
+                     "logprob_absdiff_mean": (sum(lp_diffs) / len(lp_diffs)) if lp_diffs else None})
         if (ti + 1) % 25 == 0: print(f"[{ti + 1}/{len(pick)}] kept {len(meta)} {dict(check)}", flush=True)
     for h in hs: h.remove()
     np.savez_compressed(a.out, X=np.array(X, dtype=object), meta=json.dumps({"model": a.model, "random_init": a.random_init, "layers": layers, "L": L,
@@ -306,7 +337,9 @@ def auc(s, y):
     return float(roc_auc_score(y, s)) if len(set(y)) == 2 else float("nan")
 
 
-def cluster_boot(fn, groups, reps=2000, seed=0):
+def cluster_boot(fn, groups, reps=2000, seed=0, with_p=False):
+    """Task-cluster percentile bootstrap: 95% CI of fn(selection); with_p adds a two-sided bootstrap p for 'fn = 0'
+    (2 x the smaller tail share of resamples at or beyond 0), used for Holm."""
     import numpy as np
     rng = np.random.default_rng(seed); u = np.unique(groups); idx = {k: np.where(groups == k)[0] for k in u}
     vals = []
@@ -314,7 +347,10 @@ def cluster_boot(fn, groups, reps=2000, seed=0):
         sel = np.concatenate([idx[k] for k in rng.choice(u, len(u))])
         v = fn(sel)
         if not math.isnan(v): vals.append(v)
-    vals = np.sort(vals); return [float(vals[int(.025 * len(vals))]), float(vals[int(.975 * len(vals))])]
+    vals = np.sort(vals); ci = [float(vals[int(.025 * len(vals))]), float(vals[int(.975 * len(vals))])]
+    if not with_p: return ci
+    p = min(1.0, 2 * min((vals <= 0).mean(), (vals >= 0).mean()))
+    return ci, float(max(p, 1 / len(vals)))
 
 
 def analyze(a):
@@ -333,8 +369,9 @@ def analyze(a):
             all_ = np.arange(len(y))
             res = {"n_traj": len(M["trajs"]), "n_pairs": int(len(y)), "pos": int(y.sum()),
                    "auroc": {k: auc(v, y) for k, v in sc.items()},
-                   "D_pos": dpos(all_), "D_pos_ci": cluster_boot(dpos, g, a.boot),
-                   "D_rel": drel(all_), "D_rel_ci": cluster_boot(drel, g, a.boot)}
+                   "D_pos": dpos(all_), "D_rel": drel(all_)}
+            res["D_pos_ci"], res["D_pos_p"] = cluster_boot(dpos, g, a.boot, with_p=True)
+            res["D_rel_ci"], res["D_rel_p"] = cluster_boot(drel, g, a.boot, with_p=True)
             if label == "B":
                 dbg = list(pair_dbg)
                 mt = {k: matching_auc(sc[k], y) for k in ("bil+node+pos", "node+pos")}
@@ -346,10 +383,16 @@ def analyze(a):
                 tl = sorted({t for s_ in S for t in s_}); oh = lambda c: np.eye(len(tl))[[tl.index(s_[c]) for s_ in S]]
                 from sklearn.linear_model import LogisticRegression
                 from sklearn.model_selection import GroupKFold
-                Z = np.hstack([P, oh(0), oh(1)]); sscaf = np.zeros(len(y))
+                from sklearn.preprocessing import StandardScaler
+                Z = np.hstack([P, oh(0), oh(1)]); sscaf = np.zeros(len(y)); slin = np.zeros(len(y))
+                F = np.hstack([H[I], H[J]])                    # Sun & Kazakov's V1 linear probe on [h_i; h_j], as published
                 for tr, te in GroupKFold(n_splits=10).split(Z, y, g):
-                    sscaf[te] = LogisticRegression(C=0.01, class_weight="balanced", max_iter=2000).fit(Z[tr], y[tr]).decision_function(Z[te])
+                    sc = StandardScaler().fit(Z[tr])            # scaffold baseline: standardised, lightly regularised (C=1)
+                    sscaf[te] = LogisticRegression(C=1.0, class_weight="balanced", max_iter=5000).fit(sc.transform(Z[tr]), y[tr]).decision_function(sc.transform(Z[te]))
+                    sf = StandardScaler().fit(F[tr])
+                    slin[te] = LogisticRegression(C=0.01, class_weight="balanced", max_iter=2000).fit(sf.transform(F[tr]), y[tr]).decision_function(sf.transform(F[te]))
                 res["auroc"]["scaffold(tools+pos)"] = auc(sscaf, y)
+                res["auroc"]["sk_v1_linear_concat"] = auc(slin, y)
                 rng = np.random.default_rng(1); perm = []              # Hewitt-Liang control on the primary probe
                 for _ in range(a.perms):
                     yp = rng.permutation(y); perm.append(auc(cv(H, I, J, y, P, g, "bil", yy=yp), yp))
@@ -430,7 +473,8 @@ def selftest():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); sp = ap.add_subparsers(dest="cmd", required=True)
-    e = sp.add_parser("extract"); e.add_argument("--traces"); e.add_argument("--results"); e.add_argument("--model")
+    e = sp.add_parser("extract"); e.add_argument("--traces", required=True); e.add_argument("--results", required=True)
+    e.add_argument("--model", required=True)
     e.add_argument("--out"); e.add_argument("--n", type=int, default=300); e.add_argument("--max-tok", type=int, default=24000)
     e.add_argument("--device", default="cuda"); e.add_argument("--random-init", action="store_true")
     z = sp.add_parser("analyze"); z.add_argument("--inputs", nargs="+"); z.add_argument("--out")

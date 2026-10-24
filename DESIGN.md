@@ -47,6 +47,11 @@
    The method was validated on planted synthetic structure before use.
 3. A causal test of whether the represented dependency drives the next call: interchange interventions, a behavioural outcome, five controls and a dose-response.
 
+**Paper structure (8 pages).**
+- **Headline:** the relational probe and the causal test (PR1–PR6). The framing is the two confounds this design separates from dependency: string overlap and per-call properties. The published linear probe on [hᵢ; hⱼ] (Sun & Kazakov's V1) runs in the same pipeline as a baseline (§7.8).
+- **Second part:** the behavioural scale study (H1–H3).
+- **Appendix:** the cross-hardware check (§12), the static repository-graph probe, and per-repository and per-hop breakdowns.
+
 **Relevance.** Developers and small teams often cannot serve 30B+ models or fine-tune agents. Fine-tuning needs teacher trajectories, GPU time and per-model retraining; tools are free at inference. The paper quantifies what off-the-shelf tools buy at each size, and whether small models internally track how they use tools.
 
 **Scope; not claimed.**
@@ -83,7 +88,7 @@
 - **Draw.** Once, after the freeze. 500 tasks, stratified by repository in proportion to its share of the population (largest-remainder rounding). Within each repository, `random.Random(20261024).sample` over the instance ids, sorted alphabetically. The id list is committed immediately.
 - **Eligibility.** A drawn task with no localization target after graph construction (§3.2) is replaced by the next draw from the same repository; the replacements are logged.
 - **Before the confirmatory runs, only pipeline inputs are computed on test tasks:** the repository snapshot at the base commit, the code graph, gold targets, hop labels and the embedding cache. No agent output and no probe feature is computed before the runs in §13.
-- **Task dates.** Each task's `created_at` is recorded. Results are also reported split at each model family's documented training-data cutoff.
+- **No training-cutoff split.** SWE-bench test tasks are pull requests from 2012–2023 and all nine models were released in 2025–2026, so every task predates every model. Contamination is addressed instead by arm N and a hop-0-excluded sensitivity (§6.4).
 - **Limitation.** These tasks are not human-screened like Verified. Results are also reported per repository.
 
 ## 3. Code graph, gold targets, hop labels (`code/hop_depth.py`)
@@ -135,17 +140,19 @@ Each tool's output is a list of lines, rendered until a 4,000-character budget i
 ### 4.3 Arms
 | Arm | Tools |
 |---|---|
-| **N** (control) | none: one turn, the issue only, the model lists locations directly (same scoring) |
+| **N** (control) | none: one turn with `submit` as the only tool and `tool_choice="required"`. The issue only; the submitted list is parsed and scored exactly like every other arm |
 | **G** | grep, read_file, list_dir |
 | **E** | G + semantic_search |
 | **T** | G + find_entity, graph_neighbors |
 | **ET** | G + semantic_search, find_entity, graph_neighbors |
 
 ### 4.4 Prompt variants (for the wording check, §6.4)
+Fixed in `code/loc_agent.py` (`SYSTEM_VARIANTS`: `main`, `p1`, `p2`; flag `--prompt-variant`).
 Two alternative system prompts with the same instructions in different wording, written and committed before the freeze.
 
 ### 4.5 Logged per episode
 - **Results row:** submitted list, scores, and per step: tool, arguments, number of nodes shown, gold nodes shown, characters, prompt and completion tokens, finish reason, timing. Also the first step at which gold was shown, total tokens and any error.
+- **Generated tokens:** per request, the generated token ids and their log-probabilities, as returned by vLLM (`logprobs`, `return_tokens_as_token_ids`). These make the probe replay exact (§7.2) and allow a vLLM-vs-HF numerics check.
 - **Trace row:** the full message list.
 - **Integrity rule:** the set of non-error result keys must equal the set of trace keys at the end of every run, or the run fails (`INTEGRITY FAIL`).
 
@@ -155,6 +162,7 @@ Nine models, at HF revisions pinned at the freeze:
 - **Qwen3 hybrid:** `Qwen/Qwen3-0.6B`, `-1.7B`, `-4B`, `-8B`, `-14B` in BF16, and `Qwen/Qwen3-32B-FP8` (the official FP8 checkpoint, used for memory).
 - **Gemma 4:** `google/gemma-4-E2B-it`, `-E4B-it`, `-12B-it` in BF16.
 - **Precision control:** `Qwen/Qwen3-14B-FP8` vs `Qwen/Qwen3-14B`.
+- **Parameter counts.** Analyses that use model size numerically (log-size trends) use the **total** parameter count from each checkpoint's safetensors metadata, including embeddings: for example 0.75B for Qwen3-0.6B, 5.1B for Gemma 4 E2B, 8.0B for E4B. Model names are only labels.
 
 ### 5.2 Serving
 - **Engine:** vLLM.
@@ -171,6 +179,7 @@ Nine models, at HF revisions pinned at the freeze:
 - **Arm N:** 500 tasks × {greedy, seeds 1, 2}, per model.
 - **FP8 control:** Qwen3-14B-FP8, arms G/E/T/ET, greedy + seeds 1–2 (6,000 episodes).
 - **Wording check:** Qwen3-4B and Qwen3-32B, arms G and ET, 500 tasks, greedy, under each of the two alternative prompts (4,000 episodes).
+- **Thinking on (required):** Qwen3-4B and Qwen3-14B with `enable_thinking=True`, arms G and ET, 500 tasks, greedy + seeds 1–2 (6,000 episodes). The hybrid models' natural mode is tested, not assumed away.
 
 ### 6.2 Metrics
 - **Primary: canonical function Acc@10.** Let S be the submitted list and F its first 10 entries containing `:`.
@@ -179,10 +188,11 @@ Nine models, at HF revisions pinned at the freeze:
      - (b) `::` → `.`, and a trailing `(...)` stripped; if `path:q'` is a node, use it;
      - (c) if exactly one definition in that file has short name equal to the last segment of q', use it;
      - (d) otherwise unchanged.
-  2. **Match.** Entry s matches gold g if s = g, or g starts with s + ".", or s starts with g + "." (nesting).
+  2. **Match.** Entry s matches gold g if s = g, or g starts with s + ".", or s starts with g + "." (nesting). File paths are first normalised (leading `./` and `/` removed).
   3. **Score.** Acc@10 = 1 if every function-level gold target is matched by some repaired entry in F, else 0.
   4. **Why.** Without the repair, arms whose tools print exact ids are favoured. In exploration, 46% of grep-arm entries were not valid ids, against 13% in the graph arm.
 - **Secondary:**
+  - **exact-id Acc@10:** canonical repair, but with the nesting rule removed (a submitted class no longer matches the methods inside it). This guards against arms whose tools print class ids being favoured by the nesting rule;
   - strict function Acc@10 (no repair);
   - file Acc@5: all gold files among the first 5 distinct files submitted;
   - function Recall@10.
@@ -190,22 +200,21 @@ Nine models, at HF revisions pinned at the freeze:
 
 ### 6.3 Hypotheses
 - **H1 (tool gain per model).** For model m and tool arm a ∈ {E, T, ET}: Δ = mean over tasks of [Acc(a) − Acc(G)] > 0.
-  - Test: BCa 95% CI (2,000 task resamples) and a two-sided sign-flip permutation p (10,000 flips) on per-task differences.
-  - Holm over 9 × 3 = 27 tests.
-- **H2 (gain depends on size, Qwen3).**
-  - Model: GEE logistic regression, `correct ~ C(arm) * C(size)`, on episode-level outcomes of arms G and ET with T = 0.7 seeds, grouped by task, exchangeable working correlation.
-  - Test: Wald χ² test of all interaction terms.
-  - Secondary: paired bootstrap contrasts of the per-task ET − G gain (1.7B − 32B, 4B − 32B), and a GEE with log(parameters) in place of size.
+  - Test: percentile bootstrap 95% CI (10,000 task resamples) and a two-sided sign-flip permutation p (10,000 flips) on per-task differences.
+  - Holm over 9 × 3 = 27 tests; supported if the Holm-adjusted p < 0.05 and the CI lower bound > 0.
+- **H2 (the gain is larger for small models than for 32B, Qwen3; directional).**
+  - **Primary test:** per task, the mean of the ET − G gain at 1.7B and 4B minus the ET − G gain at 32B. Supported if the one-sided 95% bootstrap lower bound is > 0. Directional, so it can fail.
+  - **Secondary:** a GEE logistic omnibus, `correct ~ C(arm) * C(size)` (arms G and ET, T = 0.7 episodes, grouped by task, exchangeable correlation, Wald χ² of the interaction); the separate contrasts 1.7B − 32B and 4B − 32B; and a GEE with log(total parameters) in place of size.
   - Gemma: the same analysis, reported as a replication.
-- **H3 (non-inferiority).** Qwen3-4B-ET vs Qwen3-32B-G, per-task difference. The one-sided 95% BCa lower bound must be > −0.05.
+- **H3 (non-inferiority).** Qwen3-4B-ET vs Qwen3-32B-G, per-task difference. The one-sided 95% percentile-bootstrap lower bound must be > −0.05.
 
 ### 6.4 Built-in checks on the behavioural result
 - **Pre-training knowledge.** Per model, the arm-N canonical Acc@10 is reported beside arm G.
   - If N > 0.5 × G, the model is flagged as possibly memorisation-inflated, and H1/H2 are reported with and without flagged models.
-  - The before / after training-cutoff split is reported descriptively.
+- **Hop-0-excluded sensitivity.** H1 is re-estimated without hop-0 tasks, where the issue text already names a gold definition. This is the subset most exposed to issue-text shortcuts and to the lower quality of non-Verified tasks.
 - **Format failures.** Per model and arm: no-submit rate, share of entries that are invalid even after repair, step-cap hits, context overflows. H1 is also estimated on episodes with at least one valid entry, and both versions are reported.
 - **Wording.** H3 is recomputed (greedy) under each alternative prompt; its direction must hold, otherwise it is reported as prompt-dependent.
-- **Thinking mode** (optional, if budget remains): Qwen3-4B and 14B, thinking on, arm ET, 100 tasks, greedy. Descriptive.
+- **Thinking mode (required runs, §6.1).** For Qwen3-4B and 14B, the ET − G gain with thinking on, reported with its CI beside the thinking-off gain. If the gain changes sign or its CI excludes the thinking-off estimate, the paper states that the tool benefit depends on thinking mode.
 
 ### 6.5 Descriptive analyses (no tests)
 - Accuracy by hop bucket and by repository.
@@ -219,25 +228,30 @@ Nine models, at HF revisions pinned at the freeze:
 - **Common-input set.** 33 trajectories per model (the first 33 of its own sample, preserving the arm mix), 297 in total. They are replayed through **every** model, so the scale comparison is made on identical inputs and labels.
   - **Foreign replay:** a trajectory's message content (issue, tool calls, tool outputs) is rendered with the replaying model's own chat template and the original arm's tool schemas.
 
-### 7.2 Exact replay (teacher forcing)
+### 7.2 Replay (teacher forcing)
 - **Per assistant turn k:**
-  - H_k is the history render of messages[:k];
-  - G_k is the generation-time prompt, the render of messages[:k] with the generation prompt, including the empty think block;
-  - the generated turn is the history render of messages[:k+1] minus H_k and its role header.
+  - H_k is the history render of messages[:k]; this is exactly what the server was sent in later requests;
+  - G_k is the generation-time prompt, the render of messages[:k] with the generation prompt, ending in the empty think block;
+  - the turn fed is G_k's tail followed by the turn's generated tokens.
+- **Exact replay.** The generated tokens are the **logged generated token ids** (§4.5).
+- **Canonical replay (fallback, flagged).** If ids are missing, the generated part is taken from the history render of messages[:k+1] beyond H_k. Because turn k is then the last message, the template keeps its think block, so this render already begins with G_k's tail and is used as is. (An earlier construction prepended G_k's tail a second time, producing two think blocks; that bug is fixed and regression-checked.) This render is the template's re-serialisation of the parsed call, not necessarily the generated tokens, so it is reported as canonical.
 - **Procedure:**
   1. Feed H_k into a KV cache.
-  2. Feed G_k's tail plus the generated turn as a branch, capturing residuals.
-  3. Roll the cache back to H_k (`crop`).
+  2. Feed the turn as a branch, capturing residuals at call boundaries and the logits over the generated part.
+  3. Roll the cache back to H_k.
   4. Continue.
-- **Exactness checks:**
-  - H_k must be a prefix of G_k and of H_{k+1}; inconsistent turns are dropped and counted;
-  - len(G_k) must equal the harness's logged `prompt_tokens` for that step; matches and mismatches are reported per model;
-  - turns past 24,000 tokens are dropped;
-  - `logits_to_keep = 1`.
+- **Checks, reported per model:**
+  - H_k must be a prefix of G_k and of H_{k+1}, and the canonical turn must begin with G_k's tail; failing trajectories are dropped and counted (not aborted);
+  - len(G_k) must equal the logged `prompt_tokens`;
+  - **token agreement:** the share of generated positions where the model's argmax equals the replayed token;
+  - **numerics:** mean |log p_HF − log p_vLLM| over generated tokens (exact replays);
+  - share of exact vs canonical replays;
+  - turns past 24,000 tokens are dropped.
 - **Gemma 4 adapter.** A call ends with the `<tool_call|>` token, tool responses are inlined in the model turn, and arguments are passed as objects. The adapter must pass the same checks on development traces before the freeze.
-- **Live check.** 20 trajectories per model are re-generated live with hooks capturing residuals during decoding, and compared with the replay of the same token sequence.
-  - Equivalence: mean boundary cosine ≥ 0.999 and |ΔAUROC| ≤ 0.01 (TOST, 90% CI).
-  - If it fails, replay results are reported as an approximation.
+- **Gemma 4 architecture.** All three Gemma 4 checkpoints load as multimodal models (`AutoModelForMultimodalLM`), and the 12B uses a different text-decoder architecture from E2B/E4B. The adapter locates the text decoder's embedding output and layer stack per architecture, captures text-decoder block outputs only, and must pass every check above on development traces for each of the three models.
+- **Replay–serving agreement (replaces the earlier live check, which compared a forward pass with itself).**
+  - Mean |log p_HF − log p_vLLM| over generated tokens of exact replays must be ≤ 0.05 nats, and greedy-trajectory token agreement ≥ 0.98.
+  - Pre-specified; if either fails, the probe results are reported as from a replay that departs from serving numerics by the measured amount.
 
 ### 7.3 Call representation
 - **Position:** the token immediately after each tool call's end marker (`</tool_call>` for Qwen3, `<tool_call|>` for Gemma 4), in the turn's generation-time view.
@@ -254,7 +268,7 @@ Calls are indexed 0…n−1 in order (submit excluded). For i < j:
 - **Transitive-only labels:** the transitive closure of B minus B.
 - **Human audit.**
   - 300 pairs, stratified by model and rule-B label (150 positive, 150 negative), sampled with `random.Random(0)`.
-  - Two annotators label independently from a sheet showing call i's output and call j's arguments, answering "does call j use information produced by call i?" (yes / no / unclear).
+  - Two annotators who are **not authors** label independently (recruitment and payment or volunteer status recorded; if only an author is available as the second annotator, this is stated) from a sheet showing call i's output and call j's arguments, answering "does call j use information produced by call i?" (yes / no / unclear).
   - Reported: Cohen's κ; precision and recall of rule B against the majority label (unclear excluded); estimands recomputed on audited pairs.
   - If precision < 0.8, label noise is reported as a major limitation.
 
@@ -283,8 +297,8 @@ Calls are indexed 0…n−1 in order (submit excluded). For i < j:
   - **Matching AUC.** For each source call i, positives are its rule-B dependents j. Negatives are later calls j′ that are not dependents of i but are rule-B dependents of some other call. Statistic: pooled within-source AUC, Σ over groups of (wins + ½ ties) / Σ over groups of |P|·|N|.
   - **D_lex** = AUROC(bilinear + node + pos + lex) − AUROC(node + pos + lex). lex = [length of the longest common substring of outputᵢ and argsⱼ; token Jaccard over ≥ 4-character tokens; number of shared ≥ 4-character tokens].
   - **Overlap-matched AUROC.** Rule-B positives vs hard negatives: pairs where a value of argsⱼ occurs as a whole token in outputᵢ but also in the issue, so rule B does not credit it. Stratified by the length of the shared value (4–8, 9–20, > 20 characters).
-- **PR3 (scale, Qwen3).**
-  - Test: slope of each PR1/PR2 statistic on log(parameters), estimated on the **common-input set**, by weighted least squares (inverse bootstrap variance) with a task-cluster bootstrap CI.
+- **PR3 (scale, Qwen3; descriptive).**
+  - Six model points cannot support an inferential trend that generalises over models, so PR3 is descriptive. Reported: each PR1/PR2 statistic per size with its task-cluster CI, on the **common-input set**, plus the WLS slope on log(total parameters) as a summary (its CI covers task resampling only, not between-model variation, and is labelled as such).
   - Also reported: the own-trajectory trend, within strata of trajectory length (2–4, 5–9, ≥ 10 calls), positive rate and arm, and after re-weighting every model to the pooled stratum distribution.
   - Gemma 4 serves as a second-family replication.
 - **PR4 (multi-hop).** PR1/PR2 on transitive-only labels. Per-model power is reported, and cells with < 50 positives are labelled underpowered.
@@ -303,9 +317,10 @@ Calls are indexed 0…n−1 in order (submit excluded). For i < j:
 ### 7.8 Controls and baselines (reported beside every estimand)
 - **No-residual baselines:**
   - position;
-  - scaffold (one-hot tool types of i and j + position);
+  - scaffold (one-hot tool types of i and j + position; standardised, logistic regression with C = 1 so the baseline is not over-regularised);
   - lexical (lex + position).
 - **Node-only probe**, alone and with position.
+- **Published linear probe (Sun & Kazakov V1):** scikit-learn logistic regression on standardised [hᵢ; hⱼ], C = 0.01, balanced classes, in the same folds.
 - **Stratified scores:**
   - AUROC within each (toolᵢ, toolⱼ) pair and within each distance j − i ∈ {1, 2, 3, ≥ 4}, pooled over strata with ≥ 20 positives;
   - the matching AUC restricted to candidates of the same tool type as the true dependent.
@@ -334,7 +349,12 @@ Every new component is added to this synthetic check before the freeze.
 
 ## 8. Causal test (PR6)
 - **Units.** Per model, up to 150 source calls m with at least one rule-B dependent j, sampled with `random.Random(0)` from the own-trajectory set.
-- **Intervention.** In the clean replay, the residual at m's boundary token, at relative depth ℓ ∈ {.44, .64, .78}, is replaced by h_donor (do(h := h_donor)). The donor is the same trajectory replayed with outputₘ structurally perturbed (PR5b), at the same position and depth. All later tokens, the weights and the forward pass are unchanged.
+- **Patch site.** The last token of tool response m: the token that closes the tool message, `<|im_end|>` for Qwen3 and the response-closing token for Gemma 4. It is the first position that has read call m's output.
+  - A position before the output, such as m's own call boundary, is identical in the clean and perturbed runs under causal attention, so patching there would be a no-op.
+  - Secondary site: the boundary of call m+1, used only for pairs with j > m+1.
+- **Intervention.** In the clean replay, the residual at the patch site, at relative depth ℓ ∈ {.44, .64, .78}, is replaced by h_donor (do(h := h_donor)).
+  - The donor is the same trajectory replayed with outputₘ structurally perturbed (PR5b); h_donor is the residual at the donor's own response-closing token.
+  - All later tokens of the clean run, the weights and the forward pass are unchanged; donor and clean sequences may differ in length before the patch site, which is stated.
 - **Outcomes, per (m, j):**
   - Y1: the probe's edge score at j's (unpatched) boundary;
   - Y2: the teacher-forced log-probability of the dependent argument value's tokens in call j;
@@ -344,12 +364,13 @@ Every new component is added to this synthetic check before the freeze.
   2. random direction with the same norm as (h_donor − h);
   3. value-swap donor (PR5a);
   4. resample ablation: h from a call of the same tool type in another trajectory of the same model;
-  5. patch at a non-source boundary of the same trajectory;
-  6. the same patch at layer 0.
-- **Dose-response.** h + α(h_donor − h) for α ∈ {0, .25, .5, .75, 1}.
+  5. patch at the closing token of a different tool response in the same trajectory, one that call j does not depend on;
+  6. the same patch at depth 0 (embedding output). It is identical in clean and donor runs because the closing token is the same, so it is a zero check.
+- **Dose-response.** h + α(h_donor − h) for α ∈ {0, .25, .5, .75, 1}, for the treatment condition at depth .64 only.
+- **Replays per pair:** 6 conditions × 3 depths at α = 1, plus 3 extra α values, i.e. 21 partial replays from the patch site to call j (prefix cached). That is about 3,150 per model and 28,000 in total.
 - **Statistics.**
   - Per depth: τ = mean over pairs of [Y(condition 1) − Y(control c)] for each control c.
-  - Two-sided sign-flip test (10,000 flips) and BCa task-cluster CI; Holm over 3 depths × 9 models.
+  - Two-sided sign-flip test (10,000 flips) and percentile task-cluster bootstrap CI (2,000 resamples); Holm over 3 depths × 9 models.
   - Dose-response: mixed model Y2 ~ α + (1 | pair), testing the slope > 0.
 - **Interpretation.** The effect is causal by construction within a trajectory; the controls separate a specific effect from generic disruption. The cross-size link is not causal.
 
@@ -359,24 +380,29 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 | Claim | Criterion |
 |---|---|
 | Tools help model m (H1) | Holm-adjusted p < 0.05 and CI > 0; reported with the arm-N flag and the format-conditional estimate |
-| Tool gain depends on size (H2) | GEE interaction Wald p < 0.05 |
+| Tool gain is larger for small models than for 32B (H2) | one-sided 95% lower bound of [mean(1.7B, 4B) − 32B] ET − G gain > 0 |
 | 4B + tools ≈ 32B without (H3) | lower bound > −0.05, and the direction holds under both alternative prompts |
-| Dependency decodable beyond order (PR1) | D_pos CI > 0 after Holm |
-| Representation is relational and more than string overlap (PR2) | all of: matching AUC CI > 0.5, also within tool-type strata; D_rel CI > 0; D_lex CI > 0; overlap-matched AUROC CI > 0.5; and the PR5a edge-score change is less than half the PR5b change, with CIs separated |
-| Representation changes with size (PR3) | slope CI excludes 0 on the common-input set; if the own-trajectory trend disagrees, both are reported and the difference is attributed to the data |
+| Dependency decodable beyond order (PR1) | D_pos bootstrap p < 0.05 after Holm, and CI lower bound > 0 |
+| Representation is relational and more than string overlap (PR2) | all of (each p from the task-cluster bootstrap, Holm across models): matching AUC CI > 0.5, also within tool-type strata; D_rel CI > 0; D_lex CI > 0; overlap-matched AUROC CI > 0.5; and the PR5a edge-score change is less than half the PR5b change, with CIs separated |
+| Representation and size (PR3) | descriptive only: per-size estimates on the common-input set; no inferential claim |
 | Dependency is causally used (PR6) | at some pre-registered depth, the effect on Y2 exceeds controls 2, 3 and 4 (Holm p < 0.05) and the dose-response slope is > 0 |
 | Labels are reliable | rule-B precision ≥ 0.8; otherwise a major limitation |
-| Replay equals generation | live-check TOST passes; otherwise "approximation" |
+| Replay matches serving | log-prob gap ≤ 0.05 nats and greedy token agreement ≥ 0.98; otherwise the measured gap is reported with the probe results |
 | Results do not depend on the GPU | §12 equivalence tests pass; otherwise the GPU is stated as a factor for the affected result |
 
 ## 10. Statistics
 - **Unit and pairing.** The task is the resampling unit. Comparisons are paired within task (Miller 2024; Dror & Reichart 2018), because arms, seeds, trajectories and call pairs of one task are not independent.
-- **Confidence intervals:** BCa bootstrap, 2,000 task-level resamples, seed 0. For AUROC-type statistics, out-of-fold scores are resampled by task.
-- **p-values:** sign-flip permutation (10,000 flips) on per-task paired differences; Wald tests for GEE.
+- **Confidence intervals:** percentile bootstrap over tasks, seed 0. Behavioural per-task differences use 10,000 resamples; AUROC-type probe statistics use 2,000 resamples of tasks, with out-of-fold scores resampled by task.
+- **p-values:**
+  - behavioural paired differences: sign-flip permutation (10,000 flips);
+  - probe statistics: two-sided bootstrap p = 2 × min(share of resamples ≤ 0, share ≥ 0), floored at 1/resamples;
+  - GEE: Wald tests.
+
+  Holm uses these p-values.
 - **Multiplicity:** Holm within each pre-registered family (H1; PR1; PR2; PR6); none across families.
 - **Non-inferiority and equivalence:** one-sided bounds; TOST via a 90% CI inside ±δ (Schuirmann 1987; Lakens 2017; Knopov & Shvai 2026).
 - **Sample sizes:** from development power analysis (`EXPLORATION.md` §3). With 4 seeds on about 485 tasks, the MDE is about 0.035 for paired arm differences.
-- **Trends:** monotone-trend tests with CIs, with every per-size point shown; no scaling-law claim.
+- **Trends:** descriptive (per-size estimates with CIs and a WLS summary slope labelled as covering task resampling only); no scaling-law claim.
 - **Seeds:**
 
   | Use | Seed |
@@ -388,6 +414,7 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
   | vLLM server | `--seed 0` |
 
 ## 11. Data management and reproducibility
+- **Pre-registration.** At the freeze, `DESIGN.md`, the claim criteria and the code commit hash are registered on OSF, which gives the independent timestamp a private commit cannot. The repository is made public at submission.
 - **Storage.** Results are written to the instance's local disk, never to a network mount. At the end of each run:
   - the integrity check (§4.5);
   - then md5 of every file;
@@ -413,7 +440,7 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
   - the cross-hardware results of §12.
 - **Responsible NLP checklist:** compute (GPU-hours, hardware), the annotation protocol and annotator status, licenses, and the artifact release.
 
-## 12. Cross-hardware reproducibility (equivalence) check
+## 12. Cross-hardware reproducibility (equivalence) check (reported in the appendix)
 **Question.** Would the results change on different GPU hardware? All confirmatory numbers come from one platform (2× RTX 5090), which removes hardware as a source of variation *within* the study. This check tests whether the results *reproduce* on a second GPU type, an NVIDIA A100 80 GB (CloudRift or Colab). GPU type is known to affect numerics (Du et al., TMLR 2026).
 
 **Why an equivalence test.** A non-significant difference does not show equality; it may only reflect low power (Knopov & Shvai 2026). Equality is shown by two one-sided tests (TOST): the 90% CI of the difference must lie inside ±δ, with δ fixed now.
@@ -449,12 +476,13 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 | B2 | arm N, 9 models, greedy + seeds 1–2 | 13,500 single-turn calls |
 | B3 | FP8 precision control (Qwen3-14B-FP8) | 6,000 episodes |
 | B4 | prompt-wording variants (Qwen3-4B, 32B; G, ET; greedy) | 4,000 episodes |
+| B5 | thinking on (Qwen3-4B, 14B; G, ET; greedy + seeds 1–2) | 6,000 episodes |
 | P1 | probe extraction, own trajectories, seed 1 | 9 × 300 |
 | P2 | common-input replay | 9 × 297 |
 | P3 | seed replicate (seed 2) and untrained-network control | 9 × 300 each |
 | P4 | PR5 counterfactual replays | 9 × 300 × 2 |
-| P5 | PR6 patching | 9 × ≤ 150 × 6 conditions × 5 α × 3 depths |
-| P6 | live-generation check | 9 × 20 |
+| P5 | PR6 patching | 9 × ≤ 150 source calls × 21 partial replays (about 28,000) |
+| P6 | replay–serving agreement (log-prob gap, token agreement) | computed during P1, no extra runs |
 | X1 | cross-hardware probe check (A100) | 300 + 8 × n trajectories |
 | X2 | cross-hardware behavioural check (A100) | 2,000 episodes |
 | H | human label audit | 300 pairs × 2 annotators |
@@ -473,11 +501,15 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
   |---|---|
   | B1 | ~25 |
   | B2–B4 | ~5 |
+  | B5 thinking on | ~6 |
   | Precompute | ~2 |
-  | P1–P6 | ~37 |
+  | P1–P4 | ~22 |
+  | P5 causal patching | ~15 |
   | X1–X2 on A100 | ~4 |
   | Fit checks and reruns | ~25 |
-  | **Total** | **~98 GPU-h, about $125** |
+  | **Total** | **~104 GPU-h, about $135** |
+
+  If the smoke run shows P5 above budget, the pre-registered reduction is: dose-response kept, secondary patch site dropped, depths reduced to .64 only. That reduction is logged as a deviation.
 
   Plus about 4–6 annotator-hours.
 
@@ -495,7 +527,7 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
    - AUPRC;
    - PR5 replays;
    - PR6 patching with all conditions and dose-response;
-   - decode-time capture;
+   - logging of generated token ids and log-probs in the harness (done), exact replay and the replay–serving agreement statistics (done);
    - label-audit sampler and sheet;
    - the §12 cross-hardware scripts.
 4. Behaviour analysis for 9 models, arm N and format-conditional estimates.
@@ -503,9 +535,9 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 6. End-to-end smoke run of every block on 3 development tasks; confirm the budget.
 
 **Freeze (after external review):**
-1. Commit; record the hash.
+1. Commit; record the hash; register on OSF.
 2. Draw the test set; precompute.
-3. B1–B4; P1–P6; X1–X2; H.
+3. B1–B5; P1–P6; X1–X2; H.
 4. Frozen analysis; writing.
 
 ## 16. Timeline

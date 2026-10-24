@@ -15,7 +15,7 @@ Controls: the same probe trained on permuted labels; layer 0 (token embeddings);
 (b's name occurs in a's text; token distance; same class).
 
   python probe_static.py --selftest
-  python probe_static.py --data verified.parquet --repos REPOS --out OUT --model Qwen/Qwen3-4B-Instruct-2507
+  python probe_static.py --data verified.parquet --repos REPOS --out OUT --model <model id>
 """
 import argparse, collections, json, os, random, re, sys, time
 
@@ -142,7 +142,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--data"); ap.add_argument("--repos"); ap.add_argument("--out")
-    ap.add_argument("--model", default="Qwen/Qwen3-4B-Instruct-2507"); ap.add_argument("--limit", type=int)
+    ap.add_argument("--model", required=False, help="required for extraction"); ap.add_argument("--limit", type=int)
     a = ap.parse_args()
     if a.selftest: return selftest()
     import pandas as pd, torch

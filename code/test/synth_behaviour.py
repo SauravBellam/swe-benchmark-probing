@@ -17,7 +17,7 @@ for m, nb in NB.items():
                 for arm, eff in (("G", 0), ("E", GAIN[m] * .8), ("T", GAIN[m] * .7), ("ET", GAIN[m])):
                     p = min(.98, max(.01, (G[m] + eff) * (1.6 if z < -0.5 else 1.0 if z < 0.7 else 0.4)))
                     y = float(rnd.random() < p)
-                    f.write(json.dumps({"instance_id": t, "arm": arm, "bucket": bk[hash(t) % 4], "func_acc10": y, "file_acc5": max(y, float(rnd.random() < .5)),
+                    f.write(json.dumps({"instance_id": t, "arm": arm, "bucket": bk[int(t[1:]) % 4], "func_acc10": y, "file_acc5": max(y, float(rnd.random() < .5)),
                                         "gold": ["a.py:f"], "submitted": ["a.py:f"] if y else ["a.py:g"], "tokens": 3000, "seconds": 5.0,
                                         "n_steps": 6, "gold_revealed": ["a.py:f"] if rnd.random() < .6 else [], "error": None}) + "\n")
 print("wrote", out)

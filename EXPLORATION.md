@@ -44,6 +44,7 @@ Scripts: `../Coding_Graphs/v2/scripts/power_analysis.py`, `run_variability.py`.
 
 ## 4. Probe pipeline checks
 - **Replay exactness.** Per-turn generation-time views with a KV-cache rollback: 33/33 replayed prompts equal the harness's logged sizes (4 real 0.6B trajectories, CPU). Nudged episodes render consistently (25/25).
+- **Replay bug found in review.** The exploration turn construction prepended the generation-prompt tail to a history render that already contained it, so every replayed turn had two think blocks. Only the 4 local 0.6B test trajectories were ever extracted with it, and none of them were used for any reported number. Fixed in `code/tooldag_probe.py` with a regression check (204 turns, all with exactly one think block). On 3 further Verified trajectories without logged ids, canonical replay reached token agreement of 0.93–0.97, with 41 of 44 prompt lengths matching. Hence the harness now logs generated token ids for exact replay.
 - **Dependency base rates** (fraction of call pairs that are edges, Verified seed-1 trajectories):
 
   | | 0.6B | 1.7B | 4B | 8B | 14B | 32B |

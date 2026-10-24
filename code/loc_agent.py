@@ -20,10 +20,24 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hop_depth as hd
 
 MAX_STEPS, OBS_CHARS = 30, 4000
+GREP_SECONDS, GREP_LINE_CHARS = 10, 2000   # grep time budget per call and max characters searched per line
 SYSTEM = ("You are a code localization agent. Given a GitHub issue and a Python repository, find the functions, methods "
           "or classes that must be edited to resolve the issue. Explore with the tools, then call submit once with a "
           "ranked list of locations, most likely first, each as 'path/to/file.py:QualifiedName' (e.g. "
           "'pkg/mod.py:Class.method'), or 'path/to/file.py' for module-level code. Do not write a patch.")
+# Paraphrased system prompts (same instructions, different wording) for the wording check; fixed before the freeze.
+SYSTEM_VARIANTS = {
+    "main": SYSTEM,
+    "p1": ("Your job is to localize code. You receive a GitHub issue and a Python repository. Identify which functions, "
+           "methods or classes would have to change to fix the issue. Use the tools to explore, then call submit exactly "
+           "once with your locations ranked from most to least likely, written as 'path/to/file.py:QualifiedName' "
+           "(for example 'pkg/mod.py:Class.method'), or as 'path/to/file.py' for module-level code. Do not write a fix."),
+    "p2": ("Read the GitHub issue below and find where in this Python repository the fix belongs. Investigate with the "
+           "available tools. When you are done, call submit one time with a ranked list (best guess first) of the "
+           "functions, methods or classes to edit, each as 'path/to/file.py:QualifiedName', e.g. 'pkg/mod.py:Class.method' "
+           "('path/to/file.py' for module-level code). Do not produce a patch."),
+}
+PROMPT_VARIANT = "main"   # --prompt-variant
 
 TOOLS = {
     "grep": ("Regex search over the repository's .py files. Returns up to 40 'path:line: text' matches.",
@@ -43,7 +57,8 @@ TOOLS = {
                       {"entity": "string", "k": "integer"}, ["entity"]),
     "submit": ("Submit the final ranked list of locations and stop.", {"locations": "array"}, ["locations"]),
 }
-ARMS = {"G": ["grep", "read_file", "list_dir"], "E": ["grep", "read_file", "list_dir", "semantic_search"],
+ARMS = {"N": [],   # no repository access: one turn, submit only (tool_choice=required), scored like every other arm
+        "G": ["grep", "read_file", "list_dir"], "E": ["grep", "read_file", "list_dir", "semantic_search"],
         "T": ["grep", "read_file", "list_dir", "find_entity", "graph_neighbors"],
         "ET": ["grep", "read_file", "list_dir", "semantic_search", "find_entity", "graph_neighbors"],
         "T+": ["grep", "read_file", "list_dir", "find_entity", "graph_neighbors", "graph_closure"]}
@@ -126,11 +141,12 @@ class Repo:
             rx = re.compile(pattern)
         except re.error:
             rx = re.compile(re.escape(pattern))
-        out = []
+        out, t0 = [], time.time()
         for p in sorted(self.files):
             if path_prefix and not p.startswith(path_prefix): continue
+            if time.time() - t0 > GREP_SECONDS: return out + [(f"[grep stopped after {GREP_SECONDS}s]", ())]
             for i, l in enumerate(self.lines[p], 1):
-                if rx.search(l):
+                if rx.search(l[:GREP_LINE_CHARS]):   # bounded line length limits catastrophic backtracking
                     out.append((f"{p}:{i}: {l.strip()[:160]}", {self.at(p, i)}))
                     if len(out) >= 40: return out + [("[truncated at 40 matches]", ())]
         return out or [("no matches", ())]
@@ -347,6 +363,7 @@ def chat(url, model, messages, tools, tool_choice="auto", max_tokens=2048):
             "temperature": TEMPERATURE, "max_tokens": max_tokens}
     if SEED is not None: body["seed"] = SEED
     if NO_THINK: body["chat_template_kwargs"] = {"enable_thinking": False}
+    body["logprobs"], body["return_tokens_as_token_ids"] = True, True   # log the generated token ids (exact probe replay)
     body = json.dumps(body).encode()
     req = urllib.request.Request(url + "/chat/completions", body, {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=600) as r:
@@ -355,11 +372,12 @@ def chat(url, model, messages, tools, tool_choice="auto", max_tokens=2048):
 
 def run_agent(repo, issue, arm, gold, url, model):
     tools = [tool_schema(t) for t in ARMS[arm] + ["submit"]]
-    msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": f"Issue:\n{issue[:6000]}"}]
+    msgs = [{"role": "system", "content": SYSTEM_VARIANTS[PROMPT_VARIANT]}, {"role": "user", "content": f"Issue:\n{issue[:6000]}"}]
     steps, submitted, revealed, first_hit, usage, force = [], None, set(), None, 0, False
     seq, fpos, ftries = FORCE_FIRST.get(arm, []), 0, 0   # forced sequence advances only on a valid forced call
     repo.issue_words, scripted = words(issue), None   # scripted: (entity, nodes shown) of the first graph_neighbors call
-    for step in range(MAX_STEPS):  # MAX_STEPS can be raised with --max-steps (B-cap)
+    force = arm == "N"   # arm N: the single turn must call submit
+    for step in range(1 if arm == "N" else MAX_STEPS):  # MAX_STEPS can be raised with --max-steps (B-cap)
         t0 = time.time()
         forced_tool = seq[fpos] if fpos < len(seq) else None
         try:  # a turn without a tool call makes the next turn require one (at T=0 the model otherwise repeats itself)
@@ -369,9 +387,10 @@ def run_agent(repo, issue, arm, gold, url, model):
         except Exception as e:  # context overflow or server error ends the episode
             steps.append({"step": step, "error": str(e)[:200]}); break
         u = r.get("usage", {}); usage = u.get("total_tokens", usage)
+        gen_ids, gen_lp = _token_ids(r["choices"][0])
         meta = {"step": step, "secs": round(time.time() - t0, 2), "prompt_tokens": u.get("prompt_tokens"),
                 "completion_tokens": u.get("completion_tokens"), "finish": r["choices"][0].get("finish_reason"), "forced": force,
-                "forced_tool": forced_tool}
+                "forced_tool": forced_tool, "completion_token_ids": gen_ids, "completion_logprobs": gen_lp}
         truncated = meta["finish"] == "length"
         m = r["choices"][0]["message"]
         msgs.append({k: m[k] for k in ("role", "content", "tool_calls") if m.get(k) is not None})
@@ -425,6 +444,16 @@ def run_agent(repo, issue, arm, gold, url, model):
         if submitted is not None: break
     return {"submitted": submitted, "steps": steps, "first_gold_step": first_hit, "gold_revealed": sorted(revealed),
             "n_steps": len(steps), "tokens": usage, "messages": msgs}
+
+
+def _token_ids(choice):
+    """(generated token ids, their log-probabilities under the serving engine) from vLLM's logprobs with
+    return_tokens_as_token_ids ('token_id:123'); (None, None) if unavailable"""
+    try:
+        c = choice["logprobs"]["content"]
+        return [int(t["token"].split(":", 1)[1]) for t in c], [round(float(t["logprob"]), 5) for t in c]
+    except (KeyError, TypeError, ValueError, IndexError):
+        return None, None
 
 
 def _parse_args(c):
@@ -537,8 +566,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--data"); ap.add_argument("--depth"); ap.add_argument("--repos"); ap.add_argument("--out")
-    ap.add_argument("--url", default="http://localhost:8000/v1"); ap.add_argument("--model", default="Qwen/Qwen3-4B-Instruct-2507")
+    ap.add_argument("--url", default="http://localhost:8000/v1"); ap.add_argument("--model", help="served model id (required for runs; no default)")
     ap.add_argument("--per-bucket", type=int, default=40, help="0 = all 500 tasks"); ap.add_argument("--arms", default="G,E,T,ET")
+    ap.add_argument("--prompt-variant", default="main", choices=sorted(SYSTEM_VARIANTS), help="system prompt wording")
     ap.add_argument("--workers", type=int, default=16); ap.add_argument("--limit", type=int)
     ap.add_argument("--no-think", action="store_true"); ap.add_argument("--emb-cache")
     ap.add_argument("--embed-model", default="Qwen/Qwen3-Embedding-0.6B", help="hub id or local directory (offline runs)")
@@ -554,13 +584,15 @@ def main():
     ap.add_argument("--only-pairs", help="file of 'instance_id arm' lines: run exactly these episodes (harness-fix reruns)")
     ap.add_argument("--skip-sample", type=int, default=0, help="drop the seeded K-per-bucket sample (B1: --per-bucket 0 --skip-sample 40 = 340 tasks)")
     a = ap.parse_args()
-    global NO_THINK, TEMPERATURE, SEED, FORCE_FIRST, MAX_STEPS, GRAPH_STYLE, GRAPH_OBS, SCRIPTED_HOP2, GRAPH_CACHE
+    global NO_THINK, TEMPERATURE, SEED, FORCE_FIRST, MAX_STEPS, GRAPH_STYLE, GRAPH_OBS, SCRIPTED_HOP2, GRAPH_CACHE, PROMPT_VARIANT
     GRAPH_CACHE = a.graph_cache
     MAX_STEPS, GRAPH_STYLE, GRAPH_OBS, SCRIPTED_HOP2 = a.max_steps, a.graph_style, a.graph_obs_chars, a.scripted_hop2
     print(f"config: graph_style {GRAPH_STYLE} graph_obs_chars {GRAPH_OBS} scripted_hop2 {SCRIPTED_HOP2} max_steps {MAX_STEPS}", flush=True)
     NO_THINK, TEMPERATURE, SEED, FORCE_FIRST = a.no_think, a.temperature, a.seed, parse_force_first(a.force_first)
+    PROMPT_VARIANT = a.prompt_variant
     print(f"config: model {a.model} temperature {TEMPERATURE} seed {SEED} force_first {FORCE_FIRST} no_think {NO_THINK}", flush=True)
     if a.selftest: return selftest()
+    if not a.model: raise SystemExit("--model is required (no default model)")
     import pandas as pd
     depth = pd.read_csv(a.depth)
     data = pd.read_parquet(a.data).merge(depth[["instance_id", "bucket"]], on="instance_id")
