@@ -18,7 +18,7 @@
 \large A scale study of tool benefit and internal tool-call structure\\[2pt]
 \normalsize Research design for review}
 \author{Saurav Bellam\\ \small The University of Texas at Austin \;\textperiodcentered\; \href{mailto:sauravbellam@utexas.edu}{sauravbellam@utexas.edu}}
-\date{October 2026 \;\textperiodcentered\; target: ACL (ARR), Interpretability \& Analysis track, January 2027}
+\date{October 2026}
 
 \begin{document}
 \maketitle
@@ -30,7 +30,7 @@
 
 \textbf{Representation.} Do the models build an internal representation of which earlier tool call supplied the input to a later one? Is that representation genuinely relational rather than string overlap, and does it causally drive the next action?
 
-The study is pre-registered, runs on a held-out test set, and uses a low-rank bilinear probe validated on synthetic data with planted structure. A causal test uses interchange interventions with a behavioural outcome. I am writing to ask for your review of the design before the protocol is frozen and the compute is spent.
+The study is pre-registered, runs on a held-out test set, and uses a low-rank bilinear probe validated on synthetic data with planted structure. A causal test uses interchange interventions with a behavioural outcome. This document describes the design before the protocol is frozen and the compute is spent.
 \end{abstract}
 
 \section{Motivation}
@@ -140,17 +140,8 @@ None of these numbers will be reported as findings.
   \item \textbf{Compute.} About 94 GPU-hours on a cloud 2$\times$ RTX 5090 instance, roughly \$120 covered by a compute grant, plus 4--6 annotator-hours for the label audit.
   \item \textbf{Late Oct -- mid Nov:} build and test the remaining components on development tasks; freeze.
   \item \textbf{Mid Nov -- mid Dec:} draw the test set; run all experiments; human audit.
-  \item \textbf{Mid Dec -- Jan:} analysis and writing; submit to ARR.
+  \item \textbf{Mid Dec -- Jan:} analysis and writing.
 \end{itemize}
-
-\section{Where I would value your input}
-\begin{enumerate}
-  \item \textbf{Framing.} Is the combination of a behavioural scale study and an internal-representation study one coherent paper for the Interpretability \& Analysis track, or would the probing study be stronger on its own?
-  \item \textbf{The relational probe.} Are the bilinear probe, the within-source matching test and the string-overlap controls convincing evidence of a \emph{relational} representation? Is there a standard control I am missing?
-  \item \textbf{The causal test.} Is a log-probability outcome with the listed controls and a dose-response sufficient, or would you expect a different intervention, for example ablating a learned probe direction?
-  \item \textbf{Test set.} Is a held-out sample of SWE-bench tasks outside Verified an acceptable confirmatory set, given that these tasks were not human-screened?
-  \item \textbf{Label audit.} Could two annotators from your group be available for about 3 hours each?
-\end{enumerate}
 
 \begin{thebibliography}{99}\small
 \bibitem[Chen et al.(2025)]{locagent} Z. Chen et al. LocAgent: Graph-guided LLM agents for code localization. ACL 2025. arXiv:2503.09089.
