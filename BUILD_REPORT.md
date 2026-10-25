@@ -174,3 +174,22 @@ Specific risks the smoke run settles:
   - registry arguments;
   - malformed logprobs;
   - zero-variance slope.
+
+## 7. Cleanup after an over-engineering audit (2026-10-25)
+
+- **Deleted:**
+  - `probe_static.py`, `probe2_contexts.py`: the exploration static probe, which nothing called; it is dropped from the DESIGN appendix;
+  - `locagent_speed_patch.py`: it patched a package this repo does not install;
+  - the potion and sentence-transformers embedders, together with their dependencies (`model2vec`, `sentence-transformers`).
+- **Replaced with library code:**
+  - Holm correction: statsmodels `multipletests`;
+  - Cohen's κ: scikit-learn `cohen_kappa_score`, with the one-category case kept as κ = 1;
+  - file md5: `hashlib.file_digest`;
+  - `innermost`: imported from `hop_depth`;
+  - a single sign-flip test, shared by `analysis_behaviour.boot` and PR6.
+- **Probe:** the PCA dimension is a parameter, not a module global.
+- **Kept:**
+  - `jinja2`: transformers needs it for chat templates;
+  - the hand-written WLS slope: `numpy.polyfit` does not return the standard error the PR3 summary uses;
+  - the `models.py` accessors: switching to attribute access would touch about 15 call sites without simplifying any of them.
+- **Effect on results:** these swaps change no reported number, because nothing has been run on the test set. The edge-case tests pin the exact values (Holm, κ, sign flip), and `verify_vm.sh pre` runs them.

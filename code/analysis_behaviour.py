@@ -9,19 +9,13 @@ import argparse, collections, glob, gzip, json, math, os, pickle, random, re, sy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import models as MD
+from hop_depth import innermost
 
 SEEDS = lambda d: d.startswith("t07_seed")
 MARGIN_H3, DELTA_XHW, MAX_STEPS, G_FLOOR = -0.05, 0.03, 30, 0.05
 
 
 # ------------------------------------------------------------------ canonical scoring (DESIGN 6.2)
-def innermost(spans, path, line):
-    best = None
-    for s, e, nid in spans.get(path, []):
-        if s <= line <= e and (best is None or e - s < best[1] - best[0]): best = (s, e, nid)
-    return best[2] if best else path
-
-
 def norm_path(p):
     """'./a/b.py', '/a/b.py', ' a/b.py ' -> 'a/b.py' (the harness's own path normalisation)"""
     p = p.strip()
@@ -107,23 +101,28 @@ def per_task(D, model, arm, metric="canonical", base_model=None, base_arm="G", d
     return (j.a - j.b).groupby(level=0).mean(), j.index.get_level_values(1).nunique()
 
 
+def signflip_p(x, reps=10000, seed=0):
+    """two-sided sign-flip permutation p of mean(x) = 0 (x: per-task values)"""
+    import numpy as np
+    x = np.asarray(list(x), float); flips = np.random.default_rng(seed).choice([-1.0, 1.0], (reps, len(x)))
+    return float((1 + (np.abs((flips * x).mean(1)) >= abs(x.mean()) - 1e-12).sum()) / (1 + reps))
+
+
 def boot(d, reps, one_sided_lower=False, ci90=False):
-    """percentile bootstrap over tasks + two-sided sign-flip permutation p (both `reps` draws, seed 0)"""
+    """percentile bootstrap over tasks + two-sided sign-flip permutation p (`reps` draws each, seed 0)"""
     import numpy as np
     d = np.asarray(list(d), float); rng = np.random.default_rng(0); m = float(d.mean()); n = len(d)
     bs = np.sort(d[rng.integers(0, n, (reps, n))].mean(1))
-    flips = rng.choice([-1.0, 1.0], (reps, n)); perm = (np.abs((flips * d).mean(1)) >= abs(m) - 1e-12).sum()
     q = lambda x: float(bs[min(int(x * reps), reps - 1)])
-    out = {"n_tasks": n, "delta": round(m, 4), "ci95": [round(q(.025), 4), round(q(.975), 4)], "p_signflip": float((perm + 1) / (reps + 1))}
+    out = {"n_tasks": n, "delta": round(m, 4), "ci95": [round(q(.025), 4), round(q(.975), 4)], "p_signflip": signflip_p(d, reps)}
     if one_sided_lower: out["lower95_one_sided"] = round(q(.05), 4)
     if ci90: out["ci90"] = [round(q(.05), 4), round(q(.95), 4)]
     return out
 
 
 def holm(ps):
-    order = sorted(range(len(ps)), key=lambda i: ps[i]); adj, run = [0.0] * len(ps), 0.0
-    for k, i in enumerate(order): run = max(run, min(1.0, (len(ps) - k) * ps[i])); adj[i] = run
-    return adj
+    from statsmodels.stats.multitest import multipletests
+    return list(multipletests(ps, method="holm")[1]) if len(ps) else []
 
 
 # ------------------------------------------------------------------ analysis

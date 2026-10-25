@@ -23,6 +23,7 @@ import argparse, collections, copy, gzip, hashlib, json, math, os, pickle, rando
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tooldag_probe as tp
+from analysis_behaviour import signflip_p
 from loc_agent import ARMS, tool_schema
 
 EMPTY = {"grep": "no matches", "semantic_search": "no matches", "find_entity": "no entity with that name",
@@ -349,14 +350,6 @@ def pr6(a):
                         meta=json.dumps({"model": a.model, "conds": conds, "probe_layers": probe_layers, "patch_layers": lay,
                                          "counts": dict(cnt), "units": out_units, "n_sampled": len(units)}))
     print("wrote", a.out, len(out_units), "units", dict(cnt), flush=True)
-
-
-def signflip_p(task_means, reps=10000, seed=0):
-    """two-sided sign-flip permutation p on per-task means"""
-    import numpy as np
-    x = np.asarray(task_means); obs = abs(x.mean()); rng = np.random.default_rng(seed)
-    flips = rng.choice([-1, 1], size=(reps, len(x)))
-    return float((1 + (np.abs((flips * x).mean(1)) >= obs - 1e-12).sum()) / (1 + reps))
 
 
 def pr6stats(a):

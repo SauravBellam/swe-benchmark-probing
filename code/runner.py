@@ -37,11 +37,8 @@ GPU_MEM, THINK_MAX_TOKENS = 0.85, 8192
 def run_name(dec, variant, think): return dec + (f"_{variant}" if variant != "main" else "") + ("_think" if think else "")
 
 
-def md5(path, chunk=1 << 20):
-    h = hashlib.md5()
-    with open(path, "rb") as f:
-        for b in iter(lambda: f.read(chunk), b""): h.update(b)
-    return h.hexdigest()
+def md5(path):
+    with open(path, "rb") as f: return hashlib.file_digest(f, "md5").hexdigest()
 
 
 def sh(cmd, log, env=None):

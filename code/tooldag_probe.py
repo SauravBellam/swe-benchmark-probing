@@ -345,7 +345,6 @@ def extract(a):
 #   D_rel = AUROC(bil+node+pos) - AUROC(node+pos)                (PR2: relation beyond per-call properties)
 #   D_lex = AUROC(bil+node+pos+lex) - AUROC(node+pos+lex)        (PR2: relation beyond string overlap)
 RANK, EPOCHS, LR, WD = 32, 300, 1e-3, 1e-4
-PCA_DIM = None          # dimension control: call vectors projected to PCA_DIM components fitted on the training fold
 PRIMARY = "bil+node+pos"
 TOK = re.compile(r"[\w./:\-]{4,}")
 LEN_BINS = ((4, 8), (9, 20), (21, 10 ** 9))
@@ -447,18 +446,18 @@ def _train(htr, itr, jtr, btr, y, parts, offset, dev, epochs, val=None):
     return lambda h, i, j, b, off: score(h, i, j, b, off).detach()
 
 
-def fit_model(H, Itr, Jtr, ytr, Ftr, parts, gtr):
+def fit_model(H, Itr, Jtr, ytr, Ftr, parts, gtr, pca_dim=None):
     """Fit one probe on training pairs (rows of H indexed by Itr, Jtr; Ftr = feats). Stage 1: node/feature terms to
     convergence (offset 0). Stage 2 (when 'bil' in parts): the bilinear term on top of the frozen stage-1 score, epochs
     chosen by validation loss on 20% of the training tasks (gtr), so test data are never used. Call vectors are
-    standardised (and, with PCA_DIM, projected) using training rows only.
+    standardised (and, with pca_dim, projected to that many PCA components) using training rows only.
     -> score(H2, I2, J2, F2): scores for any pairs of any call-vector matrix (e.g. perturbed replays)."""
     import numpy as np, torch
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     rows = np.unique(np.concatenate([Itr, Jtr])); mu, sd = H[rows].mean(0), H[rows].std(0) + 1e-6
     proj = None
-    if PCA_DIM and H.shape[1] > PCA_DIM:
-        Z = (H[rows] - mu) / sd; proj = np.linalg.svd(Z - Z.mean(0), full_matrices=False)[2][:PCA_DIM].T
+    if pca_dim and H.shape[1] > pca_dim:
+        Z = (H[rows] - mu) / sd; proj = np.linalg.svd(Z - Z.mean(0), full_matrices=False)[2][:pca_dim].T
     fm, fs = (Ftr.mean(0), Ftr.std(0) + 1e-6) if Ftr.shape[1] else (0.0, 1.0)
     T = lambda x: torch.tensor(np.asarray(x), dtype=torch.float32, device=dev)
     L_ = lambda x: torch.tensor(np.asarray(x), device=dev)
@@ -496,13 +495,13 @@ def folds(D, k=10, seed=0):
     return [(np.where(fid != q)[0], np.where(fid == q)[0]) for q in range(k)]
 
 
-def cv(D, parts, y=None, return_models=False, seed=0):
+def cv(D, parts, y=None, return_models=False, seed=0, pca_dim=None):
     """out-of-fold scores of one probe; return_models adds [(test task set, scorer)] for scoring perturbed replays"""
     import numpy as np
     y = D.y if y is None else y; F = feats(D, parts); out = np.zeros(len(y)); models = []
     for tr, te in folds(D, seed=seed):
         if len(set(y[tr])) < 2: continue
-        f = fit_model(D.H, D.I[tr], D.J[tr], y[tr], F[tr], parts, D.g[tr])
+        f = fit_model(D.H, D.I[tr], D.J[tr], y[tr], F[tr], parts, D.g[tr], pca_dim)
         out[te] = f(D.H, D.I[te], D.J[te], F[te]); models.append((set(D.g[te]), f))
     return (out, models) if return_models else out
 
@@ -605,15 +604,15 @@ def estimate(fn, D, a, S, minus=0.0):
             "pooled_oof": fn(S[0], np.arange(len(D.y)), None), "boot_ci": [c + minus for c in bci]}
 
 
-def analyze_label(path, label, a, depth=None, alt=False, full=True):
+def analyze_label(path, label, a, depth=None, alt=False, full=True, pca_dim=None):
     import numpy as np
     D = pair_data(path, label, depth, alt)
     if len(set(D.y)) < 2: return {"error": "one class only", "n_pairs": int(len(D.y))}
     has_lex = D.L is not None
     probes = ["pos", "node+pos", "bil+pos", PRIMARY] + (["node", "bil", "pos+lex", "node+pos+lex", "bil+node+pos+lex"] if full and has_lex else ["node", "bil"] if full else [])
-    sc = {p_: cv(D, p_) for p_ in probes}
+    sc = {p_: cv(D, p_, pca_dim=pca_dim) for p_ in probes}
     rep = ["pos", "bil+pos", "node+pos", PRIMARY] + (["node+pos+lex", "bil+node+pos+lex"] if full and has_lex else [])
-    S = [{p_: sc[p_] for p_ in rep}] + [{p_: cv(D, p_, seed=r) for p_ in rep} for r in range(1, a.reps)]
+    S = [{p_: sc[p_] for p_ in rep}] + [{p_: cv(D, p_, seed=r, pca_dim=pca_dim) for p_ in rep} for r in range(1, a.reps)]
     dif = lambda p1, p2: (lambda S_, sel, cid=None: auc(S_[p1][sel], D.y[sel]) - auc(S_[p2][sel], D.y[sel]))
     res = {"n_traj": len(D.M["trajs"]), "n_pairs": int(len(D.y)), "pos": int(D.y.sum()), "positive_rate": float(D.y.mean()),
            "auroc": {p_: auc(s_, D.y) for p_, s_ in sc.items()}, "auprc": {p_: auprc(s_, D.y) for p_, s_ in sc.items()},
@@ -690,7 +689,6 @@ def replay_summary(M):
 
 def analyze(a):
     import numpy as np
-    global PCA_DIM
     rep, saved = {}, collections.defaultdict(list)
     for path in a.inputs:
         name = os.path.basename(path).replace(".npz", "")
@@ -708,7 +706,7 @@ def analyze(a):
         if "XA" in np.load(path, allow_pickle=True).files: r["alt_position"] = analyze_label(path, "B", a, alt=True, full=False)
         d = pair_data(path, "B").H.shape[1]
         if d > 512:
-            PCA_DIM = 512; r["pca512"] = analyze_label(path, "B", a, full=False); PCA_DIM = None
+            r["pca512"] = analyze_label(path, "B", a, full=False, pca_dim=512)
         rep[name] = r
         B = r["B"]
         print(name, json.dumps({k: B.get(k) for k in ("auroc", "D_pos", "D_rel", "D_lex", "matching_auc")}, default=str)[:900], flush=True)

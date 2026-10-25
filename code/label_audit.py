@@ -55,10 +55,8 @@ def read_answers(path):
 
 
 def kappa(x, y):
-    cats = sorted(set(x) | set(y)); n = len(x)
-    po = sum(a_ == b_ for a_, b_ in zip(x, y)) / n
-    pe = sum((x.count(c) / n) * (y.count(c) / n) for c in cats)
-    return (po - pe) / (1 - pe) if pe < 1 else 1.0
+    from sklearn.metrics import cohen_kappa_score
+    return 1.0 if len(set(x) | set(y)) == 1 else float(cohen_kappa_score(x, y))   # one category only: kappa undefined, agreement perfect
 
 
 def score(a):

@@ -50,7 +50,7 @@
 **Paper structure (8 pages).**
 - **Headline:** the relational probe and the causal test (PR1–PR6). The framing is the two confounds this design separates from dependency: string overlap and per-call properties. The published linear probe on [hᵢ; hⱼ] (Sun & Kazakov's V1) runs in the same pipeline as a baseline (§7.8).
 - **Second part:** the behavioural scale study (H1–H3).
-- **Appendix:** the cross-hardware check (§12), the static repository-graph probe, and per-repository and per-hop breakdowns.
+- **Appendix:** the cross-hardware check (§12) and per-repository and per-hop breakdowns. (The static repository-graph probe of the exploration is not part of this study; its v1 flaws are in `EXPLORATION.md` §1.)
 
 **Relevance.** Developers and small teams often cannot serve 30B+ models or fine-tune agents. Fine-tuning needs teacher trajectories, GPU time and per-model retraining; tools are free at inference. The paper quantifies what off-the-shelf tools buy at each size, and whether small models internally track how they use tools.
 
@@ -512,7 +512,7 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
   - 14B and 32B use both GPUs (vLLM tensor parallel; `device_map="auto"` for probing).
   - Memory fit is verified on the card before the freeze (`tooldag_probe.py fitcheck`; vLLM smoke tests).
 - **Reproducibility platform:** NVIDIA A100 80 GB, for §12 only.
-- **Software:** `code/requirements.txt` pins vLLM 0.32.0, transformers 5.19.0, torch 2.13.0, huggingface_hub 2.2.0, sentence-transformers 6.2.0, model2vec 0.10.0, pandas 3.1.0 and pyarrow 26.0.0 (the versions used together in exploration). The fully resolved environment (`requirements.lock`) is written at setup and committed at the freeze; every session records pip freeze, GPU, driver and model commit hashes.
+- **Software:** `code/requirements.txt` pins vLLM 0.32.0, transformers 5.19.0, torch 2.13.0, huggingface_hub 2.2.0, pandas 3.1.0 and pyarrow 26.0.0 (the versions used together in exploration). The fully resolved environment (`requirements.lock`) is written at setup and committed at the freeze; every session records pip freeze, GPU, driver and model commit hashes.
 - **Budget (estimates, to be confirmed by the smoke run):**
 
   | Item | GPU-h |

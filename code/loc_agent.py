@@ -284,51 +284,6 @@ class Embedder:
                 np.savez(self.cache_path, keys=list(self.cache), vecs=np.stack(list(self.cache.values())))
 
 
-class PotionEmbedder(Embedder):
-    """B6: a weak static embedder (model2vec potion-base-8M, CPU, mean of static token vectors; the kind of dense
-    retriever SWE-Explore found close to random). Same interface and cache as Embedder; no instruction prefix."""
-
-    def __init__(self, model="minishlab/potion-base-8M", cache=None):
-        from model2vec import StaticModel
-        self.m = StaticModel.from_pretrained(model)
-        cache = cache and cache.replace(".npz", "_potion.npz")   # never read Qwen vectors (1024-d) for the same text hash
-        self.cache, self.cache_path, self.lock = {}, cache, threading.Lock()
-        if cache and os.path.exists(cache):
-            import numpy as np
-            z = np.load(cache, allow_pickle=False); self.cache = dict(zip(z["keys"].tolist(), z["vecs"]))
-
-    def _embed(self, texts, bs=256):
-        import numpy as np
-        if not texts: return np.zeros((0, 256), "float32")
-        v = np.asarray(self.m.encode(list(texts), batch_size=bs), dtype="float32")
-        return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-8)
-
-    def search(self, mat, query, k):
-        with self.lock:
-            v = self._embed([query])[0]
-        return (-(mat @ v)).argsort()[:k].tolist()
-
-
-class STEmbedder(PotionEmbedder):
-    """A3 embedder sweep: any sentence-transformers model (e.g. BAAI/bge-base-en-v1.5, flax-sentence-embeddings/st-codesearch-distilroberta-base),
-    GPU, normalised, no instruction prefix; its own cache file per model."""
-
-    def __init__(self, model, cache=None):
-        from sentence_transformers import SentenceTransformer
-        self.m = SentenceTransformer(model, trust_remote_code=True, device="cuda")
-        self.m.max_seq_length = 512
-        cache = cache and cache.replace(".npz", "_" + re.sub(r"\W+", "_", model.rstrip("/").split("/")[-1]) + ".npz")
-        self.cache, self.cache_path, self.lock = {}, cache, threading.Lock()
-        if cache and os.path.exists(cache):
-            import numpy as np
-            z = np.load(cache, allow_pickle=False); self.cache = dict(zip(z["keys"].tolist(), z["vecs"]))
-
-    def _embed(self, texts, bs=64):
-        import numpy as np
-        if not texts: return np.zeros((0, self.m.get_sentence_embedding_dimension()), "float32")
-        return np.asarray(self.m.encode(list(texts), batch_size=bs, normalize_embeddings=True), dtype="float32")
-
-
 GRAPH_CACHE = None  # --graph-cache DIR: <instance_id>.pkl.gz from precompute.py (identical to hd.build_graph, ~50x faster)
 
 
@@ -573,8 +528,6 @@ def main():
     ap.add_argument("--workers", type=int, default=16); ap.add_argument("--limit", type=int)
     ap.add_argument("--no-think", action="store_true"); ap.add_argument("--emb-cache")
     ap.add_argument("--embed-model", default="Qwen/Qwen3-Embedding-0.6B", help="hub id or local directory (offline runs)")
-    ap.add_argument("--embedder", choices=["qwen", "potion", "st"], default="qwen",
-                    help="B6: potion = weak static embedder; A3: st = sentence-transformers model given by --embed-model")
     ap.add_argument("--max-steps", type=int, default=30); ap.add_argument("--max-tokens", type=int, default=2048)
     ap.add_argument("--temperature", type=float, default=0.0); ap.add_argument("--seed", type=int)
     ap.add_argument("--force-first", default="", help="e.g. 'E=semantic_search;T=find_entity,graph_neighbors'")
@@ -620,9 +573,7 @@ def main():
     if os.path.exists(out_path):
         done = {(r["instance_id"], r["arm"]) for r in map(json.loads, open(out_path))}
     arms = a.arms.split(",")
-    E_cls = {"potion": PotionEmbedder, "st": STEmbedder, "qwen": Embedder}[a.embedder]
-    embedder = (E_cls(a.embed_model if a.embedder != "potion" else "minishlab/potion-base-8M",
-                      cache=a.emb_cache or os.path.join(a.out, "emb_cache.npz"))
+    embedder = (Embedder(a.embed_model, cache=a.emb_cache or os.path.join(a.out, "emb_cache.npz"))
                 if {"E", "ET"} & set(arms) else None)
     jobs = [(i, [arm for arm in arms if (i["instance_id"], arm) not in done and (only is None or (i["instance_id"], arm) in only)], a, embedder)
             for i in insts]
