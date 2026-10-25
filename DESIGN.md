@@ -462,7 +462,7 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 - **Responsible NLP checklist:** compute (GPU-hours, hardware), the annotation protocol and annotator status, licenses, and the artifact release.
 
 ## 12. Cross-hardware reproducibility (equivalence) check (reported in the appendix)
-**Question.** Would the results change on different GPU hardware? All confirmatory numbers come from one platform (2× RTX 5090), which removes hardware as a source of variation *within* the study. This check tests whether the results *reproduce* on a second GPU type, an NVIDIA A100 80 GB (CloudRift or Colab). GPU type is known to affect numerics (Du et al., TMLR 2026).
+**Question.** Would the results change on different GPU hardware? All confirmatory numbers come from one platform (2× RTX 5090), which removes hardware as a source of variation *within* the study. This check tests whether the results *reproduce* on a second GPU type, an NVIDIA A100 80 GB VM (CloudRift) set up with the same scripts (`setup_instance.sh`, then `runner.py --platform a100`); no notebooks. GPU type is known to affect numerics (Du et al., TMLR 2026).
 
 **Why an equivalence test.** A non-significant difference does not show equality; it may only reflect low power (Knopov & Shvai 2026). Equality is shown by two one-sided tests (TOST): the 90% CI of the difference must lie inside ±δ, with δ fixed now.
 
