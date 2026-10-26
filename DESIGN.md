@@ -5,7 +5,6 @@
 **Target venue (internal planning only):** ACL via ARR, Interpretability & Analysis of Models for NLP track, January 2027 cycle. Long paper: 8 pages plus Limitations, the Responsible NLP checklist and appendices.
 
 **Status:** DESIGN, not frozen.
-- **The freeze waits for external review.** The design is not frozen until a reviewing professor has responded, even if every pre-freeze step (§15) is complete.
 - Once frozen, it is fixed by a git commit (hash and date recorded here and in the paper). Every later change goes in the deviations log (§17) with its date, reason and expected effect.
 
 **Relation to earlier work.** Everything done before this project, in `../Coding_Graphs/`, is **exploration**. It shaped this design. No exploratory number is reported as a finding; it may appear only as "development", labelled as such (see `EXPLORATION.md`).
