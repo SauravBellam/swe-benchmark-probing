@@ -22,14 +22,15 @@ CODE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CODE)
 import models as MD
 
 PY = sys.executable
-SEEDS4 = ["greedy", "t07_seed1", "t07_seed2", "t07_seed3", "t07_seed4"]
-SEEDS2 = ["greedy", "t07_seed1", "t07_seed2"]
+SEEDS5 = [f"t07_seed{s}" for s in range(1, 6)]   # no greedy runs: batched greedy decoding is not reproducible (DESIGN 5.2)
+SEEDS2 = ["t07_seed1", "t07_seed2"]
 # block -> (models, arms, decodings, prompt variants, thinking)
-BLOCKS = {"B1": (MD.STUDY, "G,E,T,ET", SEEDS4, ["main"], False),
+BLOCKS = {"B1": (MD.STUDY, "G,E,T,ET", SEEDS5, ["main"], False),
           "B2": (MD.STUDY, "N", SEEDS2, ["main"], False),
           "B3": (["qwen3-14b-fp8"], "G,E,T,ET", SEEDS2, ["main"], False),
-          "B4": (["qwen3-4b", "qwen3-32b-fp8"], "G,ET", ["greedy"], ["p1", "p2"], False),
-          "B5": (["qwen3-4b", "qwen3-14b"], "G,ET", SEEDS2, ["main"], True),
+          "B4": (["qwen3-4b", "qwen3-32b-fp8"], "G,ET", SEEDS5, ["p1", "p2"], False),
+          "B5": (["qwen3-4b", "qwen3-14b"], "G,ET", SEEDS5, ["main"], True),
+          "B6": (["qwen3-4b", "qwen3-32b-fp8"], "G,ET", SEEDS5, ["main"], False),   # H3 extension tasks (test split only)
           "X2": (["qwen3-4b"], "G,ET", ["t07_seed1", "t07_seed2"], ["main"], False)}
 GPU_MEM, THINK_MAX_TOKENS = 0.85, 8192
 
@@ -91,6 +92,9 @@ class Server:
 def paths(W, split):
     d = os.path.join(W, "data")
     return {"data": os.path.join(d, "verified.parquet" if split == "dev" else "test.parquet"), "depth": os.path.join(W, "hop", f"hop_depth_{split}.csv"),
+            # B6 (H3 extension): extra test tasks; on the development split (smoke run) it reuses the development tasks
+            "data_ext": os.path.join(d, "verified.parquet" if split == "dev" else "test_ext.parquet"),
+            "depth_ext": os.path.join(W, "hop", "hop_depth_dev.csv" if split == "dev" else "hop_depth_test_ext.csv"),
             "repos": os.path.join(W, "repos"), "graphs": os.path.join(W, "graphs"), "results": os.path.join(W, "results"),
             "probe": os.path.join(W, "probe"), "analysis": os.path.join(W, "analysis"), "logs": os.path.join(W, "logs")}
 
@@ -105,12 +109,13 @@ def behaviour_job(W, P, a, block, tag):
             for v in variants:
                 for dec in decs:
                     out = os.path.join(P["results"], block, tag, run_name(dec, v, think))
-                    cmd = [PY, "loc_agent.py", "--data", P["data"], "--depth", P["depth"], "--repos", P["repos"], "--graph-cache", P["graphs"],
+                    data, depth = (P["data_ext"], P["depth_ext"]) if block == "B6" else (P["data"], P["depth"])
+                    cmd = [PY, "loc_agent.py", "--data", data, "--depth", depth, "--repos", P["repos"], "--graph-cache", P["graphs"],
                            "--emb-cache", os.path.join(P["results"], block, tag, "emb_cache.npz"), "--url", srv.url, "--model", MD.hf_id(tag),
                            "--per-bucket", "0", "--arms", arms, "--workers", str(MD.MODELS[tag][5]), "--prompt-variant", v, "--out", out]
                     cmd += [] if think else ["--no-think"]
                     cmd += ["--max-tokens", str(THINK_MAX_TOKENS)] if think else []
-                    cmd += ["--temperature", "0"] if dec == "greedy" else ["--temperature", "0.7", "--seed", dec.split("seed")[1]]
+                    cmd += ["--temperature", "0.7", "--seed", dec.split("seed")[1]]
                     if a.limit: cmd += ["--limit", str(a.limit)]
                     sh(cmd, log, {**os.environ, "CUDA_VISIBLE_DEVICES": ",".join(map(str, gpus))})
     return fn
@@ -128,7 +133,7 @@ def p1_ids(P, tag, n=None):
 
 def probe_job(W, P, a, stage, tag):
     hf = MD.hf_id(tag); R = lambda dec: os.path.join(P["results"], "B1", tag, dec)
-    n = "300"; units = "150"
+    n = "1000"; units = "600"   # sizes from the power analysis (analysis/power_analysis.md)
     def fn(gpus, port):
         log = os.path.join(P["logs"], f"{stage}_{tag}.log"); env = {**os.environ, "CUDA_VISIBLE_DEVICES": ",".join(map(str, gpus))}
         out = lambda nm: os.path.join(P["probe"], f"{nm}_{tag}.npz")
@@ -162,8 +167,8 @@ def probe_job(W, P, a, stage, tag):
     return fn
 
 
-def build_common(P, tags, per_model=33):
-    """common-input set: the first 33 trajectories of each model's P1 sample (arm mix preserved), tagged with their source"""
+def build_common(P, tags, per_model=100):
+    """common-input set: the first 100 trajectories of each model's P1 sample (arm mix preserved), tagged with their source"""
     lines, ids = [], []
     for tag in tags:
         want = p1_ids(P, tag, per_model); keys = {tuple(x.split()) for x in want}
@@ -221,7 +226,7 @@ def jobs_for(W, P, a):
             if want("X1"): J.append((f"X1_{t}", gp(t), [], probe_job(W, P, a, "X1", t)))
         if want("X2"): J.append(("X2_qwen3-4b", 1, [], behaviour_job(W, P, a, "X2", "qwen3-4b")))
         return J
-    for b in ("B1", "B2", "B3", "B4", "B5"):
+    for b in ("B1", "B2", "B3", "B4", "B5", "B6"):
         for t in BLOCKS[b][0]:
             if t in tags and want(b): J.append((f"{b}_{t}", gp(t), [], behaviour_job(W, P, a, b, t)))
     study = [t for t in tags if t in MD.STUDY]
@@ -276,8 +281,8 @@ def schedule(J, gpus, log_path):
     return done, failed
 
 
-PLANNED = {"B1": 500 * 4 * 5, "B2": 500 * 3, "B3": 500 * 4 * 3, "B4": 500 * 2 * 2, "B5": 500 * 2 * 3, "X2": 500 * 2 * 2,
-           "P1": 300, "P2": 297, "P3": 600, "P4": 600, "P5": 150, "X1": 300}   # per model: episodes or trajectories / units
+PLANNED = {"B1": 500 * 4 * 5, "B2": 500 * 2, "B3": 500 * 4 * 2, "B4": 500 * 2 * 5 * 2, "B5": 500 * 2 * 5, "B6": 750 * 2 * 5,
+           "X2": 500 * 2 * 2, "P1": 1000, "P2": 900, "P3": 2000, "P4": 2000, "P5": 600, "X1": 1000}   # per model: episodes or trajectories / units
 
 
 def budget(W, P):
@@ -317,7 +322,7 @@ def selftest():
     assert done == {"a", "b", "e", "z"} and failed == {"c", "d"}, (done, failed)
     assert [n for n, _ in seen][-1] == "z", seen
     assert dict(seen)["b"] == (0, 1) or sorted(dict(seen)["b"]) == [0, 1]
-    assert run_name("t07_seed1", "main", True) == "t07_seed1_think" and run_name("greedy", "p1", False) == "greedy_p1"
+    assert run_name("t07_seed1", "main", True) == "t07_seed1_think" and run_name("t07_seed3", "p1", False) == "t07_seed3_p1"
     print("runner selftest OK")
 
 

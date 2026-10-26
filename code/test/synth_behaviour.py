@@ -1,7 +1,7 @@
 """Synthetic behavioural results with known effects, in the runner's layout, to test analysis_behaviour.py.
 Planted: G accuracy rises with size; ET - G gain 0.20 at Qwen3-1.7B / 4B and 0.02 at 32B (H2 supported), Gemma E2B / E4B
 0.15 vs 12B 0.02 (replication supported); Qwen3-4B-ET = Qwen3-32B-G (H3 non-inferior, under every prompt); arm N at
-0.1 x G except Gemma E2B at 0.8 x G (flagged); thinking removes the gain for 14B only; FP8 = BF16; the A100 copy of the
+0.1 x G except Gemma E2B at 0.8 x G (flagged); B6 adds 200 H3 extension tasks; thinking removes the gain for 14B only; FP8 = BF16; the A100 copy of the
 Qwen3-4B runs equals the RTX 5090 runs up to 3% flipped outcomes (equivalent), the shifted copy is 0.10 higher (not).
   python test/synth_behaviour.py OUT_DIR --check"""
 import argparse, json, os, random, subprocess, sys
@@ -11,7 +11,7 @@ G = {"qwen3-0.6b": .02, "qwen3-1.7b": .05, "qwen3-4b": .30, "qwen3-8b": .25, "qw
      "qwen3-14b-fp8": .32, "gemma-e2b": .10, "gemma-e4b": .15, "gemma-12b": .30}
 GAIN = {"qwen3-0.6b": .05, "qwen3-1.7b": .20, "qwen3-4b": .20, "qwen3-8b": .16, "qwen3-14b": .10, "qwen3-32b-fp8": .02,
         "qwen3-14b-fp8": .10, "gemma-e2b": .15, "gemma-e4b": .15, "gemma-12b": .02}
-N_TASKS, SEEDS = 300, ["greedy"] + [f"t07_seed{s}" for s in (1, 2, 3, 4)]
+N_TASKS, SEEDS, SEEDS2 = 300, [f"t07_seed{s}" for s in range(1, 6)], ["t07_seed1", "t07_seed2"]   # no greedy runs
 
 
 def write(root, block, tag, run, rows):
@@ -32,22 +32,26 @@ def make(root, rnd):
     out = {}
     for tag in G:
         block = "B3" if tag == "qwen3-14b-fp8" else "B1"
-        for dec in (SEEDS[:3] if tag == "qwen3-14b-fp8" else SEEDS):
+        for dec in (SEEDS2 if tag == "qwen3-14b-fp8" else SEEDS):
             rows = []
             for n, (t, z) in enumerate(tasks.items()):
                 for arm, eff in (("G", 0), ("E", GAIN[tag] * .8), ("T", GAIN[tag] * .7), ("ET", GAIN[tag])):
                     y = rnd.random() < p(G[tag] + eff, z); rows.append(ep(t, arm, y, bk[n % 4])); out[(tag, dec, t, arm)] = y
             write(root, block, tag, dec, rows)
         if tag != "qwen3-14b-fp8":   # arm N
-            for dec in SEEDS[:3]:
+            for dec in SEEDS2:
                 k = .8 if tag == "gemma-e2b" else .1
                 write(root, "B2", tag, dec, [ep(t, "N", rnd.random() < p(k * G[tag], z), bk[n % 4]) for n, (t, z) in enumerate(tasks.items())])
-    for tag in ("qwen3-4b", "qwen3-32b-fp8"):   # prompt wording, greedy
-        for v in ("p1", "p2"):
-            write(root, "B4", tag, f"greedy_{v}", [ep(t, arm, rnd.random() < p(G[tag] + (GAIN[tag] if arm == "ET" else 0), z), bk[n % 4])
-                                                   for n, (t, z) in enumerate(tasks.items()) for arm in ("G", "ET")])
+    ext = {f"sympy__sympy-{i}": rnd.gauss(0, 1) for i in range(200)}   # H3 extension tasks (block B6)
+    for tag in ("qwen3-4b", "qwen3-32b-fp8"):
+        for dec in SEEDS:
+            for v in ("p1", "p2"):   # prompt wording, same seeds as the main runs
+                write(root, "B4", tag, f"{dec}_{v}", [ep(t, arm, rnd.random() < p(G[tag] + (GAIN[tag] if arm == "ET" else 0), z), bk[n % 4])
+                                                       for n, (t, z) in enumerate(tasks.items()) for arm in ("G", "ET")])
+            write(root, "B6", tag, dec, [ep(t, arm, rnd.random() < p(G[tag] + (GAIN[tag] if arm == "ET" else 0), z), bk[n % 4])
+                                         for n, (t, z) in enumerate(ext.items()) for arm in ("G", "ET")])
     for tag, gain in (("qwen3-4b", GAIN["qwen3-4b"]), ("qwen3-14b", -0.10)):   # thinking on: 14B loses its gain
-        for dec in SEEDS[:3]:
+        for dec in SEEDS:
             write(root, "B5", tag, f"{dec}_think", [ep(t, arm, rnd.random() < p(G[tag] + (gain if arm == "ET" else 0), z), bk[n % 4])
                                                      for n, (t, z) in enumerate(tasks.items()) for arm in ("G", "ET")])
     return tasks, out, bk
@@ -83,6 +87,8 @@ if __name__ == "__main__":
         assert R["H2_gemma_replication"]["PRIMARY_directional"]["supported"], "gemma replication"
         assert "gee_omnibus" in R["H2"] and "gee_error" not in R["H2"], R["H2"].get("gee_error")
         assert R["H3"]["non_inferior"] and R["H3"]["holds_under_all_prompts"], R["H3"]
+        assert R["H3"]["extension_tasks"] == 200 and R["H3"]["n_tasks"] == N_TASKS + 200, R["H3"]   # H3 pools main + extension tasks
+        assert set(R["H3"]["wording"]) == {"main", "p1", "p2"} and "greedy" not in json.dumps(R["descriptive"])
         assert [m for m, f in R["arm_N"].items() if f["memorisation_flag"]] == ["gemma-e2b"], R["arm_N"]
         assert R["thinking"]["qwen3-14b"]["depends_on_thinking"] and not R["thinking"]["qwen3-4b"]["depends_on_thinking"], R["thinking"]
         assert all(abs(v["delta"]) < 0.05 for v in R["fp8_control_14b"].values()), R["fp8_control_14b"]

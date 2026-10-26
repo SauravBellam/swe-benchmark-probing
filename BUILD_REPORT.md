@@ -45,7 +45,7 @@ What was built, why, how each part was checked, and what is still to be checked 
 | `setup_instance.sh`, `requirements.txt` | new | Instance setup: environment with pinned versions and a lock file, HF login check, data, repository clones, self-tests, development-set graphs and hop labels. A separate post-freeze part draws the test set, and refuses to run on an uncommitted tree. |
 | `test/*` | new | See §4 and §5. `edge_cases.py` and `verify_vm.sh` are the last additions. |
 
-Documents updated: `DESIGN.md` (§2.2, 5, 6.1, 6.4, 7.2, 7.3, 7.5, 7.8, 7.9, 8, 9, 10, 11, 12, 13, 14, 15), `EXPLORATION.md`, `README.md`, `literature.md` (Nadeau & Bengio 2003), and `docs/proposal.tex/pdf`.
+Documents updated: `DESIGN.md` (§2.2, 5, 6.1, 6.4, 7.2, 7.3, 7.5, 7.8, 7.9, 8, 9, 10, 11, 12, 13, 14, 15), `EXPLORATION.md`, `README.md`, `literature.md` (Nadeau & Bengio 2003) (the proposal was later removed from the repository).
 
 ## 3. Problems found during the build, and what changed
 
@@ -193,3 +193,22 @@ Specific risks the smoke run settles:
   - the hand-written WLS slope: `numpy.polyfit` does not return the standard error the PR3 summary uses;
   - the `models.py` accessors: switching to attribute access would touch about 15 call sites without simplifying any of them.
 - **Effect on results:** these swaps change no reported number, because nothing has been run on the test set. The edge-case tests pin the exact values (Holm, κ, sign flip), and `verify_vm.sh pre` runs them.
+
+## 8. No greedy runs; sizes from the power analysis (2026-10-26)
+
+- **No greedy runs.** Batched greedy decoding is not reproducible: 27 of 485 tasks differed between two greedy runs in exploration. Every block is sampled at T = 0.7 with fixed seeds:
+  - B1: seeds 1–5 (the fifth seed replaces greedy);
+  - B2 and B3: seeds 1–2;
+  - B4 (wording): seeds 1–5, matching H3;
+  - B5 (thinking): seeds 1–5.
+- **Replay–serving criterion.** It is the log-probability gap only (≤ 0.05 nats). Token agreement is descriptive, because replayed tokens are sampled, not argmax.
+- **Power analysis.** `code/power_analysis.py` on SC1–SC8; results in `analysis/power_analysis.md` and `.json`. It led to:
+  - an H3 extension block (B6): 750 extra test tasks for Qwen3-4B and 32B (`testset.py` continues each repository's order; `setup_instance.sh test` builds their graphs and hop labels);
+  - probe samples of 1,000 trajectories per model, with a common-input set of 100 per model;
+  - 600 PR6 units per model.
+- **Budget:** about 430 GPU-hours, roughly $560.
+- **Tests updated:**
+  - `synth_behaviour.py`: seeds 1–5, B4 on seeds, B6 extension pooled into H3;
+  - `edge_cases.py`: a no-greedy check and a run-name round trip on seeds;
+  - `testset.py` selftest: the extension quotas.
+- **Not run locally**; `verify_vm.sh pre` runs them.

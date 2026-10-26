@@ -31,8 +31,10 @@ else
   git -C "$CODE/.." diff --quiet || { echo "!! commit first: the test set is drawn only from a clean, frozen commit"; exit 1; }
   python "$CODE/testset.py" draw --data "$WORK/data" --out "$WORK/data"
   python "$CODE/testset.py" finalize --data "$WORK/data" --repos "$WORK/repos" --out "$WORK/data"
-  python "$CODE/hop_depth.py" --data "$WORK/data/test.parquet" --repos "$WORK/repos" --out "$WORK/hop/test"
-  cp "$WORK/hop/test/hop_depth.csv" "$WORK/hop/hop_depth_test.csv"
-  python "$CODE/precompute.py" graphs --data "$WORK/data/test.parquet" --repos "$WORK/repos" --out "$WORK/graphs"
-  echo "test set ready ($(wc -l < "$WORK/data/test_ids.txt") tasks). Commit data/test_ids.txt now, then: python $CODE/runner.py all --work $WORK --split test"
+  for part in test test_ext; do   # main test set and the H3 extension tasks
+    python "$CODE/hop_depth.py" --data "$WORK/data/$part.parquet" --repos "$WORK/repos" --out "$WORK/hop/$part"
+    cp "$WORK/hop/$part/hop_depth.csv" "$WORK/hop/hop_depth_$part.csv"
+    python "$CODE/precompute.py" graphs --data "$WORK/data/$part.parquet" --repos "$WORK/repos" --out "$WORK/graphs"
+  done
+  echo "test set ready ($(wc -l < "$WORK/data/test_ids.txt") tasks + $(wc -l < "$WORK/data/test_ext_ids.txt") extension). Commit data/test_ids.txt and data/test_ext_ids.txt now, then: python $CODE/runner.py all --work $WORK --split test"
 fi

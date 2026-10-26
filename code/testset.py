@@ -16,7 +16,7 @@ import argparse, gzip, json, os, pickle, random, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 REV = {"princeton-nlp/SWE-bench": "e48e2bd1e9fecd5bbd641e9414ac59da9f2e69f6",          # revision checked 2026-10-24; pinned at the freeze
        "princeton-nlp/SWE-bench_Verified": "c104f840cc67f8b6eec6f759ebc8b2693d585d4a"}
-SEED, N_TEST = 20261024, 500
+SEED, N_TEST, N_EXT = 20261024, 500, 750   # main test set; H3 extension (power analysis: H3 needs ~1,250 tasks)
 
 
 def fetch(a):
@@ -46,10 +46,12 @@ def draw(a):
     full = pd.read_parquet(os.path.join(a.data, "swebench_test.parquet")); ver = set(pd.read_parquet(os.path.join(a.data, "verified.parquet")).instance_id)
     pop = full[~full.instance_id.isin(ver)]
     by = {r: list(g.instance_id) for r, g in pop.groupby("repo")}
-    q = quotas({r: len(v) for r, v in by.items()}, N_TEST); cand = candidates(by)
-    json.dump({"seed": SEED, "population": {r: len(v) for r, v in by.items()}, "quotas": q, "candidates": cand,
+    pop_n = {r: len(v) for r, v in by.items()}
+    q = quotas(pop_n, N_TEST); q_all = quotas(pop_n, N_TEST + N_EXT)
+    q_ext = {r: max(0, q_all[r] - q[r]) for r in q}   # the extension continues each repository's order after the main draw
+    json.dump({"seed": SEED, "population": pop_n, "quotas": q, "quotas_extension": q_ext, "candidates": candidates(by),
                "revisions": REV}, open(os.path.join(a.out, "test_draw.json"), "w"), indent=1)
-    print(f"population {len(pop)} tasks in {len(by)} repositories; quotas {q} (sum {sum(q.values())})")
+    print(f"population {len(pop)} tasks in {len(by)} repositories; quotas {q} (sum {sum(q.values())}); extension sum {sum(q_ext.values())}")
 
 
 def eligible(inst, repos, graphs):
@@ -66,20 +68,21 @@ def finalize(a):
     import pandas as pd
     D = json.load(open(os.path.join(a.data, "test_draw.json")))
     full = pd.read_parquet(os.path.join(a.data, "swebench_test.parquet")).set_index("instance_id")
-    keep, log = [], []
-    for repo, cand in D["candidates"].items():
-        need, k = D["quotas"][repo], 0
-        for iid in cand:
-            if k == need: break
-            ok = eligible({**full.loc[iid].to_dict(), "instance_id": iid}, a.repos, a.graphs)
-            if ok: keep.append(iid); k += 1
-            else: log.append({"repo": repo, "replaced": iid, "reason": "no function-level gold target"})
-        if k < need: log.append({"repo": repo, "shortfall": need - k})
-    out = full.loc[sorted(keep)].reset_index()
-    out.to_parquet(os.path.join(a.out, "test.parquet"))
-    open(os.path.join(a.out, "test_ids.txt"), "w").write("\n".join(sorted(keep)) + "\n")
+    keep, ext, log = [], [], []
+    for repo, cand in D["candidates"].items():   # walk each repository's order: main quota first, then the extension quota
+        need, need_ext, it = D["quotas"][repo], D["quotas_extension"][repo], iter(cand)
+        for target, n_ in ((keep, need), (ext, need_ext)):
+            k = 0
+            while k < n_:
+                iid = next(it, None)
+                if iid is None: log.append({"repo": repo, "shortfall": n_ - k, "set": "main" if target is keep else "extension"}); break
+                if eligible({**full.loc[iid].to_dict(), "instance_id": iid}, a.repos, a.graphs): target.append(iid); k += 1
+                else: log.append({"repo": repo, "replaced": iid, "reason": "no function-level gold target"})
+    for name, ids in (("test", keep), ("test_ext", ext)):
+        full.loc[sorted(ids)].reset_index().to_parquet(os.path.join(a.out, f"{name}.parquet"))
+        open(os.path.join(a.out, f"{name}_ids.txt"), "w").write("\n".join(sorted(ids)) + "\n")
     json.dump(log, open(os.path.join(a.out, "test_replacements.json"), "w"), indent=1)
-    print(f"test set: {len(keep)} tasks; {len(log)} replacements/shortfalls -> {a.out}")
+    print(f"test set: {len(keep)} tasks; H3 extension: {len(ext)} tasks; {len(log)} replacements/shortfalls -> {a.out}")
 
 
 def selftest():
@@ -87,6 +90,7 @@ def selftest():
            "astropy": 73, "pylint": 47, "requests": 36, "seaborn": 20, "flask": 10}
     q = quotas(pop, 500)
     assert sum(q.values()) == 500 and q["django"] == 172 and q["flask"] == 3, q
+    qa = quotas(pop, 1250); assert sum(qa.values()) == 1250 and all(qa[r] >= q[r] and qa[r] <= pop[r] for r in pop), qa
     c1 = candidates({"r": [f"i{k}" for k in range(10)], "s": ["a", "b"]}); c2 = candidates({"s": ["b", "a"], "r": [f"i{k}" for k in range(9, -1, -1)]})
     assert c1 == c2 and sorted(c1["r"]) == sorted(f"i{k}" for k in range(10)), "draw must not depend on input order"
     print("testset selftest OK", q)

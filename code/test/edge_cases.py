@@ -306,12 +306,19 @@ def episode_flags():
 @test
 def run_name_parsing_roundtrip():
     d = tempfile.mkdtemp()
-    for block, run in (("B4", rn.run_name("greedy", "p1", False)), ("B5", rn.run_name("t07_seed2", "main", True)), ("B1", rn.run_name("t07_seed3", "main", False))):
+    for block, run in (("B4", rn.run_name("t07_seed5", "p1", False)), ("B5", rn.run_name("t07_seed2", "main", True)), ("B1", rn.run_name("t07_seed3", "main", False))):
         p = os.path.join(d, block, "qwen3-4b", run); os.makedirs(p)
         open(os.path.join(p, "results.jsonl"), "w").write(json.dumps({"instance_id": "django__django-1", "arm": "G", "gold": ["a.py:f"],
                                                                       "submitted": ["a.py:f"], "func_acc10": 1.0, "steps": []}) + "\n")
     D = ab.load(d, None); got = {(r.block, r.dec, r.variant, r.think) for r in D.itertuples()}
-    assert got == {("B4", "greedy", "p1", False), ("B5", "t07_seed2", "main", True), ("B1", "t07_seed3", "main", False)}, got
+    assert got == {("B4", "t07_seed5", "p1", False), ("B5", "t07_seed2", "main", True), ("B1", "t07_seed3", "main", False)}, got
+
+
+@test
+def no_greedy_runs_anywhere():
+    for b, (_, _, decs, _, _) in rn.BLOCKS.items():
+        assert all(d.startswith("t07_seed") for d in decs), (b, decs)   # batched greedy decoding is not reproducible
+    assert rn.BLOCKS["B1"][2] == [f"t07_seed{s}" for s in range(1, 6)] and ts.N_EXT == 750
 
 
 @test

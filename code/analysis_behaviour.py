@@ -1,7 +1,8 @@
 """Behavioural analysis (DESIGN 6) and the cross-hardware behavioural check (DESIGN 12.2).
 
 Results layout (written by runner.py): ROOT/<block>/<model tag>/<run>/results.jsonl, run = <decoding>[_<prompt variant>][_think],
-decoding = greedy | t07_seed<k>. Blocks: B1 main, B2 arm N, B3 FP8 control, B4 prompt wording, B5 thinking on, X2 A100.
+decoding = t07_seed<k> (no greedy runs). Blocks: B1 main, B2 arm N, B3 FP8 control, B4 prompt wording, B5 thinking on,
+B6 H3 extension tasks, X2 A100.
 Primary metric: canonical function Acc@10; unit: per (model, arm, task) mean over the T = 0.7 seeds.
   python analysis_behaviour.py main --results ROOT --graphs GRAPHS --out OUT_DIR [--reps 10000]
   python analysis_behaviour.py xhw --a ROOT_5090 --b ROOT_A100 --graphs GRAPHS --out OUT.json"""
@@ -136,7 +137,7 @@ def main_analysis(a):
     B1 = D[(D.block == "B1") & (D.variant == "main") & ~D.think]
     study = [m for m in MD.STUDY if m in set(B1.model)]
 
-    # arm N (pre-training knowledge flag): N vs G over the same decodings (greedy + seeds 1-2)
+    # arm N (pre-training knowledge flag): N vs G over the same seeds (1-2)
     B2 = D[D.block == "B2"]; flags = {}
     for m in study:
         n_ = B2[(B2.model == m) & (B2.arm == "N")]
@@ -183,16 +184,18 @@ def main_analysis(a):
     R["H2"] = h2("qwen", ["qwen3-1.7b", "qwen3-4b"], "qwen3-32b-fp8")
     R["H2_gemma_replication"] = h2("gemma", ["gemma-e2b", "gemma-e4b"], "gemma-12b")
 
-    # H3 non-inferiority; wording check (greedy, each prompt variant)
+    # H3 non-inferiority (main + extension tasks); wording check (each prompt variant, same seeds, main tasks)
+    B16 = pd.concat([B1, D[(D.block == "B6") & (D.variant == "main") & ~D.think]])   # H3: main + extension tasks
     if {"qwen3-4b", "qwen3-32b-fp8"} <= set(B1.model):
-        d, k = per_task(B1, "qwen3-4b", "ET", base_model="qwen3-32b-fp8")
-        h3 = {**boot(d, a.reps, one_sided_lower=True), "margin": MARGIN_H3, "n_seeds": k}; h3["non_inferior"] = h3["lower95_one_sided"] > MARGIN_H3
+        d, k = per_task(B16, "qwen3-4b", "ET", base_model="qwen3-32b-fp8")
+        h3 = {**boot(d, a.reps, one_sided_lower=True), "margin": MARGIN_H3, "n_seeds": k, "extension_tasks": int(D[D.block == "B6"].task.nunique())}
+        h3["non_inferior"] = h3["lower95_one_sided"] > MARGIN_H3
         words = {}
         for v in ("main", "p1", "p2"):
             data = B1 if v == "main" else D[(D.block == "B4") & (D.variant == v) & ~D.think]
-            dv, _ = per_task(data, "qwen3-4b", "ET", base_model="qwen3-32b-fp8", decs=lambda x: x == "greedy")
+            dv, _ = per_task(data, "qwen3-4b", "ET", base_model="qwen3-32b-fp8")   # same seeds as H3, main tasks
             if len(dv): words[v] = {**boot(dv, a.reps, one_sided_lower=True), "direction_holds": float(dv.mean()) > MARGIN_H3}
-        h3["wording_greedy"] = words; h3["holds_under_all_prompts"] = bool(words) and all(w["direction_holds"] for w in words.values())
+        h3["wording"] = words; h3["holds_under_all_prompts"] = bool(words) and all(w["direction_holds"] for w in words.values())
         R["H3"] = h3
 
     # thinking on (B5) vs off (B1), Qwen3-4B and 14B, seeds 1-2
@@ -222,16 +225,15 @@ def main_analysis(a):
     repo = S.pivot_table(index=["size", "arm"], columns="repo", values="canonical", aggfunc="mean").round(3)
     use = S[S.revealed].groupby(["size", "arm"]).canonical.mean().round(3).rename("p(correct | gold shown)")
     calls = pd.DataFrame([{"size": r.size, "arm": r.arm, **r.tool_calls} for r in S.itertuples()]).groupby(["size", "arm"]).mean().round(2)
-    greedy = B1[B1.dec == "greedy"].pivot_table(index=["family", "size"], columns="arm", values="canonical", aggfunc="mean").round(4)
     J = lambda df: json.loads(df.reset_index().to_json(orient="records"))
     R["format_failures"] = J(fmt)
     R["descriptive"] = {"by_size_arm": J(tab), "per_hop": J(hop), "per_repo": J(repo), "correct_given_gold_shown": J(use),
-                        "tool_calls_per_episode": J(calls), "greedy": J(greedy)}
+                        "tool_calls_per_episode": J(calls)}
     json.dump(R, open(os.path.join(a.out, "behaviour_analysis.json"), "w"), indent=1, default=str)
     with open(os.path.join(a.out, "behaviour_tables.md"), "w") as f:
         f.write("# Behavioural tables\n\nPrimary metric: canonical function Acc@10, mean over T=0.7 seeds.\n\n")
         for nm, df in (("By size and arm", tab), ("Format failures", fmt), ("Per hop bucket", hop), ("Per repository", repo),
-                       ("Tool calls per episode", calls), ("Greedy (reported separately)", greedy)):
+                       ("Tool calls per episode", calls)):
             f.write(f"## {nm}\n\n{df.to_markdown()}\n\n")
     D.drop(columns=["tool_calls"]).to_csv(os.path.join(a.out, "episodes.csv.gz"), index=False)
     print(json.dumps({k: R[k] for k in ("H2", "H3") if k in R}, indent=1, default=str)[:3000]); print("wrote", a.out)

@@ -42,6 +42,8 @@ This motivated H2 (the gain depends on size) and H3 (4B-ET vs 32B-G, here 0.309 
 
 Scripts: `../Coding_Graphs/v2/scripts/power_analysis.py`, `run_variability.py`.
 
+The confirmatory design's power analysis (5 seeds, 500 + 750 tasks, 1,000 probe trajectories, 600 PR6 units) is in `analysis/power_analysis.md`, recomputed from SC1–SC8 with `code/power_analysis.py`.
+
 ## 4. Probe pipeline checks
 - **Replay exactness.** Per-turn generation-time views with a KV-cache rollback: 33/33 replayed prompts equal the harness's logged sizes (4 real 0.6B trajectories, CPU). Nudged episodes render consistently (25/25).
 - **Replay bug found in review.** The exploration turn construction prepended the generation-prompt tail to a history render that already contained it, so every replayed turn had two think blocks. Only the 4 local 0.6B test trajectories were ever extracted with it, and none of them were used for any reported number. Fixed in `code/tooldag_probe.py` with a regression check (204 turns, all with exactly one think block). On 3 further Verified trajectories without logged ids, canonical replay reached token agreement of 0.93–0.97. Hence the harness now logs generated token ids for exact replay.
