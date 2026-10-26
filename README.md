@@ -1,6 +1,6 @@
 # Swe_Graphs_Prob
 
-A new project: the final, submitted version of Paper 2 (ACL ARR, Interpretability & Analysis track, January 2027). No compute has been spent here yet; every confirmatory run is still to come.
+A new project: the final, submitted version of Paper 2. No compute has been spent here yet; every confirmatory run is still to come.
 
 | File | Content |
 |---|---|
