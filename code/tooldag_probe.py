@@ -721,7 +721,8 @@ def analyze(a):
         if "_oof" in r["B"]:   # primary out-of-fold scores (for the label audit and the report)
             D, s_ = r["B"].pop("_oof")
             for k in range(len(D.y)):
-                for f, v in (("model", M["model"]), ("file", name), ("instance_id", D.M["trajs"][D.ti[k]]["instance_id"]),
+                # field "source_file", not "file": "file" is numpy.savez_compressed's own first argument
+                for f, v in (("model", M["model"]), ("source_file", name), ("instance_id", D.M["trajs"][D.ti[k]]["instance_id"]),
                              ("arm", D.M["trajs"][D.ti[k]]["arm"]), ("i", D.i[k]), ("j", D.j[k]), ("y", D.y[k]), ("score", s_[k])):
                     saved[f].append(v)
         if a.core: rep[name] = r; continue

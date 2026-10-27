@@ -112,9 +112,10 @@ for tag, _, _ in PILOT:
     if on_drive(name): print("done:", name); continue
     if not on_drive(f"P1dev_{tag}.npz"): print("no extraction for", tag); continue
     out = f"/content/work/{name}"
-    if sh([sys.executable, "tooldag_probe.py", "analyze", "--inputs", f"{OUT}/P1dev_{tag}.npz", "--out", out, "--core",
-           "--reps", str(REPS), "--perms", str(PERMS), "--boot", str(BOOT)], f"analyze_{tag}") == 0:
-        to_drive(out)'''
+    code = sh([sys.executable, "tooldag_probe.py", "analyze", "--inputs", f"{OUT}/P1dev_{tag}.npz", "--out", out, "--core",
+               "--reps", str(REPS), "--perms", str(PERMS), "--boot", str(BOOT)], f"analyze_{tag}")
+    if os.path.exists(out): to_drive(out)   # the results JSON is written first: keep it even if a later save fails
+    if code: print(f"!! analyze exited {code} for {tag}; see /content/work/analyze_{tag}.log")'''
 
 STEP3 = '''# ---- step 3: PR6 patching on one model (per-task spread of treatment vs control) ----------------------------------
 tag = PR6_MODEL; hf = dict((t, h) for t, h, _ in PILOT)[tag]; sc = dict((t, s) for t, _, s in PILOT)[tag]
@@ -164,6 +165,18 @@ for k, r in S["pr6"].items():
 print("\\nwrote", f"{OUT}/pilot_summary.json", "-> send this file back to update the sample sizes before the freeze")'''
 
 
+END = '''# ---- end: confirm outputs are on Drive, flush Drive, release the GPU runtime (stops compute-unit use) --------------
+import os, time
+expected = ["pilot_summary.json", "models_used.json"] + [f"probe_dev_{t}.json" for t, _, _ in PILOT] + [f"pr6dev_{PR6_MODEL}.json"]
+for name in expected:
+    print(("ok      " if os.path.exists(f"{OUT}/{name}") else "MISSING ") + name)
+with open(LOG, "a") as f: f.write(f"{time.strftime('%F %T')} runtime released\\n")
+from google.colab import drive, runtime
+drive.flush_and_unmount()   # push every pending write to Drive before the VM goes away
+time.sleep(30)
+runtime.unassign()          # disconnects and deletes the runtime; local /content files are lost, Drive copies stay'''
+
+
 def cell(src, kind="code"):
     c = {"cell_type": kind, "metadata": {}, "source": src.splitlines(keepends=True)}
     if kind == "code": c.update(outputs=[], execution_count=None)
@@ -175,7 +188,7 @@ def build(out):
     embed = "# ---- the study code, embedded verbatim from code/ (base64) --------------------------------------------\nFILES = " + json.dumps(files)
     nb = {"nbformat": 4, "nbformat_minor": 5, "metadata": {"accelerator": "GPU", "colab": {"gpuType": "A100", "machine_shape": "hm"},
                                                            "kernelspec": {"name": "python3", "display_name": "Python 3"}},
-          "cells": [cell(MD_INTRO, "markdown"), cell(CONFIG), cell(embed), cell(SETUP), cell(HELPERS), cell(STEP1), cell(STEP2), cell(STEP3), cell(STEP4)]}
+          "cells": [cell(MD_INTRO, "markdown"), cell(CONFIG), cell(embed), cell(SETUP), cell(HELPERS), cell(STEP1), cell(STEP2), cell(STEP3), cell(STEP4), cell(END)]}
     json.dump(nb, open(out, "w"), indent=1)
     print("wrote", out, "with", ", ".join(FILES))
 
