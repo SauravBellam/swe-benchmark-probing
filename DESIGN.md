@@ -547,7 +547,12 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
    - common-input (foreign) replay, PR5 and PR6;
    - the label audit, the cross-hardware checks, the behaviour analysis, the claim report;
    - synthetic validation of every analysis component.
-2. **Remaining:** setup and the end-to-end smoke run on the instance (`setup_instance.sh`, `test/verify_vm.sh pre`, `runner.py all --split dev --smoke`, `test/verify_vm.sh post`; see `BUILD_REPORT.md`). It covers every block on 3 development tasks, the fit checks with real weights, the replay–serving agreement, and the measured budget (`runner.py budget`).
+2. **Development pilot (Colab, one A100; `code/pilot/make_pilot_notebook.py`).**
+   - **What:** the probe at n = 1,000 for Qwen3-0.6B, 4B and 32B, and PR6 on 100 Qwen3-4B units.
+   - **Data:** the Verified exploration trajectories only.
+   - **Measures:** the within-trajectory score correlation and the real standard errors (`pilot_summary.json`).
+   - **Use:** the confirmatory sizes in §7.1 and §8 are confirmed or raised from these numbers before the freeze. Its effect estimates are development data (`EXPLORATION.md`) and may motivate changes before the freeze.
+3. **Remaining:** setup and the end-to-end smoke run on the instance (`setup_instance.sh`, `test/verify_vm.sh pre`, `runner.py all --split dev --smoke`, `test/verify_vm.sh post`; see `BUILD_REPORT.md`). It covers every block on 3 development tasks, the fit checks with real weights, the replay–serving agreement, and the measured budget (`runner.py budget`).
 
 **Code map (`code/`):**
 

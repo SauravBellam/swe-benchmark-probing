@@ -622,6 +622,7 @@ def analyze_label(path, label, a, depth=None, alt=False, full=True, pca_dim=None
     if label == "TR": res["underpowered"] = bool(D.y.sum() < 50)
     if label != "B": return res
     s = sc[PRIMARY]; res["_oof"] = (D, s)
+    res["score_icc_within_trajectory"] = score_icc(s, D)
     res["matching_auc"] = estimate(lambda S_, sel, cid: matching_auc(S_[PRIMARY], D, sel, cid), D, a, S, 0.5)
     res["matching_auc_same_tool"] = estimate(lambda S_, sel, cid: matching_auc(S_[PRIMARY], D, sel, cid, True), D, a, S, 0.5)
     res["matching_auc_node_pos"] = matching_auc(sc["node+pos"], D)
@@ -676,6 +677,25 @@ def analyze_label(path, label, a, depth=None, alt=False, full=True, pca_dim=None
     return res
 
 
+def score_icc(s, D):
+    """one-way ICC(1) of the primary probe's out-of-fold scores within trajectories, computed separately for positive
+    and negative pairs (so the label itself does not create the correlation) and averaged weighted by pair count. This
+    is the rho of the design effect 1 + (m - 1) rho used in the power analysis."""
+    import numpy as np
+    out, w = 0.0, 0
+    for c in (0, 1):
+        m = D.y == c; g, x = D.ti[m], s[m]
+        groups = [x[g == t] for t in np.unique(g)]; groups = [q for q in groups if len(q) >= 2]
+        if len(groups) < 2: continue
+        n_ = np.array([len(q) for q in groups]); N, k = n_.sum(), len(groups); gm = x.mean()
+        msb = sum(len(q) * (q.mean() - gm) ** 2 for q in groups) / (k - 1)
+        msw = sum(((q - q.mean()) ** 2).sum() for q in groups) / (N - k)
+        n0 = (N - (n_ ** 2).sum() / N) / (k - 1)
+        icc = (msb - msw) / (msb + (n0 - 1) * msw) if msb + (n0 - 1) * msw > 0 else float("nan")
+        out += icc * N; w += N
+    return float(out / w) if w else float("nan")
+
+
 def replay_summary(M):
     import numpy as np
     T_ = M["trajs"]; ex = [t for t in T_ if t.get("replay") == "exact"]
@@ -696,7 +716,7 @@ def analyze(a):
         name = os.path.basename(path).replace(".npz", "")
         M = json.loads(str(np.load(path, allow_pickle=True)["meta"]))
         r = {"model": M["model"], "random_init": M.get("random_init"), "foreign": M.get("foreign"), "replay": replay_summary(M)}
-        for label in ("B", "TR", "A"):
+        for label in (("B",) if a.core else ("B", "TR", "A")):   # --core (development pilot): rule-B estimands only
             r[label] = analyze_label(path, label, a)
         if "_oof" in r["B"]:   # primary out-of-fold scores (for the label audit and the report)
             D, s_ = r["B"].pop("_oof")
@@ -704,6 +724,7 @@ def analyze(a):
                 for f, v in (("model", M["model"]), ("file", name), ("instance_id", D.M["trajs"][D.ti[k]]["instance_id"]),
                              ("arm", D.M["trajs"][D.ti[k]]["arm"]), ("i", D.i[k]), ("j", D.j[k]), ("y", D.y[k]), ("score", s_[k])):
                     saved[f].append(v)
+        if a.core: rep[name] = r; continue
         r["per_depth"] = {str(f): analyze_label(path, "B", a, depth=k, full=False) for k, f in enumerate(DEPTHS)}
         if "XA" in np.load(path, allow_pickle=True).files: r["alt_position"] = analyze_label(path, "B", a, alt=True, full=False)
         d = pair_data(path, "B").H.shape[1]
@@ -822,6 +843,7 @@ if __name__ == "__main__":
     z = sp.add_parser("analyze"); z.add_argument("--inputs", nargs="+"); z.add_argument("--out")
     z.add_argument("--perms", type=int, default=200); z.add_argument("--boot", type=int, default=2000)
     z.add_argument("--reps", type=int, default=10, help="repetitions of grouped 10-fold CV (corrected resampled t-test)")
+    z.add_argument("--core", action="store_true", help="development pilot: rule-B estimands only (no TR / A labels, per-depth, alternative position, PCA)")
     sp.add_parser("selftest")
     x = sp.add_parser("xhw"); x.add_argument("--a", required=True); x.add_argument("--b", required=True); x.add_argument("--out", required=True)
     x.add_argument("--delta", type=float, default=0.01); x.add_argument("--boot", type=int, default=2000)
