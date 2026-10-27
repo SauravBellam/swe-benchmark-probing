@@ -426,8 +426,9 @@ def _train(htr, itr, jtr, btr, y, parts, offset, dev, epochs, val=None):
     if "w" in parts: prm["w"] = torch.zeros(btr.shape[1], device=dev, requires_grad=True)
     def score(h, i, j, b, off):
         z = prm["b"].expand(len(i)) + off
-        if "bil" in parts: z = z + ((h[i] @ prm["U"]) * (h[j] @ prm["V"])).sum(1)
-        if "node" in parts: z = z + h[i] @ prm["a"] + h[j] @ prm["c"]
+        # project each call once, then index by pair: the same scores as h[i] @ U, ~10x less work (calls << pairs)
+        if "bil" in parts: z = z + ((h @ prm["U"])[i] * (h @ prm["V"])[j]).sum(1)
+        if "node" in parts: z = z + (h @ prm["a"])[i] + (h @ prm["c"])[j]
         if "w" in parts: z = z + b @ prm["w"]
         return z
     pw = torch.tensor(float((len(y) - y.sum()) / max(y.sum(), 1)), device=dev)

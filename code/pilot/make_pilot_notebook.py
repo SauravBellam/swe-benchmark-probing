@@ -22,8 +22,10 @@ These set the final sample sizes before the freeze (DESIGN §10, `results/power_
 - Every number here is exploration and is reported only in `EXPLORATION.md`, never as a finding.
 - It is fine to look at the effects and pivot.
 
-**Runtime.** Choose Runtime → Change runtime type → **A100**, then Run all.
-- Expected: about 5–6 h, about 45 compute units at about 7.5 CU/h. The models in `PILOT` set the cost; drop the 32B row to save about 25 CU.
+**Runtime.** Choose Runtime → Change runtime type, then Run all.
+- **A100:** needed only while the extractions (model forward passes over 1,000 trajectories) are missing on Drive; the 32B needs at least 70 GB.
+- **L4 (about 1.7 CU/h):** enough for everything else: the probe analysis (much of it CPU work: lexical features, matching tests, bootstrap) and PR6 on Qwen3-4B.
+- The first run (2026-10-27) saved all three extractions, so **use an L4 now**: expect about 3–4 h, about 6 CU.
 - **Resumable:** each step skips work whose output is already on Drive, so after a disconnect just Run all again.
 - Outputs are written locally, then copied to Drive with an md5 check: `graphcomp_paper2/swe_graphs_prob_pilot/`.
 - Canonical replay is used: the exploration harness did not log token ids. That is fine for estimating variances."""
@@ -48,8 +50,10 @@ drive.mount("/content/drive")
 os.makedirs(OUT, exist_ok=True); os.makedirs("/content/work", exist_ok=True); os.makedirs("/content/code", exist_ok=True)
 gpu = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"], capture_output=True, text=True).stdout.strip()
 print("GPU:", gpu)
-assert "A100" in gpu or "H100" in gpu, "choose an A100 runtime (Runtime -> Change runtime type)"
 GPU_GB = float(gpu.split(",")[1].split()[0]) / 1024
+import torch
+assert torch.cuda.is_available() and torch.cuda.is_bf16_supported() and GPU_GB >= 22, \
+    "choose an L4 or A100 runtime (BF16 and >= 22 GB; a T4 is not enough)"
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "transformers==5.19.0", "scikit-learn", "scipy", "statsmodels", "pandas", "jinja2"], check=True)
 for name, b64 in FILES.items():
     open(f"/content/code/{name}", "wb").write(base64.b64decode(b64))
@@ -97,6 +101,7 @@ STEP1 = '''# ---- step 1: replay 1,000 trajectories per model (probe extraction)
 for tag, hf, sc in PILOT:
     name = f"P1dev_{tag}.npz"; USED[tag] = hf
     if on_drive(name): print("done:", name); continue
+    if "32b" in tag and GPU_GB < 70: print(f"!! {tag} extraction needs an A100 80 GB; skipped on this GPU"); continue
     tr, rs = local_inputs(tag, sc); out = f"/content/work/{name}"
     code = sh([sys.executable, "tooldag_probe.py", "extract", "--traces", tr, "--results", rs, "--model", hf, "--n", str(N_TRAJ), "--out", out], f"extract_{tag}")
     if code and hf.endswith("-FP8") and GPU_GB > 70:   # FP8 kernels unavailable on this GPU: the BF16 checkpoint (same model, BF16 weights)
