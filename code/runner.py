@@ -133,7 +133,7 @@ def p1_ids(P, tag, n=None):
 
 def probe_job(W, P, a, stage, tag):
     hf = MD.hf_id(tag); R = lambda dec: os.path.join(P["results"], "B1", tag, dec)
-    n = "1000"; units = "600"   # sizes from the power analysis (analysis/power_analysis.md)
+    n = "1000"; units = "600"   # sizes from the power analysis (results/power_analysis/exploration_based.md)
     def fn(gpus, port):
         log = os.path.join(P["logs"], f"{stage}_{tag}.log"); env = {**os.environ, "CUDA_VISIBLE_DEVICES": ",".join(map(str, gpus))}
         out = lambda nm: os.path.join(P["probe"], f"{nm}_{tag}.npz")

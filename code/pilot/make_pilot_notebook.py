@@ -15,7 +15,7 @@ MD_INTRO = """# Development pilot: probe and PR6 at full size (Swe_Graphs_Prob)
 - the real standard errors of D_pos, D_rel, D_lex, the matching AUC and the overlap-matched AUROC at n = 1,000 trajectories;
 - the per-task spread of the PR6 treatment-versus-control differences.
 
-These set the final sample sizes before the freeze (DESIGN §10, `analysis/power_analysis.md`).
+These set the final sample sizes before the freeze (DESIGN §10, `results/power_analysis/exploration_based.md`).
 
 **Rules.**
 - Development data only; no test task is touched.

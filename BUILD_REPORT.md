@@ -202,7 +202,7 @@ Specific risks the smoke run settles:
   - B4 (wording): seeds 1–5, matching H3;
   - B5 (thinking): seeds 1–5.
 - **Replay–serving criterion.** It is the log-probability gap only (≤ 0.05 nats). Token agreement is descriptive, because replayed tokens are sampled, not argmax.
-- **Power analysis.** `code/power_analysis.py` on SC1–SC8; results in `analysis/power_analysis.md` and `.json`. It led to:
+- **Power analysis.** `code/power_analysis.py` on SC1–SC8; results in `results/power_analysis/exploration_based.md` and `.json`. It led to:
   - an H3 extension block (B6): 750 extra test tasks for Qwen3-4B and 32B (`testset.py` continues each repository's order; `setup_instance.sh test` builds their graphs and hop labels);
   - probe samples of 1,000 trajectories per model, with a common-input set of 100 per model;
   - 600 PR6 units per model.

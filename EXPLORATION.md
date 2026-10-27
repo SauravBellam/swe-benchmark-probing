@@ -42,7 +42,7 @@ This motivated H2 (the gain depends on size) and H3 (4B-ET vs 32B-G, here 0.309 
 
 Scripts: `../Coding_Graphs/v2/scripts/power_analysis.py`, `run_variability.py`.
 
-The confirmatory design's power analysis (5 seeds, 500 + 750 tasks, 1,000 probe trajectories, 600 PR6 units) is in `analysis/power_analysis.md`, recomputed from SC1–SC8 with `code/power_analysis.py`.
+The confirmatory design's power analysis (5 seeds, 500 + 750 tasks, 1,000 probe trajectories, 600 PR6 units) is in `results/power_analysis/exploration_based.md`, recomputed from SC1–SC8 with `code/power_analysis.py`.
 
 ## 4. Probe pipeline checks
 - **Replay exactness.** Per-turn generation-time views with a KV-cache rollback: 33/33 replayed prompts equal the harness's logged sizes (4 real 0.6B trajectories, CPU). Nudged episodes render consistently (25/25).

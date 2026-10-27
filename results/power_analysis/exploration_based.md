@@ -1,6 +1,6 @@
 # Power analysis (2026-10-26)
 
-`code/power_analysis.py` estimates the noise structure from the exploration runs and projects it to the confirmatory design. Raw output: `analysis/power_analysis.json`.
+`code/power_analysis.py` estimates the noise structure from the exploration runs and projects it to the confirmatory design. Raw output: `results/power_analysis/exploration_based.json`.
 - **Data:** exploration runs SC1–SC8 on SWE-bench Verified (development data); Qwen3 T = 0.7 seeds 1–4, Gemma 4 seeds 1–2.
 - **Metric:** strict function Acc@10. Canonical scoring needs the code graphs, which are on the instance; canonical and strict differences have similar variance in exploration.
 - **Caveat:** the test tasks are not Verified tasks. Their variance may differ, and the final numbers are reported with the confidence intervals actually obtained.

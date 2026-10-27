@@ -6,7 +6,7 @@ A new project: the final, submitted version of Paper 2. No compute has been spen
 |---|---|
 | `DESIGN.md` | **The authoritative design and methodology**: questions, data (development / test split), models, harness, hypotheses (H1–H3 behaviour; PR1–PR6 probe), statistics, hardware, budget, safeguards, built-in robustness checks and controls, claim criteria (§7), timeline, deviations log. |
 | `EXPLORATION.md` | What the earlier exploration (`../Coding_Graphs/`) established and why it shaped the design. Development evidence only, never findings. |
-| `analysis/power_analysis.md` | Power analysis behind the sample sizes (5 seeds, 500 + 750 tasks, 1,000 probe trajectories, 600 PR6 units). |
+| `results/power_analysis/` | Power analysis behind the sample sizes; the development pilot's measured power goes in `pilot/` (5 seeds, 500 + 750 tasks, 1,000 probe trajectories, 600 PR6 units). |
 | `literature.md` | Literature used (Parts C and D of the project literature review, with references). |
 | `code/` | Code for the confirmatory runs (below). |
 

@@ -86,7 +86,7 @@
 
 - **Draw.** Once, after the freeze (`code/testset.py draw` and `finalize`). 500 tasks, stratified by repository in proportion to its share of the population (largest-remainder rounding). The quotas are fixed by the population alone: django 172, sympy 87, scikit-learn 55, matplotlib 42, sphinx 40, pytest 28, xarray 24, astropy 20, pylint 13, requests 10, seaborn 6, flask 3. One `random.Random(20261024)` draws a full random order of each repository's instance ids (sorted first; repositories in alphabetical order), and the first quota of each order is the draw. The id list is committed immediately.
 - **Eligibility.** A drawn task with no function-level localization target after graph construction (§3.2) is replaced by the next task in the same repository's order; the replacements are logged (`test_replacements.json`).
-- **H3 extension set.** 750 further test tasks, used only for H3 (block B6), because the power analysis shows H3 needs about 1,250 tasks (`analysis/power_analysis.md` §2).
+- **H3 extension set.** 750 further test tasks, used only for H3 (block B6), because the power analysis shows H3 needs about 1,250 tasks (`results/power_analysis/exploration_based.md` §2).
   - Quotas: the largest-remainder quotas for 1,250 tasks minus the main quotas (django 259, sympy 130, scikit-learn 82, matplotlib 62, sphinx 60, pytest 42, xarray 37, astropy 31, pylint 20, requests 15, seaborn 8, flask 4).
   - Drawn by continuing each repository's random order after its main quota, with the same eligibility rule. Shortfalls in small repositories are logged.
   - Ids committed with the main set (`test_ext_ids.txt`).
@@ -230,7 +230,7 @@ Nine models, at HF revisions pinned at the freeze:
 
 ## 7. Probe study
 ### 7.1 Trajectories
-- **Own-trajectory sample.** Per model, from its seed-1 run: episodes with ≥ 2 non-submit tool calls that received an output. 1,000 are sampled (power analysis, `analysis/power_analysis.md` §3) by round-robin over arms (G, E, ET, T), each arm list shuffled with `random.Random(0)`.
+- **Own-trajectory sample.** Per model, from its seed-1 run: episodes with ≥ 2 non-submit tool calls that received an output. 1,000 are sampled (power analysis, `results/power_analysis/exploration_based.md` §3) by round-robin over arms (G, E, ET, T), each arm list shuffled with `random.Random(0)`.
 - **Seed replicate.** The same procedure on the seed-2 run.
 - **Common-input set.** 100 trajectories per model (the first 100 of its own sample, preserving the arm mix), 900 in total. They are replayed through **every** model, so the scale comparison is made on identical inputs and labels.
   - **Foreign replay:** a trajectory's message content (issue, tool calls, tool outputs) is rendered with the replaying model's own chat template and the original arm's tool schemas.
@@ -425,7 +425,7 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
   Holm uses these p-values.
 - **Multiplicity:** Holm within each pre-registered family (H1; PR1; PR2; PR6); none across families.
 - **Non-inferiority and equivalence:** one-sided bounds; TOST via a 90% CI inside ±δ (Schuirmann 1987; Lakens 2017; Knopov & Shvai 2026).
-- **Sample sizes:** from the power analysis on the development runs (`analysis/power_analysis.md`, `code/power_analysis.py`). With 500 tasks × 5 seeds, H1's minimum detectable effect at the worst Holm level is 0.026–0.071 by model and arm; H2's is 0.035; H3 needs the 750 extension tasks; probe statistics need 1,000 trajectories per model; PR6 600 units.
+- **Sample sizes:** from the power analysis on the development runs (`results/power_analysis/exploration_based.md`, `code/power_analysis.py`). With 500 tasks × 5 seeds, H1's minimum detectable effect at the worst Holm level is 0.026–0.071 by model and arm; H2's is 0.035; H3 needs the 750 extension tasks; probe statistics need 1,000 trajectories per model; PR6 600 units.
 - **Probe fits on the instance:** each probe file needs about 10,000 probe fits (10 repetitions of the main probes, 200 Hewitt–Liang and 200 within-trajectory permutations of 10 folds each, per-depth, alternative-position and PCA variants); they run on the GPUs after the extraction blocks.
 - **Trends:** descriptive (per-size estimates with CIs and a WLS summary slope labelled as covering task resampling only); no scaling-law claim.
 - **Seeds:**
@@ -551,7 +551,7 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
    - **What:** the probe at n = 1,000 for Qwen3-0.6B, 4B and 32B, and PR6 on 100 Qwen3-4B units.
    - **Data:** the Verified exploration trajectories only.
    - **Measures:** the within-trajectory score correlation and the real standard errors (`pilot_summary.json`).
-   - **Use:** the confirmatory sizes in §7.1 and §8 are confirmed or raised from these numbers before the freeze. Its effect estimates are development data (`EXPLORATION.md`) and may motivate changes before the freeze.
+   - **Use:** the confirmatory sizes in §7.1 and §8 are confirmed or raised from these numbers before the freeze. Results are saved in `results/power_analysis/pilot/` (`code/pilot/collect_pilot.py`). Its effect estimates are development data (`EXPLORATION.md`) and may motivate changes before the freeze.
 3. **Remaining:** setup and the end-to-end smoke run on the instance (`setup_instance.sh`, `test/verify_vm.sh pre`, `runner.py all --split dev --smoke`, `test/verify_vm.sh post`; see `BUILD_REPORT.md`). It covers every block on 3 development tasks, the fit checks with real weights, the replay–serving agreement, and the measured budget (`runner.py budget`).
 
 **Code map (`code/`):**
