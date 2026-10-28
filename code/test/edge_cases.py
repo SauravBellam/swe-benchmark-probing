@@ -322,6 +322,17 @@ def no_greedy_runs_anywhere():
 
 
 @test
+def json_types_are_real():   # Holm results and flags must be Python values, not numpy scalars written as strings
+    adj = ab.holm([0.01, 0.2]); assert all(type(x) is float for x in adj)
+    assert json.loads(json.dumps({"s": np.bool_(False), "f": np.float64(.5)}, default=ab.jsonable)) == {"s": False, "f": 0.5}
+
+
+@test
+def placebo_arm():
+    assert la.ARMS["PL"] == la.ARMS["ET"] and rn.BLOCKS["B7"][1] == "PL" and len(rn.BLOCKS["B7"][0]) == 9
+
+
+@test
 def stats_small_cases():
     b = ab.boot([0.5], reps=200); assert b["delta"] == 0.5 and b["ci95"] == [0.5, 0.5]
     assert np.allclose(ab.holm([0.01, 0.04, 0.03]), [0.03, 0.06, 0.06]) and ab.holm([]) == []   # step-down, monotone

@@ -11,6 +11,7 @@ G = {"qwen3-0.6b": .02, "qwen3-1.7b": .05, "qwen3-4b": .30, "qwen3-8b": .25, "qw
      "qwen3-14b-fp8": .32, "gemma-e2b": .10, "gemma-e4b": .15, "gemma-12b": .30}
 GAIN = {"qwen3-0.6b": .05, "qwen3-1.7b": .20, "qwen3-4b": .20, "qwen3-8b": .16, "qwen3-14b": .10, "qwen3-32b-fp8": .02,
         "qwen3-14b-fp8": .10, "gemma-e2b": .15, "gemma-e4b": .15, "gemma-12b": .02}
+PRESENCE = 0.02   # planted effect of merely having the tools (placebo arm PL)
 N_TASKS, SEEDS, SEEDS2 = 300, [f"t07_seed{s}" for s in range(1, 6)], ["t07_seed1", "t07_seed2"]   # no greedy runs
 
 
@@ -38,6 +39,9 @@ def make(root, rnd):
                 for arm, eff in (("G", 0), ("E", GAIN[tag] * .8), ("T", GAIN[tag] * .7), ("ET", GAIN[tag])):
                     y = rnd.random() < p(G[tag] + eff, z); rows.append(ep(t, arm, y, bk[n % 4])); out[(tag, dec, t, arm)] = y
             write(root, block, tag, dec, rows)
+        if tag != "qwen3-14b-fp8":   # placebo tools (B7): G + 0.02 presence effect, no information
+            for dec in SEEDS:
+                write(root, "B7", tag, dec, [ep(t, "PL", rnd.random() < p(G[tag] + PRESENCE, z), bk[n % 4]) for n, (t, z) in enumerate(tasks.items())])
         if tag != "qwen3-14b-fp8":   # arm N
             for dec in SEEDS2:
                 k = .8 if tag == "gemma-e2b" else .1
@@ -89,6 +93,9 @@ if __name__ == "__main__":
         assert R["H3"]["non_inferior"] and R["H3"]["holds_under_all_prompts"], R["H3"]
         assert R["H3"]["extension_tasks"] == 200 and R["H3"]["n_tasks"] == N_TASKS + 200, R["H3"]   # H3 pools main + extension tasks
         assert set(R["H3"]["wording"]) == {"main", "p1", "p2"} and "greedy" not in json.dumps(R["descriptive"])
+        h4 = {t["model"]: t for t in R["H4_information_vs_placebo"]}
+        assert h4["qwen3-4b"]["supported"] and not h4["qwen3-32b-fp8"]["supported"], {m: (t["delta"], t["p_holm"]) for m, t in h4.items()}
+        assert 0.6 < h4["qwen3-4b"]["information_share_of_gain"]["est"] < 1.2, h4["qwen3-4b"]["information_share_of_gain"]
         assert [m for m, f in R["arm_N"].items() if f["memorisation_flag"]] == ["gemma-e2b"], R["arm_N"]
         assert R["thinking"]["qwen3-14b"]["depends_on_thinking"] and not R["thinking"]["qwen3-4b"]["depends_on_thinking"], R["thinking"]
         assert all(abs(v["delta"]) < 0.05 for v in R["fp8_control_14b"].values()), R["fp8_control_14b"]

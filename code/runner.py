@@ -31,6 +31,7 @@ BLOCKS = {"B1": (MD.STUDY, "G,E,T,ET", SEEDS5, ["main"], False),
           "B4": (["qwen3-4b", "qwen3-32b-fp8"], "G,ET", SEEDS5, ["p1", "p2"], False),
           "B5": (["qwen3-4b", "qwen3-14b"], "G,ET", SEEDS5, ["main"], True),
           "B6": (["qwen3-4b", "qwen3-32b-fp8"], "G,ET", SEEDS5, ["main"], False),   # H3 extension tasks (test split only)
+          "B7": (MD.STUDY, "PL", SEEDS5, ["main"], False),   # H4 placebo tools (amendment 2026-10-28, before any data)
           "X2": (["qwen3-4b"], "G,ET", ["t07_seed1", "t07_seed2"], ["main"], False)}
 GPU_MEM, THINK_MAX_TOKENS = 0.85, 8192
 
@@ -226,7 +227,7 @@ def jobs_for(W, P, a):
             if want("X1"): J.append((f"X1_{t}", gp(t), [], probe_job(W, P, a, "X1", t)))
         if want("X2"): J.append(("X2_qwen3-4b", 1, [], behaviour_job(W, P, a, "X2", "qwen3-4b")))
         return J
-    for b in ("B1", "B2", "B3", "B4", "B5", "B6"):
+    for b in ("B1", "B2", "B3", "B4", "B5", "B6", "B7"):
         for t in BLOCKS[b][0]:
             if t in tags and want(b): J.append((f"{b}_{t}", gp(t), [], behaviour_job(W, P, a, b, t)))
     study = [t for t in tags if t in MD.STUDY]
@@ -281,7 +282,7 @@ def schedule(J, gpus, log_path):
     return done, failed
 
 
-PLANNED = {"B1": 500 * 4 * 5, "B2": 500 * 2, "B3": 500 * 4 * 2, "B4": 500 * 2 * 5 * 2, "B5": 500 * 2 * 5, "B6": 750 * 2 * 5,
+PLANNED = {"B7": 500 * 5, "B1": 500 * 4 * 5, "B2": 500 * 2, "B3": 500 * 4 * 2, "B4": 500 * 2 * 5 * 2, "B5": 500 * 2 * 5, "B6": 750 * 2 * 5,
            "X2": 500 * 2 * 2, "P1": 1000, "P2": 900, "P3": 2000, "P4": 2000, "P5": 600, "X1": 1000}   # per model: episodes or trajectories / units
 
 

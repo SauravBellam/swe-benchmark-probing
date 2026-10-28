@@ -2,7 +2,7 @@
 
 Results layout (written by runner.py): ROOT/<block>/<model tag>/<run>/results.jsonl, run = <decoding>[_<prompt variant>][_think],
 decoding = t07_seed<k> (no greedy runs). Blocks: B1 main, B2 arm N, B3 FP8 control, B4 prompt wording, B5 thinking on,
-B6 H3 extension tasks, X2 A100.
+B6 H3 extension tasks, B7 placebo tools (H4), X2 A100.
 Primary metric: canonical function Acc@10; unit: per (model, arm, task) mean over the T = 0.7 seeds.
   python analysis_behaviour.py main --results ROOT --graphs GRAPHS --out OUT_DIR [--reps 10000]
   python analysis_behaviour.py xhw --a ROOT_5090 --b ROOT_A100 --graphs GRAPHS --out OUT.json"""
@@ -13,6 +13,11 @@ import models as MD
 from hop_depth import innermost
 
 SEEDS = lambda d: d.startswith("t07_seed")
+
+
+def jsonable(o):
+    """numpy scalars -> real Python values (a numpy bool would otherwise be written as the string "True"/"False")"""
+    return o.item() if hasattr(o, "item") else str(o)
 MARGIN_H3, DELTA_XHW, MAX_STEPS, G_FLOOR = -0.05, 0.03, 30, 0.05
 
 
@@ -123,7 +128,9 @@ def boot(d, reps, one_sided_lower=False, ci90=False):
 
 def holm(ps):
     from statsmodels.stats.multitest import multipletests
-    return list(multipletests(ps, method="holm")[1]) if len(ps) else []
+    # plain floats: numpy scalars would make every "supported" flag a numpy bool, which json.dump(default=jsonable) writes as
+    # the string "False" -- truthy for any reader of the JSON
+    return [float(x) for x in multipletests(ps, method="holm")[1]] if len(ps) else []
 
 
 # ------------------------------------------------------------------ analysis
@@ -198,7 +205,25 @@ def main_analysis(a):
         h3["wording"] = words; h3["holds_under_all_prompts"] = bool(words) and all(w["direction_holds"] for w in words.values())
         R["H3"] = h3
 
-    # thinking on (B5) vs off (B1), Qwen3-4B and 14B, seeds 1-2
+    # H4 (placebo, amendment 2026-10-28): ET vs PL = the effect of the tools' information, holding tool presence, schemas,
+    # output format and action budget fixed; Holm over the 9 models. Also PL - G (presence only) and the information share.
+    B17 = D[D.block.isin(["B1", "B7"]) & (D.variant == "main") & ~D.think]; h4 = []
+    for m in study:
+        d, k = per_task(B17, m, "ET", base_arm="PL")
+        if not len(d): continue
+        pres, _ = per_task(B17, m, "PL"); tot, _ = per_task(B17, m, "ET")
+        row = {"model": m, "size": MD.label(m), "n_seeds": k, **boot(d, a.reps), "placebo_minus_G": boot(pres, a.reps) if len(pres) else None}
+        both = pd.concat([d.rename("info"), tot.rename("total")], axis=1, join="inner")
+        if len(both) and abs(both.total.mean()) > 1e-9:
+            import numpy as np
+            rng = np.random.default_rng(0); idx = np.arange(len(both)); I, T_ = both["info"].values, both["total"].values
+            bs = sorted(I[s_].mean() / T_[s_].mean() for s_ in (rng.choice(idx, len(idx)) for _ in range(2000)) if abs(T_[s_].mean()) > 1e-9)
+            row["information_share_of_gain"] = {"est": float(I.mean() / T_.mean()), "ci95": [float(bs[int(.025 * len(bs))]), float(bs[int(.975 * len(bs)) - 1])]}
+        h4.append(row)
+    for t, adj in zip(h4, holm([t["p_signflip"] for t in h4])): t["p_holm"] = adj; t["supported"] = adj < 0.05 and t["ci95"][0] > 0
+    R["H4_information_vs_placebo"] = h4
+
+    # thinking on (B5) vs off (B1), Qwen3-4B and 14B, shared seeds
     B5 = D[(D.block == "B5") & D.think]; th = {}
     for m in ("qwen3-4b", "qwen3-14b"):
         on, _ = per_task(B5, m, "ET"); off, _ = per_task(B1, m, "ET", decs=lambda x: x in set(B5[B5.model == m].dec) and SEEDS(x))
@@ -229,14 +254,14 @@ def main_analysis(a):
     R["format_failures"] = J(fmt)
     R["descriptive"] = {"by_size_arm": J(tab), "per_hop": J(hop), "per_repo": J(repo), "correct_given_gold_shown": J(use),
                         "tool_calls_per_episode": J(calls)}
-    json.dump(R, open(os.path.join(a.out, "behaviour_analysis.json"), "w"), indent=1, default=str)
+    json.dump(R, open(os.path.join(a.out, "behaviour_analysis.json"), "w"), indent=1, default=jsonable)
     with open(os.path.join(a.out, "behaviour_tables.md"), "w") as f:
         f.write("# Behavioural tables\n\nPrimary metric: canonical function Acc@10, mean over T=0.7 seeds.\n\n")
         for nm, df in (("By size and arm", tab), ("Format failures", fmt), ("Per hop bucket", hop), ("Per repository", repo),
                        ("Tool calls per episode", calls)):
             f.write(f"## {nm}\n\n{df.to_markdown()}\n\n")
     D.drop(columns=["tool_calls"]).to_csv(os.path.join(a.out, "episodes.csv.gz"), index=False)
-    print(json.dumps({k: R[k] for k in ("H2", "H3") if k in R}, indent=1, default=str)[:3000]); print("wrote", a.out)
+    print(json.dumps({k: R[k] for k in ("H2", "H3") if k in R}, indent=1, default=jsonable)[:3000]); print("wrote", a.out)
     return R
 
 

@@ -62,6 +62,11 @@ ARMS = {"N": [],   # no repository access: one turn, submit only (tool_choice=re
         "T": ["grep", "read_file", "list_dir", "find_entity", "graph_neighbors"],
         "ET": ["grep", "read_file", "list_dir", "semantic_search", "find_entity", "graph_neighbors"],
         "T+": ["grep", "read_file", "list_dir", "find_entity", "graph_neighbors", "graph_closure"]}
+# PL (placebo, Paper A H4): the ET tools with identical names, schemas and output format, but every entity the structural
+# tools show is a random definition of the same repository -> tool presence and action budget kept, information removed
+ARMS["PL"] = list(ARMS["ET"])
+PLACEBO_TOOLS = {"semantic_search", "find_entity", "graph_neighbors"}
+HOP_RE = re.compile(r"^(\[hop \d+\] .+? --[^-]+--> )")
 GRAPH_TOOLS = {"graph_neighbors", "graph_closure"}
 GRAPH_STYLE, GRAPH_OBS, SCRIPTED_HOP2 = "raw", OBS_CHARS, False   # --graph-style, --graph-obs-chars, --scripted-hop2
 REL = {"out": {"contain": "contains", "invoke": "calls", "import": "imports", "inherit": "inherits"},
@@ -96,6 +101,7 @@ class Repo:
         self.emb = embedder.index([self.node_text(n) for n in self.ents]) if embedder else None
         self.embedder = embedder
         self.issue_words = set()   # set per episode by run_agent; ranks compressed / closure / scripted expansions
+        self.placebo_key = None    # set per episode by run_agent for arm PL
 
     def overlap(self, nid):
         return len(words(nid + " " + self.sig(nid)) & self.issue_words)
@@ -223,12 +229,25 @@ class Repo:
                for v in ranked]
         return out + [(f"[{len(paths)} entities within two hops; top {len(ranked)} shown]", ())] if out else [("no neighbours", ())]
 
+    def placebo(self, name, args, items):
+        """the real output's lines and format, with every entity replaced by a definition drawn uniformly at random from
+        this repository (seeded by the episode key and the call); lines without an entity (messages, headers) are kept"""
+        if not self.ents: return [("no matches", ())]
+        rng = random.Random(hashlib.sha1(json.dumps([self.placebo_key, name, args], sort_keys=True, default=str).encode()).hexdigest())
+        out = []
+        for line, nids in items:
+            if not nids: out.append((line, nids)); continue
+            e = rng.choice(self.ents); m = HOP_RE.match(line)
+            out.append(((m.group(1) if m else "") + f"{e}  {self.sig(e)}", {e}))
+        return out
+
     def call(self, name, args):
         """-> (text exactly as shown to the model, node ids on the shown lines)."""
         try:
             items = getattr(self, name)(**args)
         except (TypeError, ValueError) as e:
             items = [(f"bad arguments for {name}: {e}", ())]
+        if self.placebo_key is not None and name in PLACEBO_TOOLS: items = self.placebo(name, args, items)
         shown, rev, n = [], set(), 0
         budget = GRAPH_OBS if name in GRAPH_TOOLS else OBS_CHARS
         for line, nids in items:
@@ -331,7 +350,8 @@ def run_agent(repo, issue, arm, gold, url, model):
     msgs = [{"role": "system", "content": SYSTEM_VARIANTS[PROMPT_VARIANT]}, {"role": "user", "content": f"Issue:\n{issue[:6000]}"}]
     steps, submitted, revealed, first_hit, usage, force = [], None, set(), None, 0, False
     seq, fpos, ftries = FORCE_FIRST.get(arm, []), 0, 0   # forced sequence advances only on a valid forced call
-    repo.issue_words, scripted = words(issue), None   # scripted: (entity, nodes shown) of the first graph_neighbors call
+    repo.issue_words, scripted = words(issue), None
+    repo.placebo_key = [hashlib.sha1(issue.encode()).hexdigest(), SEED] if arm == "PL" else None   # scripted: (entity, nodes shown) of the first graph_neighbors call
     force = arm == "N"   # arm N: the single turn must call submit
     for step in range(1 if arm == "N" else MAX_STEPS):  # MAX_STEPS can be raised with --max-steps (B-cap)
         t0 = time.time()
@@ -447,7 +467,7 @@ def one(job):
     inst, arms, a, embedder = job
     repo_dir = os.path.join(a.repos, inst["repo"].replace("/", "__"))
     files = hd.load_files(repo_dir, inst["base_commit"])
-    repo = Repo(files, embedder if {"E", "ET"} & set(arms) else None, graph_for(inst["instance_id"], files))
+    repo = Repo(files, embedder if any("semantic_search" in ARMS[x] for x in arms) else None, graph_for(inst["instance_id"], files))
     gold = hd.patch_targets(inst["patch"], repo.nodes, repo.spans)
     gold_files = sorted({repo.nodes[g][2] for g in gold})
     out = []
@@ -515,6 +535,15 @@ def selftest():
     assert parse_force_first("E=semantic_search;T=find_entity,graph_neighbors") == {
         "E": ["semantic_search"], "T": ["find_entity", "graph_neighbors"]}
     assert parse_force_first("") == {}
+    # placebo (arm PL): same lines and format, random same-repository entities, deterministic per episode and call
+    r.placebo_key = ["k", 1]
+    t1, rev1 = r.call("graph_neighbors", {"entity": "pkg/b.py:helper"}); t2, _ = r.call("graph_neighbors", {"entity": "pkg/b.py:helper"})
+    r.placebo_key = None; t0, rev0 = r.call("graph_neighbors", {"entity": "pkg/b.py:helper"})
+    assert t1 == t2 and t1.count("\n") == t0.count("\n") and all(l.startswith("[hop 1] pkg/b.py:helper --") for l in t1.splitlines()), (t0, t1)
+    assert rev1 <= set(r.ents) and len(rev1) <= len(rev0)
+    r.placebo_key = ["k", 1]; t3, _ = r.call("find_entity", {"name": "nothing_like_this"}); r.placebo_key = None
+    assert t3 == "no entity with that name", t3                 # messages without entities pass through unchanged
+    assert ARMS["PL"] == ARMS["ET"] and "PL" in ARMS
     print("selftest OK")
 
 
@@ -574,7 +603,7 @@ def main():
         done = {(r["instance_id"], r["arm"]) for r in map(json.loads, open(out_path))}
     arms = a.arms.split(",")
     embedder = (Embedder(a.embed_model, cache=a.emb_cache or os.path.join(a.out, "emb_cache.npz"))
-                if {"E", "ET"} & set(arms) else None)
+                if any("semantic_search" in ARMS[x] for x in arms) else None)
     jobs = [(i, [arm for arm in arms if (i["instance_id"], arm) not in done and (only is None or (i["instance_id"], arm) in only)], a, embedder)
             for i in insts]
     jobs = [j for j in jobs if j[1]]

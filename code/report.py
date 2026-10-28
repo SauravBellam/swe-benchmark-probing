@@ -6,7 +6,7 @@ import argparse, glob, json, math, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import models as MD
-from analysis_behaviour import holm
+from analysis_behaviour import holm, jsonable
 
 DEPTHS6 = (".44", ".64", ".78")
 
@@ -44,7 +44,7 @@ def main(a):
     merged = lambda st: {k: v for p in sorted(glob.glob(f"{A}/probe_{st}_*.json")) for k, v in J(p).items()}
     own, com, seed2, rand = (by_model(merged(st)) for st in ("P1", "P2", "P3seed2", "P3rand"))
     beh = J(f"{A}/behaviour/behaviour_analysis.json") or {}
-    R["behaviour"] = {k: beh.get(k) for k in ("H1_canonical", "H2", "H2_gemma_replication", "H3", "arm_N", "thinking", "fp8_control_14b")}
+    R["behaviour"] = {k: beh.get(k) for k in ("H1_canonical", "H2", "H2_gemma_replication", "H3", "H4_information_vs_placebo", "arm_N", "thinking", "fp8_control_14b")}
     tags = [t for t in MD.STUDY if t in own and "B" in own[t] and "error" not in own[t]["B"]]
 
     # PR1: D_pos per model, Holm across models
@@ -109,7 +109,7 @@ def main(a):
     R["cross_hardware"] = {"probe": {os.path.basename(p)[4:-5]: J(p) for p in glob.glob(f"{A}/xhw_*.json") if "behaviour" not in p},
                            "behaviour": J(f"{A}/xhw_behaviour.json")}
     R["label_audit"] = J(f"{A}/label_audit/audit.json")
-    json.dump(R, open(a.out, "w"), indent=1, default=str)
+    json.dump(R, open(a.out, "w"), indent=1, default=jsonable)
     print(json.dumps({"PR1": [(r["model"], r["claim"]) for r in pr1], "PR2": {t: v["claim_relational"] for t, v in pr2.items()},
                       "PR6": {t: v["claim_causal"] for t, v in pr6.items()}}, indent=1))
 

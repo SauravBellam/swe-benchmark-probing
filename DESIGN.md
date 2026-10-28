@@ -37,7 +37,8 @@
 
 **Contributions.**
 1. A pre-registered scale study of tool benefit for code localization, without fine-tuning: 9 models in 2 families, on a held-out test set, with 5 seeds per condition.
-2. Three tested claims (H1–H3), with built-in checks:
+2. A causal decomposition of the tool effect (H4): a placebo arm with the same tools but no information separates what the tools return from merely having them.
+3. Three tested claims (H1–H3), with built-in checks:
    - pre-training knowledge (arm N);
    - prompt wording;
    - thinking mode;
@@ -47,7 +48,7 @@
    - cross-hardware equivalence.
 
 **Paper structure (8 pages).**
-- **Headline:** H1–H3.
+- **Headline:** H1–H3 and the causal decomposition H4.
 - **Then:** the robustness checks, cost (tokens, time, VRAM per task) and descriptive tool-use behaviour.
 - **Appendix:** the cross-hardware check (§12), per-repository and per-hop breakdowns.
 
@@ -148,6 +149,7 @@ Each tool's output is a list of lines, rendered until a 4,000-character budget i
 | **E** | G + semantic_search |
 | **T** | G + find_entity, graph_neighbors |
 | **ET** | G + semantic_search, find_entity, graph_neighbors |
+| **PL** (placebo, H4) | the ET tools with identical names, schemas and output format, but every entity that semantic_search, find_entity and graph_neighbors show is a definition drawn uniformly at random from the same repository. The random draw is seeded per episode and call; lines without an entity (messages, headers) are unchanged. Tool presence, action budget and output length are kept; the information is removed |
 
 ### 4.4 Prompt variants (for the wording check, §6.4)
 Fixed in `code/loc_agent.py` (`SYSTEM_VARIANTS`: `main`, `p1`, `p2`; flag `--prompt-variant`).
@@ -186,6 +188,7 @@ Nine models, at HF revisions pinned at the freeze:
 - **Wording check:** Qwen3-4B and Qwen3-32B, arms G and ET, 500 tasks, seeds 1–5 (the same estimate as H3), under each of the two alternative prompts (20,000 episodes).
 - **Thinking on (required):** Qwen3-4B and Qwen3-14B with `enable_thinking=True`, arms G and ET, 500 tasks, seeds 1–5 (10,000 episodes), `max_tokens` 8,192. The hybrid models' natural mode is tested, not assumed away.
 - **H3 extension:** Qwen3-4B and Qwen3-32B, arms G and ET, the 750 extension tasks, seeds 1–5 (15,000 episodes).
+- **Placebo tools (H4):** arm PL, all 9 models, 500 main tasks, seeds 1–5 (22,500 episodes).
 
 ### 6.2 Metrics
 - **Primary: canonical function Acc@10.** Let S be the submitted list and F its first 10 entries containing `:`.
@@ -213,6 +216,12 @@ Nine models, at HF revisions pinned at the freeze:
   - **Secondary:** a GEE logistic omnibus, `correct ~ C(arm) * C(size)` (arms G and ET, T = 0.7 episodes, grouped by task, exchangeable correlation, Wald χ² of the interaction); the separate contrasts 1.7B − 32B and 4B − 32B; and a GEE with log(total parameters) in place of size.
   - Gemma: the same analysis, reported as a replication.
 - **H3 (non-inferiority).** Qwen3-4B-ET vs Qwen3-32B-G, per-task difference, on the 500 main tasks plus the 750 extension tasks (1,250). The one-sided 95% percentile-bootstrap lower bound must be > −0.05. Power at the development estimate (−0.025) is about 0.8 with 1,250 tasks, against 0.48 with 500.
+- **H4 (the tools' information causes the gain; causal decomposition).** Per model, ET − PL > 0, where PL is the placebo arm (§4.3): same tools, schemas, output format and action budget, but random entities in place of the structural tools' answers.
+  - **Test:** as H1 (per-task paired differences over the 5 seeds; percentile bootstrap CI, sign-flip p; Holm over the 9 models). Supported if the Holm-adjusted p < 0.05 and the CI lower bound > 0.
+  - **Reported beside it, not tested:**
+    - PL − G, the effect of tool presence alone (CI);
+    - the information share of the gain, (ET − PL)/(ET − G), with a bootstrap CI. It is uninformative where ET − G is near 0.
+  - **Why this is causal:** the arms are interventions on the same task, model, prompt and seed. PL differs from ET only in the information the structural tools return.
 
 ### 6.4 Built-in checks on the behavioural result
 - **Pre-training knowledge.** Per model, the arm-N canonical Acc@10 is reported beside arm G.
@@ -240,6 +249,7 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 | Tools help model m (H1) | Holm-adjusted p < 0.05 and CI > 0; reported with the arm-N flag and the format-conditional estimate |
 | Tool gain is larger for small models than for 32B (H2) | one-sided 95% lower bound of [mean(1.7B, 4B) − 32B] ET − G gain > 0 |
 | 4B + tools ≈ 32B without (H3) | lower bound > −0.05, and the direction holds under both alternative prompts |
+| The tools' information, not their presence, causes the gain (H4) | ET − PL: Holm-adjusted p < 0.05 and CI > 0, per model; reported with PL − G and the information share of the gain |
 | Results do not depend on the GPU | §12 equivalence tests pass; otherwise the GPU is stated as a factor for the affected result |
 
 ## 10. Statistics
@@ -306,6 +316,7 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 | B4 | prompt-wording variants (Qwen3-4B, 32B; G, ET; seeds 1–5) | 20,000 episodes |
 | B5 | thinking on (Qwen3-4B, 14B; G, ET; seeds 1–5) | 10,000 episodes |
 | B6 | H3 extension (Qwen3-4B, 32B; G, ET; 750 tasks; seeds 1–5) | 15,000 episodes |
+| B7 | placebo tools (arm PL; 9 models; seeds 1–5) | 22,500 episodes |
 | X2 | cross-hardware behavioural check (A100) | 2,000 episodes |
 | A | frozen analysis (`runner.py` job REPORT: `analysis_behaviour.py`, cross-hardware behavioural TOST, `report.py`) | CPU |
 
@@ -322,11 +333,12 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
   |---|---|
   | B1 (9 models × 4 arms × 500 tasks × 5 seeds) | ~25 |
   | B2–B4, B6 | ~12 |
+  | B7 placebo tools | ~7 |
   | B5 thinking on (8,192-token turns, 5 seeds) | ~15 |
   | Precompute (main + extension tasks) | ~3 |
   | X2 on A100 | ~3 |
   | Reruns | ~10 |
-  | **Total** | **~70 GPU-h, about $90** |
+  | **Total** | **~77 GPU-h, about $100** |
 
   The smoke run replaces these estimates with measured ones (`runner.py budget`). The design is not reduced to fit a budget: there is no pre-registered reduction.
 
@@ -341,9 +353,9 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 - Implementation bugs found by the smoke run are fixed without changing any hypothesis, metric or test, and logged in §17.
 
 **After the freeze:**
-1. **Smoke run** on 3 development tasks: `runner.py all --split dev --smoke --only B1,B2,B3,B4,B5,B6,A`. This verifies the pipeline and the budget on the instance.
+1. **Smoke run** on 3 development tasks: `runner.py all --split dev --smoke --only B1,B2,B3,B4,B5,B6,B7,A`. This verifies the pipeline and the budget on the instance.
 2. **Test set:** draw it, precompute graphs and hop labels (`setup_instance.sh WORK test`), and commit the id lists.
-3. **Confirmatory runs:** B1–B6 (`--split test --only B1,B2,B3,B4,B5,B6,A`), then X2 on the A100.
+3. **Confirmatory runs:** B1–B7 (`--split test --only B1,B2,B3,B4,B5,B6,B7,A`), then X2 on the A100.
 4. **Analysis:** frozen analysis; writing.
 
 **Code map (`code/`):**
@@ -370,4 +382,9 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 - **Mid December – January:** analysis and writing.
 
 ## 17. Deviations log
-(empty)
+**2026-10-28: amendment before any data (no test task drawn, no confirmatory run, design not yet registered on OSF).** Added H4 (placebo tools), arm PL and block B7, a causal decomposition of the tool effect.
+- **Reason:** the ET − G effect is causal (randomised arm assignment within task) but does not say why tools help. The comparison against a placebo separates the tools' information from their presence.
+- **Expected effect on the other hypotheses:** none. H1–H3 are unchanged.
+- **Freeze:** re-frozen at the commit tagged `paper-a-freeze-v2` (`FREEZE.md`).
+
+**2026-10-28: implementation fix, no change to any hypothesis or test.** The Holm-adjusted p-values were numpy scalars, so the "supported" flags were written to the results JSON as strings. They are now Python values (`analysis_behaviour.holm`, `jsonable`).
