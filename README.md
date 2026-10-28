@@ -2,9 +2,13 @@
 
 A new project: the final, submitted version of Paper 2. No compute has been spent here yet; every confirmatory run is still to come.
 
+**Two papers share this repository and its code:**
+- **Paper A (behaviour; FROZEN 2026-10-28).** How much structural tools help small coding agents, across model size. Design: `DESIGN.md`; freeze record: `FREEZE.md`.
+- **Paper B (representation; in development).** How a coding agent represents its tools internally, with a causal test. Draft design: `DESIGN_PAPER_B.md`. It reuses Paper A's test-set trajectories and gets its own pilot and freeze.
+
 | File | Content |
 |---|---|
-| `DESIGN.md` | **The authoritative design and methodology**: questions, data (development / test split), models, harness, hypotheses (H1–H3 behaviour; PR1–PR6 probe), statistics, hardware, budget, safeguards, built-in robustness checks and controls, claim criteria (§7), timeline, deviations log. |
+| `DESIGN.md` | **Paper A's frozen design and methodology**: question, data (development / test split, H3 extension), models, harness, hypotheses H1–H3, built-in checks, statistics, claim criteria (§9), cross-hardware check, run blocks, budget, deviations log (§17). |
 | `EXPLORATION.md` | What the earlier exploration (`../Coding_Graphs/`) established and why it shaped the design. Development evidence only, never findings. |
 | `results/power_analysis/` | Power analysis behind the sample sizes; the development pilot's measured power goes in `pilot/` (5 seeds, 500 + 750 tasks, 1,000 probe trajectories, 600 PR6 units). |
 | `literature.md` | Literature used (Parts C and D of the project literature review, with references). |

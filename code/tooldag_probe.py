@@ -89,8 +89,44 @@ def layer_ids(L): return sorted({round(f * L) for f in DEPTHS})
 # ------------------------------------------------------------------ extract (GPU host)
 # Model families. call_end: the token closing a tool call (the call boundary is the token after it); resp_end: the token
 # closing a tool response (the PR6 patch site); parts: the server hands this template OpenAI content parts.
-FAMILY = {"qwen": {"call_end": "</tool_call>", "resp_end": "</tool_response>", "parts": False},
-          "gemma": {"call_end": "<tool_call|>", "resp_end": "<tool_response|>", "parts": True}}
+FAMILY = {"qwen": {"call_end": "</tool_call>", "resp_open": "<tool_response>", "resp_end": "</tool_response>", "parts": False},
+          "gemma": {"call_end": "<tool_call|>", "resp_open": "<|tool_response>", "resp_end": "<tool_response|>", "parts": True}}
+TOOL_FAMILY = {"grep": "G", "read_file": "G", "list_dir": "G", "semantic_search": "E", "find_entity": "T", "graph_neighbors": "T",
+               "graph_closure": "T"}
+
+
+def response_spans(H, open_id, end_id, start=0):
+    """[(ordinal, first content position, closing position)] of the tool responses whose closing token lies at or after
+    `start` in the token list H; ordinal = index among all tool responses of H"""
+    out, n, o = [], 0, None
+    for p_, x in enumerate(H):
+        if x == open_id: o = p_
+        elif x == end_id:
+            if p_ >= start and o is not None: out.append((n, o + 1, p_))
+            n += 1; o = None
+    return out
+
+
+def answered_tool_messages(msgs):
+    """index of the tool message answering each answered non-submit call, in calls_of order"""
+    pending, out = {}, []
+    order = []
+    for k, m in enumerate(msgs[2:], 2):
+        for c in m.get("tool_calls") or []:
+            if c["function"]["name"] != "submit": pending[c.get("id", c["function"]["name"])] = len(order); order.append(None)
+        if m["role"] == "tool":
+            q = pending.get(m.get("tool_call_id"))
+            if q is not None: order[q] = k
+    return [k for k in order if k is not None]
+
+
+def call_labels(msgs, res_row):
+    """per answered non-submit call (calls_of order): (gold shown?, nodes shown, characters shown), from the harness log;
+    None if the log's call entries do not line up with the trajectory"""
+    steps = [st for st in (res_row or {}).get("steps") or [] if st.get("tool") not in (None, "submit") and not st.get("scripted")]
+    _, allc, _ = calls_of(msgs, keep_unanswered=True)
+    if len(steps) != len(allc): return None
+    return [(bool(st.get("gold_revealed")), int(st.get("n_revealed") or 0), int(st.get("obs_chars") or 0)) for st, c in zip(steps, allc) if c[2] is not None]
 
 
 def family_of(model_name): return "gemma" if "gemma" in model_name.lower() else "qwen"
@@ -272,14 +308,18 @@ def extract(a):
     print(f"model {a.model} ({fam}); selected {len(pick)} {collections.Counter(t['arm'] for t in pick)}", flush=True)
     model = load_lm(a.model, a.device, a.random_init)
     emb, blocks = decoder(model); L = len(blocks); layers = layer_ids(L)
-    cap, POS = {}, {"p": None}
+    cap, POS, SEG, segcap = {}, {"p": None}, {"s": None}, {}
     def hook(l):
         def f(_, __, out):
-            if POS["p"] is not None: cap[l] = (out[0] if isinstance(out, tuple) else out)[0, POS["p"]].float().cpu()
+            h = out[0] if isinstance(out, tuple) else out
+            if POS["p"] is not None: cap[l] = h[0, POS["p"]].float().cpu()
+            if SEG["s"] is not None:   # tool responses fed in this chunk: closing-token state and mean over the content tokens
+                segcap[l] = [(h[0, e].float().cpu(), h[0, s0:e].float().mean(0).cpu() if e > s0 else h[0, e].float().cpu()) for s0, e in SEG["s"]]
         return f
     hs = [emb.register_forward_hook(hook(0))] + [blocks[l - 1].register_forward_hook(hook(l)) for l in layers if l > 0]
     end_id = tok.convert_tokens_to_ids(FAMILY[fam]["call_end"])
-    X, XA, meta, check = [], [], [], collections.Counter()
+    ropen_id, rend_id = tok.convert_tokens_to_ids(FAMILY[fam]["resp_open"]), tok.convert_tokens_to_ids(FAMILY[fam]["resp_end"])
+    X, XA, XR, XRS, meta, check = [], [], [], [], [], collections.Counter()
     for ti, t in enumerate(pick):
         msgs = t["messages"]
         issue, allcalls, _ = calls_of(msgs, keep_unanswered=True)   # every non-submit call, in boundary order
@@ -287,14 +327,22 @@ def extract(a):
         if prep is None: continue
         V, mode, gen_lps = prep
         cache, cached, vecs, alts, ok, agree, n_gen, lp_diffs = DynamicCache(), [], [], [], True, 0, 0, []
+        resp = {}   # tool-response ordinal -> (closing-token states, content-mean states), (7, d) each
         with torch.no_grad():
             for ti_turn, (k, Hk, turn, _, ng) in enumerate(V):
                 if len(Hk) + len(turn) > a.max_tok: break
                 c = 0 if a.no_cache else lcp(cached, Hk)  # the history cache is rolled back to its common prefix with H_k
                 if c < len(cached): check["cache_rollback"] += c > 0; crop_to(cache, c); cached = cached[:c]
-                if len(Hk) > c:                           # extend it to H_k (no capture)
+                if len(Hk) > c:                           # extend it to H_k, capturing the tool responses fed in this chunk
                     POS["p"] = None
+                    spans = [sp for sp in response_spans(Hk, ropen_id, rend_id, c) if sp[1] >= c and sp[0] not in resp]
+                    if Hk.count(rend_id) != sum(1 for m_ in msgs[:k] if m_["role"] == "tool"):   # e.g. the closing string inside an output
+                        check["response_count_mismatch"] += 1; spans = []
+                    SEG["s"] = [(s0 - c, e - c) for _, s0, e in spans] or None; segcap.clear()
                     model(torch.tensor([Hk[c:]], device=model.device), past_key_values=cache, use_cache=True, logits_to_keep=1); cached = list(Hk)
+                    for q, (n_, _, _) in enumerate(spans):
+                        resp[n_] = (np.stack([segcap[l][q][0].numpy() for l in layers]), np.stack([segcap[l][q][1].numpy() for l in layers]))
+                    SEG["s"] = None
                 names = [c["function"]["name"] for c in msgs[k].get("tool_calls") or []]
                 # a turn with no parsed call (e.g. malformed <tool_call> text the server could not parse) has no boundary
                 ends = [i for i, x in enumerate(turn) if x == end_id and i + 1 < len(turn)] if names else []
@@ -320,15 +368,29 @@ def extract(a):
         if not ok or len(idx) < 2: check["dropped_short"] += 1; continue
         calls = [allcalls[c] for c in idx]
         X.append(np.stack([vecs[c] for c in idx]).astype("float16")); XA.append(np.stack([alts[c] for c in idx]).astype("float16"))
+        # tool-response states aligned with the kept calls: call -> its tool message -> that message's ordinal among tool messages
+        tool_ord = {k_: n_ for n_, k_ in enumerate(k_ for k_, m_ in enumerate(msgs) if m_["role"] == "tool")}
+        sites = answered_tool_messages(msgs)          # tool-message index per answered non-submit call, calls_of order
+        have = [tool_ord.get(sites[q]) in resp if q < len(sites) else False for q in range(len(calls))]
+        zero = np.zeros((len(layers), X[-1].shape[2]), "float32")
+        XR.append(np.stack([resp[tool_ord[sites[q]]][0] if have[q] else zero for q in range(len(calls))]).astype("float16"))
+        XRS.append(np.stack([resp[tool_ord[sites[q]]][1] if have[q] else zero for q in range(len(calls))]).astype("float16"))
+        labels = call_labels(msgs, res.get((t["instance_id"], t["arm"])))
+        check["responses_captured"] += sum(have); check["responses_missing"] += len(have) - sum(have)
+        if labels is None or len(labels) != len(calls): check["labels_unaligned"] += 1
         A, B, TR = oracle(issue, calls)
         meta.append({"instance_id": t["instance_id"], "arm": t["arm"], "source": t.get("source"), "n_calls": len(calls), "keep": list(range(len(calls))),
                      "tools": [c_[0] for c_ in calls], "A": sorted(A), "B": sorted(B), "TR": sorted(TR), "n_tok": len(cached),
                      "token_agreement": agree / max(n_gen, 1), "n_generated_tokens": n_gen, "replay": mode,
                      "logprob_absdiff_mean": (sum(lp_diffs) / len(lp_diffs)) if lp_diffs else None,
-                     "issue": issue, "args": [c_[1] for c_ in calls], "outputs": [c_[2] for c_ in calls]})
+                     "issue": issue, "args": [c_[1] for c_ in calls], "outputs": [c_[2] for c_ in calls],
+                     "response_captured": have, "gold_shown": [l_[0] for l_ in labels] if labels and len(labels) == len(calls) else None,
+                     "nodes_shown": [l_[1] for l_ in labels] if labels and len(labels) == len(calls) else None,
+                     "submitted": (res.get((t["instance_id"], t["arm"])) or {}).get("submitted"),
+                     "gold": (res.get((t["instance_id"], t["arm"])) or {}).get("gold")})
         if (ti + 1) % 25 == 0: print(f"[{ti + 1}/{len(pick)}] kept {len(meta)} {dict(check)}", flush=True)
     for h in hs: h.remove()
-    np.savez_compressed(a.out, X=np.array(X, dtype=object), XA=np.array(XA, dtype=object),
+    np.savez_compressed(a.out, X=np.array(X, dtype=object), XA=np.array(XA, dtype=object), XR=np.array(XR, dtype=object), XRS=np.array(XRS, dtype=object),
                         meta=json.dumps({"model": a.model, "family": fam, "random_init": a.random_init, "foreign": a.foreign,
                                          "think": a.think, "layers": layers, "L": L, "check": dict(check), "trajs": meta}))
     print("wrote", a.out, len(meta), "trajectories", dict(check), flush=True)
@@ -700,6 +762,91 @@ def score_icc(s, D):
     return float(out / w) if w else float("nan")
 
 
+# ------------------------------------------------------------------ tool-output representation (DESIGN 7)
+# Unit: one tool response. Representation: the residual at the token closing the response (primary; pooled over the 7
+# depths) or the mean over its content tokens. Labels from the harness log: "gold" = the response showed a gold
+# definition (primary); "used" = a later call reuses a value from it (rule B). Surface cues (the w-term, "pos" slot):
+# tool family, output length (characters, lines), entities shown, lexical overlap with the issue, position.
+#   R = AUROC(state + surface) - AUROC(surface): what the state carries beyond surface cues.
+ID_RE = re.compile(r"[A-Za-z_][\w./]*\.py(?::[\w.]+)?|[A-Za-z_]\w{3,}")
+
+
+def surface_features(t, q):
+    out, issue = t["outputs"][q] or "", t["issue"] or ""
+    fam = TOOL_FAMILY.get(t["tools"][q], "G"); n = t["n_calls"]
+    oi, ii = set(ID_RE.findall(out)), set(ID_RE.findall(issue))
+    shown = (t.get("nodes_shown") or [0] * n)[q]
+    return [fam == "G", fam == "E", fam == "T", math.log1p(len(out)), math.log1p(out.count("\n") + 1), math.log1p(shown),
+            len(oi & ii) / max(len(oi | ii), 1), math.log1p(len(oi & ii)), q, q / n, n]
+
+
+def response_data(npz, label="gold", depth=None, span=False, family=None):
+    """one row per captured tool response with a label -> namespace usable by cv / estimate / within_traj_perm"""
+    import numpy as np
+    from types import SimpleNamespace
+    z = np.load(npz, allow_pickle=True); M = json.loads(str(z["meta"])); XR = z["XRS" if span else "XR"]
+    H, rows = [], []
+    for ti_, (x, t) in enumerate(zip(XR, M["trajs"])):
+        if label == "gold" and t.get("gold_shown") is None: continue
+        srcs = {e[0] for e in t["B"]}
+        for q in range(t["n_calls"]):
+            if not t["response_captured"][q]: continue
+            fam = TOOL_FAMILY.get(t["tools"][q], "G")
+            if family and fam != family: continue
+            y = t["gold_shown"][q] if label == "gold" else (q in srcs)
+            v = x[q].astype("float32"); H.append(v.mean(0) if depth is None else v[depth])
+            rows.append((int(y), surface_features(t, q), t["instance_id"], ti_, q, fam))
+    n = len(rows); c = list(zip(*rows)) if rows else [[] for _ in range(6)]
+    return SimpleNamespace(H=np.array(H) if H else np.zeros((0, 1)), I=np.arange(n), J=np.arange(n), y=np.array(c[0], int),
+                           P=np.array(c[1], float), g=np.array(c[2]), ti=np.array(c[3], int), i=np.array(c[4], int), j=np.array(c[4], int),
+                           tool_i=np.array(c[5]), tool_j=np.array(c[5]), L=None, M=M)
+
+
+def analyze_responses_label(path, label, a, depth=None, span=False, family=None, full=True):
+    import numpy as np
+    D = response_data(path, label, depth, span, family)
+    if len(D.y) < 20 or len(set(D.y)) < 2 or len(set(D.g)) < 4:
+        return {"error": "too few responses or one class", "n": int(len(D.y)), "pos": int(D.y.sum())}
+    probes = ["pos", "node+pos"] + (["node"] if full else [])
+    sc = {p_: cv(D, p_) for p_ in probes}
+    S = [{p_: sc[p_] for p_ in ("pos", "node+pos")}] + [{p_: cv(D, p_, seed=r) for p_ in ("pos", "node+pos")} for r in range(1, a.reps)]
+    res = {"n_responses": int(len(D.y)), "pos": int(D.y.sum()), "positive_rate": float(D.y.mean()), "n_tasks": int(len(set(D.g))),
+           "auroc": {p_: auc(s_, D.y) for p_, s_ in sc.items()}, "auprc": {p_: auprc(s_, D.y) for p_, s_ in sc.items()},
+           "R": estimate(lambda S_, sel, cid=None: auc(S_["node+pos"][sel], D.y[sel]) - auc(S_["pos"][sel], D.y[sel]), D, a, S)}
+    if not full: return res
+    res["score_icc_within_trajectory"] = score_icc(sc["node+pos"], D)
+    rng = np.random.default_rng(1); hl, wt = [], []
+    for _ in range(a.perms):
+        yp = rng.permutation(D.y); hl.append(auc(cv(D, "node", y=yp), yp))                   # Hewitt-Liang on the state alone
+        yw = within_traj_perm(D, rng); wt.append(auc(cv(D, "node+pos", y=yw), yw))            # within trajectory and tool family
+    for nm, perm, obs in (("hewitt_liang_state", hl, res["auroc"]["node"]), ("within_traj_perm_primary", wt, res["auroc"]["node+pos"])):
+        perm = np.array(perm)
+        res[nm] = {"perms": a.perms, "mean": float(perm.mean()), "max": float(perm.max()), "selectivity": obs - float(perm.mean()),
+                   "p": float((1 + (perm >= obs).sum()) / (1 + len(perm)))}
+    return res
+
+
+def analyze_responses(a):
+    """tool-output representation estimands per extraction file (DESIGN 7.7): labels gold (primary) and used; per tool
+    family (G, E, T); per depth; content-mean representation; JSON per file"""
+    import numpy as np
+    rep = {}
+    for path in a.inputs:
+        name = os.path.basename(path).replace(".npz", "")
+        M = json.loads(str(np.load(path, allow_pickle=True)["meta"]))
+        if "XR" not in np.load(path, allow_pickle=True).files: rep[name] = {"error": "no tool-response states in this file"}; continue
+        r = {"model": M["model"], "random_init": M.get("random_init"), "replay": replay_summary(M)}
+        for label in ("gold", "used"):
+            r[label] = analyze_responses_label(path, label, a)
+            r[label]["by_family"] = {f: analyze_responses_label(path, label, a, family=f, full=False) for f in ("G", "E", "T")}
+        if not a.core:
+            r["gold_per_depth"] = {str(f): analyze_responses_label(path, "gold", a, depth=k, full=False) for k, f in enumerate(DEPTHS)}
+            r["gold_content_mean"] = analyze_responses_label(path, "gold", a, span=True, full=False)
+        rep[name] = r
+        print(name, json.dumps({k: r[k].get("R") for k in ("gold", "used")}, default=str)[:600], flush=True)
+    json.dump(rep, open(a.out, "w"), indent=1, default=float)
+
+
 def replay_summary(M):
     import numpy as np
     T_ = M["trajs"]; ex = [t for t in T_ if t.get("replay") == "exact"]
@@ -850,9 +997,12 @@ if __name__ == "__main__":
     z.add_argument("--reps", type=int, default=10, help="repetitions of grouped 10-fold CV (corrected resampled t-test)")
     z.add_argument("--core", action="store_true", help="development pilot: rule-B estimands only (no TR / A labels, per-depth, alternative position, PCA)")
     sp.add_parser("selftest")
+    ar = sp.add_parser("analyze-responses"); ar.add_argument("--inputs", nargs="+"); ar.add_argument("--out")
+    ar.add_argument("--perms", type=int, default=200); ar.add_argument("--boot", type=int, default=2000); ar.add_argument("--reps", type=int, default=10)
+    ar.add_argument("--core", action="store_true", help="labels and families only (no per-depth / content-mean variants)")
     x = sp.add_parser("xhw"); x.add_argument("--a", required=True); x.add_argument("--b", required=True); x.add_argument("--out", required=True)
     x.add_argument("--delta", type=float, default=0.01); x.add_argument("--boot", type=int, default=2000)
     fc = sp.add_parser("fitcheck"); fc.add_argument("--model"); fc.add_argument("--max-tok", type=int, default=24000)
     fc.add_argument("--chunk", type=int, default=8000)
     a = ap.parse_args()
-    {"extract": extract, "analyze": analyze, "fitcheck": fitcheck, "xhw": xhw, "selftest": lambda _: selftest()}[a.cmd](a)
+    {"extract": extract, "analyze": analyze, "analyze-responses": analyze_responses, "fitcheck": fitcheck, "xhw": xhw, "selftest": lambda _: selftest()}[a.cmd](a)
