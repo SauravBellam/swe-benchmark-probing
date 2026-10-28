@@ -406,7 +406,7 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 | Tool gain is larger for small models than for 32B (H2) | one-sided 95% lower bound of [mean(1.7B, 4B) − 32B] ET − G gain > 0 |
 | 4B + tools ≈ 32B without (H3) | lower bound > −0.05, and the direction holds under both alternative prompts |
 | Dependency decodable beyond order (PR1) | D_pos p (repeated-CV corrected t-test, §10) < 0.05 after Holm, and CI lower bound > 0 |
-| Representation is relational and more than string overlap (PR2) | all of (each p from the repeated-CV corrected t-test, Holm across models): matching AUC CI > 0.5, also within tool-type strata; D_rel CI > 0; D_lex CI > 0; overlap-matched AUROC CI > 0.5; and the PR5a edge-score change is less than half the PR5b change, with CIs separated |
+| Representation is relational and more than string overlap (PR2) | all of (each p from the repeated-CV corrected t-test, Holm across models): matching-AUC gain over the per-call + position probe CI > 0 (the matching AUC alone can exceed 0.5 through position features), also within tool-type strata; D_rel CI > 0; D_lex CI > 0; overlap-matched AUROC CI > 0.5; and the PR5a edge-score change is less than half the PR5b change, with CIs separated |
 | Representation and size (PR3) | descriptive only: per-size estimates on the common-input set; no inferential claim |
 | Dependency is causally used (PR6) | at some pre-registered depth, the effect on Y2 exceeds controls 2, 3 and 4 (Holm p < 0.05) and the dose-response slope is > 0 |
 | Labels are reliable | rule-B precision ≥ 0.8; otherwise a major limitation |
@@ -552,6 +552,12 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
    - **Data:** the Verified exploration trajectories only.
    - **Measures:** the within-trajectory score correlation and the real standard errors (`pilot_summary.json`).
    - **Use:** the confirmatory sizes in §7.1 and §8 are confirmed or raised from these numbers before the freeze. Results are saved in `results/power_analysis/pilot/` (`code/pilot/collect_pilot.py`). Its effect estimates are development data (`EXPLORATION.md`) and may motivate changes before the freeze.
+   - **Pilot result (2026-10-28; `results/power_analysis/pilot/README.md`): freeze postponed.**
+     - Per-call features and position explain the labels; the relational term adds nothing (D_rel ≈ 0 at all three sizes).
+     - The matching test was confounded by position; its criterion is now the gain over per-call + position.
+     - The single-token PR6 patch has no measurable effect.
+     - ρ is 0.32–0.70.
+     - The probe headline (PR2) and the causal test (PR6) need a decision before the freeze: see the options in the pilot README and the chat of 2026-10-28.
 3. **Remaining:** setup and the end-to-end smoke run on the instance (`setup_instance.sh`, `test/verify_vm.sh pre`, `runner.py all --split dev --smoke`, `test/verify_vm.sh post`; see `BUILD_REPORT.md`). It covers every block on 3 development tasks, the fit checks with real weights, the replay–serving agreement, and the measured budget (`runner.py budget`).
 
 **Code map (`code/`):**

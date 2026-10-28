@@ -1,0 +1,12 @@
+2026-10-27 14:44:35 extract_qwen3-0.6b exit=0 1066s
+2026-10-27 15:13:07 extract_qwen3-4b exit=0 1707s
+2026-10-27 16:01:50 extract_qwen3-32b-fp8 exit=0 2912s
+2026-10-27 16:26:36 analyze_qwen3-0.6b exit=1 1483s
+2026-10-27 18:15:52 analyze_qwen3-0.6b exit=1 1483s
+2026-10-27 19:06:17 analyze_qwen3-4b exit=1 3025s
+2026-10-27 19:55:59 analyze_qwen3-0.6b exit=0 1511s
+2026-10-27 20:36:17 analyze_qwen3-4b exit=0 2418s
+2026-10-27 21:07:21 analyze_qwen3-32b-fp8 exit=0 1863s
+2026-10-28 08:22:01 pr6_qwen3-4b exit=0 24788s
+2026-10-28 08:23:14 pr6stats_qwen3-4b exit=0 71s
+2026-10-28 08:23:16 runtime released

@@ -84,3 +84,16 @@ See `literature.md`, especially Part D:
 - relational vs categorical readout (Melo et al.);
 - layer depth moving with scale (Manek);
 - model counts in probing studies, typically 2–4 and up to 11.
+
+## 6. Development pilot (2026-10-27/28; `results/power_analysis/pilot/`)
+
+Probe at n = 1,000 trajectories on Verified (canonical replay), for Qwen3-0.6B, 4B and 32B; PR6 on 98 Qwen3-4B units.
+
+- **Per-call features carry the signal.** Per-call + position AUROC 0.79 / 0.93 / 0.94; D_rel +0.0035 / +0.0004 / −0.0001; D_lex about 0.
+- **Matching test.** The full probe and the per-call + position probe give the same matching AUC (position confound).
+- **Permutation control.** Within-trajectory permutation AUROC is 0.77 / 0.91 / 0.93, so selectivity is only 0.01–0.02.
+- **PR6 (closing-token patch).** No effect on Y2 (0.0004 nats) or Y3 (0 of 98 calls changed); depth-0 zero check exactly 0.
+- **Score correlation.** ρ is 0.51 / 0.70 / 0.32.
+- **Replay.** Prompt sizes matched on every turn; canonical token agreement 0.95 / 0.98 / 0.99.
+
+Development evidence only, never findings. It led to postponing the freeze and redesigning the probe headline.

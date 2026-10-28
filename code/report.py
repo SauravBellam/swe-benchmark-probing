@@ -53,7 +53,7 @@ def main(a):
     R["PR1_decodable_beyond_order"] = pr1
 
     # PR2: every component must hold (each p Holm-adjusted across models)
-    comps = {"matching_auc": .5, "matching_auc_same_tool": .5, "D_rel": 0, "D_lex": 0, "overlap_matched_auroc": .5}
+    comps = {"matching_auc_gain": 0, "matching_auc_same_tool": .5, "D_rel": 0, "D_lex": 0, "overlap_matched_auroc": .5}
     pr2 = {t: {} for t in tags}
     for c, null in comps.items():
         rows = [(t, own[t]["B"].get(c)) for t in tags]; rows = [(t, e) for t, e in rows if e]

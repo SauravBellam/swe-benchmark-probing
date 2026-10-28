@@ -627,6 +627,9 @@ def analyze_label(path, label, a, depth=None, alt=False, full=True, pca_dim=None
     res["matching_auc"] = estimate(lambda S_, sel, cid: matching_auc(S_[PRIMARY], D, sel, cid), D, a, S, 0.5)
     res["matching_auc_same_tool"] = estimate(lambda S_, sel, cid: matching_auc(S_[PRIMARY], D, sel, cid, True), D, a, S, 0.5)
     res["matching_auc_node_pos"] = matching_auc(sc["node+pos"], D)
+    # PR2 matching criterion: the GAIN over the per-call + position probe. Position features differ between candidate
+    # calls, so the matching AUC alone can exceed 0.5 with no relational information (development pilot, 2026-10-28)
+    res["matching_auc_gain"] = estimate(lambda S_, sel, cid: matching_auc(S_[PRIMARY], D, sel, cid) - matching_auc(S_["node+pos"], D, sel, cid), D, a, S)
     if has_lex:   # overlap-matched: rule-B positives vs hard negatives (a value of args_j shown in output_i, but also in the issue)
         hard = (D.y == 1) | ((D.y == 0) & (D.wneg > 0))
         res["overlap_matched_auroc"] = estimate(lambda S_, sel, cid: auc(S_[PRIMARY][sel][hard[sel]], D.y[sel][hard[sel]]), D, a, S, 0.5)
