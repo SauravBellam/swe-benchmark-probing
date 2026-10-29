@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time setup of the CloudRift 2x RTX 5090 instance (also used on the A100 for X1/X2).
+# One-time setup of the CloudRift RTX PRO 6000 (96 GB) instance (also used on the A100 for X1/X2).
 #   bash code/setup_instance.sh WORK          -> environment, data, repositories, development-set graphs and hop labels
 #   bash code/setup_instance.sh WORK test     -> after the freeze only: test-set draw, eligibility, graphs, hop labels
 set -euo pipefail

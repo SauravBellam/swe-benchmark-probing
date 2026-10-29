@@ -211,7 +211,8 @@ def matching_auc_cases():
 @test
 def corrected_t_cases():
     m, ci, p = tp.corrected_t([0.1]); assert nan(m) and nan(p)            # fewer than 2 values
-    assert tp.corrected_t([.2, .2, .2]) == (0.2, [0.2, 0.2], 0.0)          # zero variance
+    m, ci, p = tp.corrected_t([.2, .2, .2]); assert abs(m - .2) < 1e-12 and ci == [m, m] and p == 0.0   # zero variance (up to rounding)
+    assert tp.corrected_t([0.0, 0.0])[2] == 1.0                              # zero variance at zero
     m, ci, p = tp.corrected_t([-.1, .1] * 10); assert abs(m) < 1e-12 and p > .9
     m, ci, p = tp.corrected_t([.1, float("nan"), .3]); assert abs(m - .2) < 1e-12   # NaN folds ignored
     m1, ci1, _ = tp.corrected_t([0.0, .1, .2, .3] * 5, k=10)               # the correction widens the naive interval
@@ -364,7 +365,8 @@ def scheduler_cases():
 
 @test
 def registry_cases():
-    a = MD.vllm_args("qwen3-14b", 8000, .85); assert a[a.index("--tensor-parallel-size") + 1] == "2" and "hermes" in a
+    assert all(MD.MODELS[t][4] == 1 for t in MD.MODELS)   # one RTX PRO 6000: no model is split across GPUs
+    a = MD.vllm_args("qwen3-32b-fp8", 8000, .85); assert "--tensor-parallel-size" not in a and "hermes" in a
     g = MD.vllm_args("gemma-e2b", 8000, .85); assert "gemma4" in g and "--tensor-parallel-size" not in g
     assert len(MD.STUDY) == 9 and "qwen3-14b-fp8" not in MD.STUDY and MD.tag_of("Qwen/Qwen3-4B") == "qwen3-4b"
 
@@ -384,6 +386,64 @@ def report_slope_cases():
     assert abs(rp.wls_slope([0, 1, 2], [0, 1, 2], [1, 1, 1])["slope"] - 1) < 1e-12
     assert nan(rp.se_of({"ci": [float("nan"), 1]})) and nan(rp.se_of(None))
 
+
+
+def resp_npz(trajs, d=4, L=2):
+    """tool-response extraction file with the given trajectory metadata (state of response q = q + 1 everywhere)"""
+    path = os.path.join(tempfile.mkdtemp(), "P1_x.npz"); XR = [np.full((t["n_calls"], L, d), 1.0) * np.arange(1, t["n_calls"] + 1)[:, None, None] for t in trajs]
+    base = {"issue": "fix f", "B": [], "A": [], "TR": [], "nodes_shown": None}
+    np.savez_compressed(path, X=np.array(XR, dtype=object), XA=np.array(XR, dtype=object), XR=np.array(XR, dtype=object), XRS=np.array(XR, dtype=object),
+                        meta=json.dumps({"model": "Qwen/Qwen3-4B", "trajs": [{**base, "tools": ["grep"] * t["n_calls"], "outputs": [""] * t["n_calls"], **t} for t in trajs]}))
+    return path
+
+
+@test
+def uptake_label_cases():
+    T = lambda iid, n, shown, cap, sub, gold: {"instance_id": iid, "n_calls": n, "gold_shown": shown, "response_captured": cap, "submitted": sub, "gold": gold}
+    p = resp_npz([T("t1", 3, [1, 0, 1], [1, 1, 0], ["a.py:f"], ["a.py:f"]),          # correct; q2 shown but not captured
+                  T("t2", 2, [0, 1], [1, 1], ["a.py:g"], ["a.py:f"]),                 # wrong
+                  T("t3", 1, None, [1], ["a.py:f"], ["a.py:f"]),                      # labels did not line up: skipped
+                  T("t4", 1, [1], [1], ["a.py"], ["a.py"]),                           # file-level gold only: no canonical score, skipped
+                  T("t5", 1, [1], [1], None, ["a.py:f"]),                             # no submit: incorrect
+                  T("t6", 1, [1], [1], ["a.py:C"], ["a.py:C.m"])])                    # nesting rule (no graphs: no repair): correct
+    D = tp.response_data(p, "uptake")
+    assert list(D.y) == [1, 0, 0, 1] and list(D.g) == ["t1", "t2", "t5", "t6"] and list(D.i) == [0, 1, 0, 0], (D.y, D.g, D.i)
+    assert D.H[0][0] == 1.0 and D.H[1][0] == 2.0                                     # the state of the response that showed the gold
+    G = tp.response_data(p, "gold")
+    assert list(G.g) == ["t1", "t1", "t2", "t2", "t4", "t5", "t6"] and list(G.y) == [1, 0, 0, 1, 1, 1, 1]
+    a = SimpleNamespace(reps=2, boot=50, perms=2, graphs=None)
+    assert "error" in tp.analyze_responses_label(p, "uptake", a)                     # 4 responses: too few, reported not crashed
+    e = resp_npz([T("t1", 1, [0], [1], ["a.py:f"], ["a.py:f"])])
+    assert len(tp.response_data(e, "uptake").y) == 0 and "error" in tp.analyze_responses_label(e, "uptake", a)   # gold never shown
+
+
+@test
+def paper_a_jobs_gate_paper_b():
+    d = tempfile.mkdtemp(); P = {k: os.path.join(d, k) for k in ("probe", "logs", "results", "analysis", "graphs")}; os.makedirs(P["probe"])
+    a = lambda only: SimpleNamespace(models="qwen3-4b", only=only, platform="rtxpro6000", smoke=False)
+    names = lambda only: [j[0] for j in rn.jobs_for(d, P, a(only))]
+    n = names("B1,P1,A")
+    assert "AR_qwen3-4b" in n and "REPORT" in n and not any(x.startswith(("AP1", "AP2", "AP3", "AP4", "AP5")) for x in n), n
+    assert names("B1,A") == ["B1_qwen3-4b", "REPORT"]                               # no P1 planned or on disk: no probe job
+    open(os.path.join(P["probe"], "P1_qwen3-4b.npz"), "w").close()
+    assert "AR_qwen3-4b" in names("A") and "AP1_qwen3-4b" in names("AB") and "AR_qwen3-4b" not in names("AB")
+    assert "AP1_qwen3-4b" in names(None) and "AR_qwen3-4b" in names(None)          # no --only: everything
+
+
+@test
+def report_h5_cases():
+    d = tempfile.mkdtemp(); R = lambda est, lo, p: {"est": est, "ci": [lo, est + .05], "p": p}
+    ok = lambda est, lo, p: {"n_responses": 300, "pos": 90, "positive_rate": .3, "R": R(est, lo, p), "by_family": {"G": {"R": R(est, lo, p)}, "T": {"error": "x"}}}
+    json.dump({"P1_qwen3-4b": {"model": "Qwen/Qwen3-4B", "gold": ok(.10, .05, .001), "uptake": ok(.02, -.01, .2)}}, open(os.path.join(d, "probe_resp_qwen3-4b.json"), "w"))
+    json.dump({"P1_qwen3-0.6b": {"model": "Qwen/Qwen3-0.6B", "gold": ok(.01, -.02, .5), "uptake": {"error": "too few responses or one class", "n": 3}}},
+              open(os.path.join(d, "probe_resp_qwen3-0.6b.json"), "w"))
+    json.dump({"P1_bad": {"error": "no tool-response states in this file"}}, open(os.path.join(d, "probe_resp_bad.json"), "w"))
+    out = os.path.join(d, "report.json"); rp.main(SimpleNamespace(analysis=d, out=out)); H = json.load(open(out))["H5_tool_output_probe"]
+    g = {r["model"]: r for r in H["gold"]}
+    assert g["qwen3-4b"]["supported"] is True and g["qwen3-0.6b"]["supported"] is False and abs(g["qwen3-4b"]["p_holm"] - .002) < 1e-12
+    assert g["qwen3-4b"]["by_family"] == {"G": .10, "T": None}
+    assert [r["model"] for r in H["uptake"]] == ["qwen3-4b"] and H["uptake"][0]["supported"] is False
+    assert H["uptake_not_estimable"] == {"qwen3-0.6b": "too few responses or one class"}
 
 if __name__ == "__main__":
     bad = 0

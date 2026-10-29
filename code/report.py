@@ -1,5 +1,5 @@
-"""Claim table (DESIGN 9) across models from the analysis outputs: Holm within each pre-registered family (H1 is done in
-analysis_behaviour.py; PR1, PR2 components and PR6 here), PR3 descriptive summaries, PR4 power flags, the seed
+"""Claim table (DESIGN 9) across models from the analysis outputs: Holm within each pre-registered family (H1-H4 are done in
+analysis_behaviour.py; Paper A H5, the tool-output probe; Paper B PR1, PR2 components and PR6 here), PR3 descriptive summaries, PR4 power flags, the seed
 replicate, the untrained network, replay-serving agreement, cross-hardware equivalence and the label audit.
   python report.py --analysis ANALYSIS_DIR --out report.json"""
 import argparse, glob, json, math, os, sys
@@ -20,7 +20,7 @@ def by_model(rep):
     out = {}
     for name, r in (rep or {}).items():
         try: out[MD.tag_of(r["model"])] = r
-        except StopIteration: out[name] = r
+        except (StopIteration, KeyError): out[name] = r   # unknown model, or an error entry without one
     return out
 
 
@@ -45,6 +45,18 @@ def main(a):
     own, com, seed2, rand = (by_model(merged(st)) for st in ("P1", "P2", "P3seed2", "P3rand"))
     beh = J(f"{A}/behaviour/behaviour_analysis.json") or {}
     R["behaviour"] = {k: beh.get(k) for k in ("H1_canonical", "H2", "H2_gemma_replication", "H3", "H4_information_vs_placebo", "arm_N", "thinking", "fp8_control_14b")}
+    # Paper A H5 (tool-output probe): R per model, Holm over the models within each label
+    resp = by_model({k: v for p in sorted(glob.glob(f"{A}/probe_resp_*.json")) for k, v in J(p).items()})
+    h5 = {}
+    for label in ("gold", "uptake"):
+        rows = [(t, resp[t][label]) for t in MD.STUDY if t in resp and (resp[t].get(label) or {}).get("R")]
+        h5[label] = [{"model": t, "n_responses": e["n_responses"], "positive_rate": e["positive_rate"], **e["R"], "p_holm": adj,
+                      "supported": adj < 0.05 and e["R"]["ci"][0] > 0,
+                      "by_family": {f: (v.get("R") or {}).get("est") for f, v in (e.get("by_family") or {}).items()}}
+                     for (t, e), adj in zip(rows, holm([e["R"]["p"] for _, e in rows]))]
+        h5[label + "_not_estimable"] = {t: (resp[t].get(label) or {}).get("error") for t in MD.STUDY
+                                        if t in resp and not (resp[t].get(label) or {}).get("R")}
+    R["H5_tool_output_probe"] = h5
     tags = [t for t in MD.STUDY if t in own and "B" in own[t] and "error" not in own[t]["B"]]
 
     # PR1: D_pos per model, Holm across models
@@ -110,7 +122,7 @@ def main(a):
                            "behaviour": J(f"{A}/xhw_behaviour.json")}
     R["label_audit"] = J(f"{A}/label_audit/audit.json")
     json.dump(R, open(a.out, "w"), indent=1, default=jsonable)
-    print(json.dumps({"PR1": [(r["model"], r["claim"]) for r in pr1], "PR2": {t: v["claim_relational"] for t, v in pr2.items()},
+    print(json.dumps({"H5": {k: [(r["model"], r["supported"]) for r in h5[k]] for k in ("gold", "uptake")}, "PR1": [(r["model"], r["claim"]) for r in pr1], "PR2": {t: v["claim_relational"] for t, v in pr2.items()},
                       "PR6": {t: v["claim_causal"] for t, v in pr6.items()}}, indent=1))
 
 

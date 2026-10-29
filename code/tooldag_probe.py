@@ -650,7 +650,7 @@ def corrected_t(vals, k=10):
     v = np.array([x for x in vals if not math.isnan(x)]); n = len(v)
     if n < 2: return float("nan"), [float("nan")] * 2, float("nan")
     se = math.sqrt((1 / n + 1 / (k - 1)) * v.var(ddof=1)); m = float(v.mean())
-    if se == 0: return m, [m, m], 0.0 if m else 1.0
+    if se <= 1e-12 * max(1.0, abs(m)): return m, [m, m], 0.0 if abs(m) > 1e-12 else 1.0   # equal values up to rounding
     t = m / se; q = stats.t.ppf(.975, n - 1)
     return m, [m - q * se, m + q * se], float(2 * stats.t.sf(abs(t), n - 1))
 
@@ -780,20 +780,33 @@ def surface_features(t, q):
             len(oi & ii) / max(len(oi | ii), 1), math.log1p(len(oi & ii)), q, q / n, n]
 
 
-def response_data(npz, label="gold", depth=None, span=False, family=None):
-    """one row per captured tool response with a label -> namespace usable by cv / estimate / within_traj_perm"""
+def episode_correct(t, graphs):
+    """canonical function Acc@10 of the trajectory's episode (Paper A DESIGN 6.2), None if it has no function-level gold"""
+    from analysis_behaviour import episode
+    return episode({"instance_id": t["instance_id"], "submitted": t.get("submitted"), "gold": t.get("gold") or []}, graphs)["canonical"]
+
+
+def response_data(npz, label="gold", depth=None, span=False, family=None, graphs=None):
+    """one row per captured tool response with a label -> namespace usable by cv / estimate / within_traj_perm.
+    gold: the response showed a gold definition; used: a later call reuses a value from it (rule B);
+    uptake (Paper A DESIGN 7): responses that showed a gold definition only, labelled by whether the episode ended correct"""
     import numpy as np
     from types import SimpleNamespace
+    from analysis_behaviour import Graphs
     z = np.load(npz, allow_pickle=True); M = json.loads(str(z["meta"])); XR = z["XRS" if span else "XR"]
+    G = Graphs(graphs) if label == "uptake" else None
     H, rows = [], []
     for ti_, (x, t) in enumerate(zip(XR, M["trajs"])):
-        if label == "gold" and t.get("gold_shown") is None: continue
+        if label in ("gold", "uptake") and t.get("gold_shown") is None: continue
+        ok = episode_correct(t, G) if label == "uptake" else None
+        if label == "uptake" and ok is None: continue
         srcs = {e[0] for e in t["B"]}
         for q in range(t["n_calls"]):
             if not t["response_captured"][q]: continue
+            if label == "uptake" and not t["gold_shown"][q]: continue
             fam = TOOL_FAMILY.get(t["tools"][q], "G")
             if family and fam != family: continue
-            y = t["gold_shown"][q] if label == "gold" else (q in srcs)
+            y = {"gold": lambda: t["gold_shown"][q], "uptake": lambda: ok, "used": lambda: q in srcs}[label]()
             v = x[q].astype("float32"); H.append(v.mean(0) if depth is None else v[depth])
             rows.append((int(y), surface_features(t, q), t["instance_id"], ti_, q, fam))
     n = len(rows); c = list(zip(*rows)) if rows else [[] for _ in range(6)]
@@ -804,7 +817,7 @@ def response_data(npz, label="gold", depth=None, span=False, family=None):
 
 def analyze_responses_label(path, label, a, depth=None, span=False, family=None, full=True):
     import numpy as np
-    D = response_data(path, label, depth, span, family)
+    D = response_data(path, label, depth, span, family, getattr(a, "graphs", None))
     if len(D.y) < 20 or len(set(D.y)) < 2 or len(set(D.g)) < 4:
         return {"error": "too few responses or one class", "n": int(len(D.y)), "pos": int(D.y.sum())}
     probes = ["pos", "node+pos"] + (["node"] if full else [])
@@ -836,14 +849,14 @@ def analyze_responses(a):
         M = json.loads(str(np.load(path, allow_pickle=True)["meta"]))
         if "XR" not in np.load(path, allow_pickle=True).files: rep[name] = {"error": "no tool-response states in this file"}; continue
         r = {"model": M["model"], "random_init": M.get("random_init"), "replay": replay_summary(M)}
-        for label in ("gold", "used"):
+        for label in a.labels.split(","):
             r[label] = analyze_responses_label(path, label, a)
             r[label]["by_family"] = {f: analyze_responses_label(path, label, a, family=f, full=False) for f in ("G", "E", "T")}
         if not a.core:
             r["gold_per_depth"] = {str(f): analyze_responses_label(path, "gold", a, depth=k, full=False) for k, f in enumerate(DEPTHS)}
             r["gold_content_mean"] = analyze_responses_label(path, "gold", a, span=True, full=False)
         rep[name] = r
-        print(name, json.dumps({k: r[k].get("R") for k in ("gold", "used")}, default=str)[:600], flush=True)
+        print(name, json.dumps({k: r[k].get("R") for k in a.labels.split(",")}, default=str)[:600], flush=True)
     json.dump(rep, open(a.out, "w"), indent=1, default=float)
 
 
@@ -1000,6 +1013,8 @@ if __name__ == "__main__":
     ar = sp.add_parser("analyze-responses"); ar.add_argument("--inputs", nargs="+"); ar.add_argument("--out")
     ar.add_argument("--perms", type=int, default=200); ar.add_argument("--boot", type=int, default=2000); ar.add_argument("--reps", type=int, default=10)
     ar.add_argument("--core", action="store_true", help="labels and families only (no per-depth / content-mean variants)")
+    ar.add_argument("--labels", default="gold,used,uptake", help="comma list of gold, used, uptake")
+    ar.add_argument("--graphs", help="code-graph directory, for the canonical score behind the uptake label")
     x = sp.add_parser("xhw"); x.add_argument("--a", required=True); x.add_argument("--b", required=True); x.add_argument("--out", required=True)
     x.add_argument("--delta", type=float, default=0.01); x.add_argument("--boot", type=int, default=2000)
     fc = sp.add_parser("fitcheck"); fc.add_argument("--model"); fc.add_argument("--max-tok", type=int, default=24000)

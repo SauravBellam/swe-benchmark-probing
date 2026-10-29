@@ -25,7 +25,7 @@ A new project: the final, submitted version of Paper 2. No compute has been spen
 
 What was built and how it was checked: `BUILD_REPORT.md`.
 
-**Running on the instance** (CloudRift 2× RTX 5090; Ubuntu with an NVIDIA driver and git). Disk: at least 300 GB. The 10 checkpoints take about 160 GB (set `HF_HOME` to the large disk), the 12 repositories about 5 GB, the environment about 15 GB, and outputs the rest.
+**Running on the instance** (CloudRift, one RTX PRO 6000 96 GB; Ubuntu with an NVIDIA driver and git). Disk: at least 300 GB. The 10 checkpoints take about 160 GB (set `HF_HOME` to the large disk), the 12 repositories about 5 GB, the environment about 15 GB, and outputs the rest.
 ```bash
 git clone https://github.com/SauravBellam/swe-benchmark-probing.git && cd swe-benchmark-probing
 hf auth login                                   # Gemma 4 checkpoints are gated
@@ -36,8 +36,8 @@ python code/runner.py all --work ~/work --split dev --smoke   # smoke run: every
 bash code/test/verify_vm.sh ~/work post                      # checks on the smoke run's outputs
 python code/runner.py budget --work ~/work                    # measured GPU-hour projection of the full study
 ```
-Outputs: `~/work/logs/jobs.jsonl` (each job: ok / error / seconds), `~/work/analysis/` (every analysis, `report.json`), `~/work/logs/budget.json`, `~/work/logs/MANIFEST.md5`. After the freeze only: `bash code/setup_instance.sh ~/work test`, then `python code/runner.py all --work ~/work --split test`.
+Outputs: `~/work/logs/jobs.jsonl` (each job: ok / error / seconds), `~/work/analysis/` (every analysis, `report.json`), `~/work/logs/budget.json`, `~/work/logs/MANIFEST.md5`. After the freeze only: `bash code/setup_instance.sh ~/work test`, then `python code/runner.py all --work ~/work --split test --only B1,B2,B3,B4,B5,B6,B7,P1,A` (Paper A, including the H5 tool-output probe; Paper B's probe stages and their analysis key `AB` run only after Paper B's freeze).
 
-Cross-hardware part (§12) on the A100: set up the same way, copy `results/B1/<tag>/t07_seed1/` and `probe/P1_<tag>.npz` from the 5090 run, then `python code/runner.py all --work ~/work --split test --platform a100`. Copy its `probe/X1_*.npz` back into the 5090 work directory's `probe/`, and its `results/` to `results_a100/`. Rerun `--only A` there to produce the cross-hardware analyses and the final report.
+Cross-hardware part (§12) on the A100: set up the same way, copy `results/B1/<tag>/t07_seed1/` and `probe/P1_<tag>.npz` from the RTX PRO 6000 run, then `python code/runner.py all --work ~/work --split test --platform a100`. Copy its `probe/X1_*.npz` back into the RTX PRO 6000 work directory's `probe/`, and its `results/` to `results_a100/`. Rerun `--only A` there to produce the cross-hardware analyses and the final report.
 
 **Status (2026-10-24): design written, not frozen; code complete and tested locally.** Remaining before the freeze: the smoke run on the instance, then external review (DESIGN, Status).

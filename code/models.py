@@ -9,12 +9,12 @@ MODELS = {
     "qwen3-1.7b":     ("Qwen/Qwen3-1.7B",         "qwen",    "1.7B",   2_031_739_904,   1,    32),
     "qwen3-4b":       ("Qwen/Qwen3-4B",           "qwen",    "4B",     4_022_468_096,   1,    32),
     "qwen3-8b":       ("Qwen/Qwen3-8B",           "qwen",    "8B",     8_190_735_360,   1,    32),
-    "qwen3-14b":      ("Qwen/Qwen3-14B",          "qwen",    "14B",    14_768_307_200,  2,    32),
-    "qwen3-32b-fp8":  ("Qwen/Qwen3-32B-FP8",      "qwen",    "32B",    32_764_027_904,  2,    16),
+    "qwen3-14b":      ("Qwen/Qwen3-14B",          "qwen",    "14B",    14_768_307_200,  1,    32),
+    "qwen3-32b-fp8":  ("Qwen/Qwen3-32B-FP8",      "qwen",    "32B",    32_764_027_904,  1,    16),
     "qwen3-14b-fp8":  ("Qwen/Qwen3-14B-FP8",      "control", "14B-FP8", 14_769_113_600, 1,    32),
     "gemma-e2b":      ("google/gemma-4-E2B-it",   "gemma",   "E2B",    5_123_178_979,   1,    32),
     "gemma-e4b":      ("google/gemma-4-E4B-it",   "gemma",   "E4B",    7_996_157_418,   1,    32),
-    "gemma-12b":      ("google/gemma-4-12B-it",   "gemma",   "12B",    11_959_730_224,  2,    32),
+    "gemma-12b":      ("google/gemma-4-12B-it",   "gemma",   "12B",    11_959_730_224,  1,    32),
 }
 REVISIONS = {}   # tag -> HF commit, filled at the freeze
 STUDY = [t for t, m in MODELS.items() if m[1] in ("qwen", "gemma")]   # the 9 study models (14B-FP8 is the precision control)
