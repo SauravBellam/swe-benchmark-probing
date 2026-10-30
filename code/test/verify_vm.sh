@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Every verification, in order, on the instance. Run inside the environment made by setup_instance.sh.
 #   bash code/test/verify_vm.sh WORK pre    CPU tests: selftests, edge cases, synthetic validations, report integration,
-#                                           harness -> exact replay end to end, PR5 / PR6 end to end (Qwen3-0.6B on CPU)
+#                                           harness -> exact replay end to end, H6 mechanics (Qwen3-0.6B on CPU)
 #   bash code/test/verify_vm.sh WORK post   after `runner.py all --split dev --smoke`: checks on the smoke run's real
 #                                           trajectories (with logged token ids) and its outputs
 # Writes WORK/logs/verify_<phase>.log and stops at the first failure.
@@ -33,6 +33,20 @@ for t in M["trajs"]:
     assert t["replay"] == "exact" and t["token_agreement"] >= 0.99 and t["logprob_absdiff_mean"] < 1e-3
 assert M["check"].get("prompt_mismatch", 0) == 0
 print("exact replay OK")
+EOF
+  step "H6 mechanics on CPU (test-only relaxed units): dose 0 is a no-op, the cached path equals a fresh forward pass"
+  python tooldag_causal.py h6 --model Qwen/Qwen3-0.6B --npz "$T/sim/exact.npz" --traces "$T/sim/traces.jsonl" --results "$T/sim/results.jsonl" \
+    --units 2 --device cpu --relaxed --out "$T/sim/h6.json"
+  python tooldag_causal.py h6stats --h6 "$T/sim/h6.json" --out "$T/sim/h6stats.json" --boot 50
+  python - "$T/sim" <<'EOF'
+import json, sys
+R = json.load(open(f"{sys.argv[1]}/h6stats.json"))
+print({k: R[k] for k in ("n_units", "zero_check_max_abs", "fresh_check_abs", "counts")})
+assert R["n_units"] >= 1, "no H6 unit: the simulated trajectories need a submit call; rerun hf_server_sim.py"
+assert R["zero_check_max_abs"] < 1e-3 and R["fresh_check_abs"] < 1e-2, "H6 patching or caching is wrong"
+U = json.load(open(f"{sys.argv[1]}/h6.json"))["units"]
+assert all("content_gold" in u["Y"] for u in U) or "render_differs_no_content_conditions" in R["counts"], "content condition missing"
+print("H6 mechanics OK")
 EOF
   echo; echo "verify pre: ALL OK"
 

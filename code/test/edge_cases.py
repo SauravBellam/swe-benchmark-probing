@@ -388,9 +388,10 @@ def report_slope_cases():
 
 
 
-def resp_npz(trajs, d=4, L=2):
-    """tool-response extraction file with the given trajectory metadata (state of response q = q + 1 everywhere)"""
-    path = os.path.join(tempfile.mkdtemp(), "P1_x.npz"); XR = [np.full((t["n_calls"], L, d), 1.0) * np.arange(1, t["n_calls"] + 1)[:, None, None] for t in trajs]
+def resp_npz(trajs, d=4, L=2, XR=None):
+    """tool-response extraction file with the given trajectory metadata (default state of response q = q + 1 everywhere)"""
+    path = os.path.join(tempfile.mkdtemp(), "P1_x.npz")
+    XR = XR if XR is not None else [np.full((t["n_calls"], L, d), 1.0) * np.arange(1, t["n_calls"] + 1)[:, None, None] for t in trajs]
     base = {"issue": "fix f", "B": [], "A": [], "TR": [], "nodes_shown": None}
     np.savez_compressed(path, X=np.array(XR, dtype=object), XA=np.array(XR, dtype=object), XR=np.array(XR, dtype=object), XRS=np.array(XR, dtype=object),
                         meta=json.dumps({"model": "Qwen/Qwen3-4B", "trajs": [{**base, "tools": ["grep"] * t["n_calls"], "outputs": [""] * t["n_calls"], **t} for t in trajs]}))
@@ -444,6 +445,66 @@ def report_h5_cases():
     assert g["qwen3-4b"]["by_family"] == {"G": .10, "T": None}
     assert [r["model"] for r in H["uptake"]] == ["qwen3-4b"] and H["uptake"][0]["supported"] is False
     assert H["uptake_not_estimable"] == {"qwen3-0.6b": "too few responses or one class"}
+
+
+@test
+def h6_direction_recovers_planted_axis():
+    rng = np.random.default_rng(0); trajs, XR = [], []
+    for k in range(40):
+        y = [int(x) for x in rng.random(4) < .4]
+        trajs.append({"instance_id": f"t{k}", "n_calls": 4, "gold_shown": y, "response_captured": [1] * 4, "submitted": None, "gold": None})
+        XR.append(rng.standard_normal((4, 7, 8)) + 3.0 * np.array(y)[:, None, None] * np.eye(8)[0])
+    fold_of, dirs = tc.h6_directions(resp_npz(trajs, XR=XR))
+    assert set(fold_of.values()) == set(range(5)) and len(fold_of) == 40
+    for f in range(5):
+        for i in tc.H6_ALL:
+            v, m0, m1, au = dirs[f][i]
+            assert abs(v[0]) > .9 and v[0] * (m1 - m0) > 0 and abs(np.linalg.norm(v) - 1) < 1e-5 and au > .9, (f, i, v[0], m0, m1, au)
+    one = [{"instance_id": "t0", "n_calls": 2, "gold_shown": [0, 0], "response_captured": [1, 1], "submitted": None, "gold": None}]
+    assert all(x is None for d in tc.h6_directions(resp_npz(one, L=7))[1].values() for x in d.values())   # one class: no direction
+
+
+def h6_file(path, eff, n=30, seed=0):
+    """synthetic h6 output: drop of the erase conditions = eff + noise, random = noise; content_gold drop 2, nongold 0"""
+    rng = np.random.default_rng(seed); U = []
+    for k in range(n):
+        Y = {"clean": 0.0}
+        for c in tc.h6_conds()[1:]:
+            base = eff if c.startswith(("erase", "dose2")) else eff / 2 if c.startswith("dose0.5") else 2.0 if c == "content_gold" else 0.0
+            Y[c] = 0.0 if c == "dose0@all" else -(base + .3 * rng.standard_normal())
+        U.append({"instance_id": f"t{k // 2}", "arm": "ET" if k % 2 else "T", "n_gold_shown": 1 + k % 3, "family": "GET"[k % 3], "Y": Y,
+                  "readout": {c: {"0.44": 1.0, "0.64": .5} for c in Y}})
+    json.dump({"model": "Qwen/Qwen3-4B", "conds": tc.h6_conds(), "primary": "all", "counts": {}, "n_candidates": n, "fresh_check_abs": 0.0,
+               "direction_heldout_auroc_mean": {}, "units": U}, open(path, "w"))
+
+
+@test
+def h6stats_cases():
+    d = tempfile.mkdtemp()
+    for eff, sig in ((1.0, True), (0.0, False)):
+        h6_file(os.path.join(d, "h6.json"), eff); out = os.path.join(d, f"s{eff}.json")
+        tc.h6stats(SimpleNamespace(h6=os.path.join(d, "h6.json"), out=out, boot=200)); R = json.load(open(out))
+        e = R["erase_minus_random"]["all"]
+        assert (e["p_signflip"] < .01 and e["ci"][0] > 0) == sig and abs(e["tau"] - eff) < .25 and e["n_tasks"] == 15, e
+        assert R["zero_check_max_abs"] == 0.0 and abs(R["content_gold_minus_nongold"]["tau"] - 2) < .2
+        assert R["primary_single_exposure"]["n_units"] == 10 and set(R["primary_by_family"]) == {"G", "E", "T"}
+        assert (R["erase_minus_random"]["all"]["tasks_for_80pct_power_holm9"] or 0) < 50 if sig else True
+        assert R["readout_mean"]["clean"] == {"0.44": 1.0, "0.64": .5}
+    json.dump({"model": "m", "conds": ["clean"], "units": []}, open(os.path.join(d, "e.json"), "w"))
+    tc.h6stats(SimpleNamespace(h6=os.path.join(d, "e.json"), out=os.path.join(d, "e_out.json"), boot=50))   # no units: no crash
+    assert json.load(open(os.path.join(d, "e_out.json")))["erase_minus_random"]["all"]["error"] == "too few units"
+
+
+@test
+def report_h6_and_jobs():
+    d = tempfile.mkdtemp(); h6_file(os.path.join(d, "raw.json"), 1.0)
+    tc.h6stats(SimpleNamespace(h6=os.path.join(d, "raw.json"), out=os.path.join(d, "h6_qwen3-4b.json"), boot=200))
+    out = os.path.join(d, "report.json"); rp.main(SimpleNamespace(analysis=d, out=out)); H = json.load(open(out))["H6_probe_causal"]
+    assert [r["model"] for r in H] == ["qwen3-4b"] and H[0]["supported"] is True and H[0]["zero_check_max_abs"] == 0.0
+    w = tempfile.mkdtemp(); P = {k: os.path.join(w, k) for k in ("probe", "logs", "results", "analysis", "graphs")}; os.makedirs(P["probe"])
+    n = [j[0] for j in rn.jobs_for(w, P, SimpleNamespace(models="qwen3-4b", only="B1,P1,H6,A", platform="rtxpro6000", smoke=False))]
+    assert {"H6_qwen3-4b", "AH6_qwen3-4b", "AR_qwen3-4b"} <= set(n) and n.index("H6_qwen3-4b") > n.index("P1_qwen3-4b"), n
+    assert "H6_qwen3-4b" not in [j[0] for j in rn.jobs_for(w, P, SimpleNamespace(models="qwen3-4b", only="B1,P1,A", platform="rtxpro6000", smoke=False))]
 
 if __name__ == "__main__":
     bad = 0

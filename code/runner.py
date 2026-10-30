@@ -35,6 +35,7 @@ BLOCKS = {"B1": (MD.STUDY, "G,E,T,ET", SEEDS5, ["main"], False),
           "B7": (MD.STUDY, "PL", SEEDS5, ["main"], False),   # H4 placebo tools (amendment 2026-10-28, before any data)
           "X2": (["qwen3-4b"], "G,ET", ["t07_seed1", "t07_seed2"], ["main"], False)}
 GPU_MEM, THINK_MAX_TOKENS = 0.85, 8192
+H6_UNITS = "400"   # H6 units per model: provisional, set from the pilot (results/power_analysis/pilot_h6/)
 
 
 def run_name(dec, variant, think): return dec + (f"_{variant}" if variant != "main" else "") + ("_think" if think else "")
@@ -109,7 +110,7 @@ def behaviour_job(W, P, a, block, tag):
         env_record(W, f"{block}_{tag}", {"gpus": gpus, "vllm_serve": MD.vllm_args(tag, port, GPU_MEM), "platform": a.platform})
         with Server(W, tag, gpus, port, think, os.path.join(P["logs"], f"{block}_{tag}_vllm.log")) as srv:
             for v in variants:
-                for dec in decs:
+                for dec in [d for d in decs if not a.decodings or d in a.decodings.split(",")]:
                     out = os.path.join(P["results"], block, tag, run_name(dec, v, think))
                     data, depth = (P["data_ext"], P["depth_ext"]) if block == "B6" else (P["data"], P["depth"])
                     cmd = [PY, "loc_agent.py", "--data", data, "--depth", depth, "--repos", P["repos"], "--graph-cache", P["graphs"],
@@ -164,6 +165,10 @@ def probe_job(W, P, a, stage, tag):
             ids = os.path.join(P["probe"], f"P1_ids_{tag}.txt"); open(ids, "w").write("\n".join(p1_ids(P, tag)) + "\n")
             sh(probe_cmd(P, "extract", "--traces", R("t07_seed1") + "/traces.jsonl", "--results", R("t07_seed1") + "/results.jsonl",
                          "--model", hf, "--ids", ids, "--n", "100000", "--out", out("X1")), log, env)
+        elif stage == "H6":   # Paper A H6: causal test of the H5 probe on the P1 sample
+            sh([PY, "tooldag_causal.py", "h6", "--model", hf, "--npz", out("P1"), "--traces", R("t07_seed1") + "/traces.jsonl",
+                "--results", R("t07_seed1") + "/results.jsonl", "--graphs", P["graphs"], "--units", H6_UNITS,
+                "--out", os.path.join(P["probe"], f"H6_{tag}.json")], log, env)
         elif stage == "FIT":
             sh(probe_cmd(P, "fitcheck", "--model", hf), log, env)
     return fn
@@ -199,6 +204,8 @@ def probe_analysis_job(W, P, a, stage, tag):
             sh([PY, "tooldag_causal.py", "pr6stats", "--clean", pr("P1"), "--pr6", pr("P5"), "--out", A(f"pr6_{tag}.json")] + boot, log, env)
         elif stage == "X1":
             sh(probe_cmd(P, "xhw", "--a", pr("P1"), "--b", pr("X1"), "--out", A(f"xhw_{tag}.json")) + boot, log, env)
+        elif stage == "H6":
+            sh([PY, "tooldag_causal.py", "h6stats", "--h6", os.path.join(P["probe"], f"H6_{tag}.json"), "--out", A(f"h6_{tag}.json")] + boot, log, env)
         elif stage == "R":   # Paper A H5: tool-output probe (registration, uptake)
             sh(probe_cmd(P, "analyze-responses", "--inputs", pr("P1"), "--labels", "gold,uptake", "--graphs", P["graphs"], "--core",
                          "--out", A(f"probe_resp_{tag}.json"), *smoke_args(a)), log, env)
@@ -238,6 +245,7 @@ def jobs_for(W, P, a):
     for t in study:
         if a.smoke and want("FIT"): J.append((f"FIT_{t}", gp(t), [], probe_job(W, P, a, "FIT", t)))
         if want("P1"): J.append((f"P1_{t}", gp(t), [f"B1_{t}"], probe_job(W, P, a, "P1", t)))
+        if want("H6"): J.append((f"H6_{t}", gp(t), [f"P1_{t}"], probe_job(W, P, a, "H6", t)))
         if want("P3"): J.append((f"P3_{t}", gp(t), [f"P1_{t}"], probe_job(W, P, a, "P3", t)))
         if want("P4"): J.append((f"P4_{t}", gp(t), [f"P1_{t}"], probe_job(W, P, a, "P4", t)))
         if want("P5"): J.append((f"P5_{t}", gp(t), [f"P1_{t}"], probe_job(W, P, a, "P5", t)))
@@ -248,6 +256,8 @@ def jobs_for(W, P, a):
         for t in study:   # Paper A H5: the tool-output probe on the P1 extraction
             if any(j[0] == f"P1_{t}" for j in J) or os.path.exists(os.path.join(P["probe"], f"P1_{t}.npz")):
                 J.append((f"AR_{t}", 1, [f"P1_{t}"], probe_analysis_job(W, P, a, "R", t)))
+            if any(j[0] == f"H6_{t}" for j in J) or os.path.exists(os.path.join(P["probe"], f"H6_{t}.json")):
+                J.append((f"AH6_{t}", 0, [f"H6_{t}"], probe_analysis_job(W, P, a, "H6", t)))
     if want("AB"):        # Paper B probe analyses: only after Paper B's own freeze
         for t in study:
             for stage, dep, npz in (("P1", "P1", "P1"), ("P2", "P2", "P2"), ("P3seed2", "P3", "P3seed2"), ("P3rand", "P3", "P3rand"),
@@ -292,7 +302,7 @@ def schedule(J, gpus, log_path):
 
 
 PLANNED = {"B7": 500 * 5, "B1": 500 * 4 * 5, "B2": 500 * 2, "B3": 500 * 4 * 2, "B4": 500 * 2 * 5 * 2, "B5": 500 * 2 * 5, "B6": 750 * 2 * 5,
-           "X2": 500 * 2 * 2, "P1": 1000, "P2": 900, "P3": 2000, "P4": 2000, "P5": 600, "X1": 1000}   # per model: episodes or trajectories / units
+           "X2": 500 * 2 * 2, "P1": 1000, "H6": int(H6_UNITS), "P2": 900, "P3": 2000, "P4": 2000, "P5": 600, "X1": 1000}   # per model: episodes or trajectories / units
 
 
 def budget(W, P):
@@ -313,6 +323,8 @@ def budget(W, P):
             for f in fs:
                 if os.path.exists(f):
                     M = json.loads(str(np.load(f, allow_pickle=True)["meta"])); n += len(M.get("trajs", M.get("units", [])))
+        elif blk == "H6":
+            f = os.path.join(P["probe"], f"H6_{tag}.json"); n = len(json.load(open(f))["units"]) if os.path.exists(f) else 0
         else: continue
         if not n: continue
         gpu_h = j["seconds"] / n * PLANNED[blk] * len(j["gpus"]) / 3600; tot += gpu_h
@@ -338,10 +350,11 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["all", "plan", "budget", "selftest"]); ap.add_argument("--work")
-    ap.add_argument("--split", choices=["dev", "test"], default="dev"); ap.add_argument("--gpus", default="0,1")
-    ap.add_argument("--only", help="comma list of blocks: B1..B5, P1..P5, FIT, A, X1, X2"); ap.add_argument("--models")
+    ap.add_argument("--split", choices=["dev", "test"], default="dev"); ap.add_argument("--gpus", default="0")
+    ap.add_argument("--only", help="comma list of blocks: B1..B7, P1..P5, H6, FIT, A, AB, X1, X2"); ap.add_argument("--models")
     ap.add_argument("--platform", choices=["rtxpro6000", "a100"], default="rtxpro6000"); ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--limit", type=int, help="tasks per run (smoke: 3)")
+    ap.add_argument("--decodings", help="comma list, e.g. t07_seed1: run only these decodings of each block (pilots)")
     a = ap.parse_args()
     if a.cmd == "selftest": return selftest()
     if a.cmd == "budget": return budget(a.work, paths(a.work, a.split))

@@ -1,5 +1,5 @@
 """Claim table (DESIGN 9) across models from the analysis outputs: Holm within each pre-registered family (H1-H4 are done in
-analysis_behaviour.py; Paper A H5, the tool-output probe; Paper B PR1, PR2 components and PR6 here), PR3 descriptive summaries, PR4 power flags, the seed
+analysis_behaviour.py; Paper A H5, the tool-output probe, and H6, its causal test; Paper B PR1, PR2 components and PR6 here), PR3 descriptive summaries, PR4 power flags, the seed
 replicate, the untrained network, replay-serving agreement, cross-hardware equivalence and the label audit.
   python report.py --analysis ANALYSIS_DIR --out report.json"""
 import argparse, glob, json, math, os, sys
@@ -57,6 +57,14 @@ def main(a):
         h5[label + "_not_estimable"] = {t: (resp[t].get(label) or {}).get("error") for t in MD.STUDY
                                         if t in resp and not (resp[t].get(label) or {}).get("R")}
     R["H5_tool_output_probe"] = h5
+    # Paper A H6 (causal test of the probe): erase - random at the primary depth set, Holm over the models
+    h6r = by_model({p: J(p) for p in sorted(glob.glob(f"{A}/h6_*.json"))})   # an unknown model stays keyed by path
+    rows = [(t, h6r[t]) for t in MD.STUDY if t in h6r and "tau" in h6r[t].get("erase_minus_random", {}).get(h6r[t].get("primary") or "all", {})]
+    R["H6_probe_causal"] = [{"model": t, **r["erase_minus_random"][r.get("primary") or "all"], "p_holm": adj,
+                             "supported": adj < 0.05 and r["erase_minus_random"][r.get("primary") or "all"]["ci"][0] > 0,
+                             "content_gold_minus_nongold": r.get("content_gold_minus_nongold"), "erase_share_of_content_effect": r.get("erase_share_of_content_effect@all"),
+                             "zero_check_max_abs": r.get("zero_check_max_abs")}
+                            for (t, r), adj in zip(rows, holm([r["erase_minus_random"][r.get("primary") or "all"]["p_signflip"] for _, r in rows]))]
     tags = [t for t in MD.STUDY if t in own and "B" in own[t] and "error" not in own[t]["B"]]
 
     # PR1: D_pos per model, Holm across models
@@ -122,7 +130,8 @@ def main(a):
                            "behaviour": J(f"{A}/xhw_behaviour.json")}
     R["label_audit"] = J(f"{A}/label_audit/audit.json")
     json.dump(R, open(a.out, "w"), indent=1, default=jsonable)
-    print(json.dumps({"H5": {k: [(r["model"], r["supported"]) for r in h5[k]] for k in ("gold", "uptake")}, "PR1": [(r["model"], r["claim"]) for r in pr1], "PR2": {t: v["claim_relational"] for t, v in pr2.items()},
+    print(json.dumps({"H5": {k: [(r["model"], r["supported"]) for r in h5[k]] for k in ("gold", "uptake")},
+                      "H6": [(r["model"], r["supported"]) for r in R["H6_probe_causal"]], "PR1": [(r["model"], r["claim"]) for r in pr1], "PR2": {t: v["claim_relational"] for t, v in pr2.items()},
                       "PR6": {t: v["claim_causal"] for t, v in pr6.items()}}, indent=1))
 
 

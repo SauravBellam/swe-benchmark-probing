@@ -36,7 +36,9 @@ python code/runner.py all --work ~/work --split dev --smoke   # smoke run: every
 bash code/test/verify_vm.sh ~/work post                      # checks on the smoke run's outputs
 python code/runner.py budget --work ~/work                    # measured GPU-hour projection of the full study
 ```
-Outputs: `~/work/logs/jobs.jsonl` (each job: ok / error / seconds), `~/work/analysis/` (every analysis, `report.json`), `~/work/logs/budget.json`, `~/work/logs/MANIFEST.md5`. After the freeze only: `bash code/setup_instance.sh ~/work test`, then `python code/runner.py all --work ~/work --split test --only B1,B2,B3,B4,B5,B6,B7,P1,A` (Paper A, including the H5 tool-output probe; Paper B's probe stages and their analysis key `AB` run only after Paper B's freeze).
+**H5 / H6 development pilot (before the re-freeze):** after `verify_vm.sh ~/work pre`, run `bash code/pilot/pilot_h6.sh ~/work` (in tmux; default models Qwen3-0.6B, 4B, 32B-FP8 and Gemma 4 E4B, 150 H6 units each; `UNITS=` and a model list override). It writes `results/power_analysis/pilot_h6/summary.md` in this checkout; commit and push that folder.
+
+Outputs: `~/work/logs/jobs.jsonl` (each job: ok / error / seconds), `~/work/analysis/` (every analysis, `report.json`), `~/work/logs/budget.json`, `~/work/logs/MANIFEST.md5`. After the freeze only: `bash code/setup_instance.sh ~/work test`, then `python code/runner.py all --work ~/work --split test --only B1,B2,B3,B4,B5,B6,B7,P1,H6,A` (Paper A, including the H5 tool-output probe and its H6 causal test; Paper B's probe stages and their analysis key `AB` run only after Paper B's freeze).
 
 Cross-hardware part (§12) on the A100: set up the same way, copy `results/B1/<tag>/t07_seed1/` and `probe/P1_<tag>.npz` from the RTX PRO 6000 run, then `python code/runner.py all --work ~/work --split test --platform a100`. Copy its `probe/X1_*.npz` back into the RTX PRO 6000 work directory's `probe/`, and its `results/` to `results_a100/`. Rerun `--only A` there to produce the cross-hardware analyses and the final report.
 

@@ -23,7 +23,7 @@
 - **tool family:** G (grep, read_file, list_dir), E (semantic_search), T (graph tools).
 
 **Probe question.** What the state carries beyond surface cues: R = AUROC(state + surface) − AUROC(surface).
-- **Shared with Paper A.** The "gold" estimand per model, and the "uptake" label (does the state at a gold-showing response predict a correct episode), are pre-registered in Paper A as H5 (`DESIGN.md` §7) on the same P1 extraction. Paper B cites them and adds the per-family representation analysis, the "used" label and the causal tests.
+- **Shared with Paper A.** The "gold" estimand per model, and the "uptake" label (does the state at a gold-showing response predict a correct episode), are pre-registered in Paper A as H5 (`DESIGN.md` §7) on the same P1 extraction. Paper A also pre-registers H6, a causal test of the "gold shown" direction (erasure across the response vs a random direction, with content ablation; `DESIGN.md` §7.2). Paper B cites both and extends them: the per-family representation analysis, the "used" label, other directions and outcomes.
 - **Surface cues:** tool family, output length, entities shown, lexical overlap with the issue, position.
 - **Reporting:** per model and per tool family. This is the "how are grep, embedding and graph outputs represented" question.
 - **Inference:** the same repeated-CV corrected t-test as before (`analyze-responses`).
