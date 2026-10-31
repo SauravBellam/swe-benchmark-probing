@@ -781,7 +781,7 @@ def surface_features(t, q):
 
 
 def episode_correct(t, graphs):
-    """canonical function Acc@10 of the trajectory's episode (Paper A DESIGN 6.2), None if it has no function-level gold"""
+    """canonical function Acc@10 of the trajectory's episode (DESIGN.md 6.2), None if it has no function-level gold"""
     from analysis_behaviour import episode
     return episode({"instance_id": t["instance_id"], "submitted": t.get("submitted"), "gold": t.get("gold") or []}, graphs)["canonical"]
 
@@ -789,7 +789,7 @@ def episode_correct(t, graphs):
 def response_data(npz, label="gold", depth=None, span=False, family=None, graphs=None):
     """one row per captured tool response with a label -> namespace usable by cv / estimate / within_traj_perm.
     gold: the response showed a gold definition; used: a later call reuses a value from it (rule B);
-    uptake (Paper A DESIGN 7): responses that showed a gold definition only, labelled by whether the episode ended correct"""
+    uptake: responses that showed a gold definition only, labelled by whether the episode ended correct"""
     import numpy as np
     from types import SimpleNamespace
     from analysis_behaviour import Graphs

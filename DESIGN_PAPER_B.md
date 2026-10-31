@@ -23,7 +23,6 @@
 - **tool family:** G (grep, read_file, list_dir), E (semantic_search), T (graph tools).
 
 **Probe question.** What the state carries beyond surface cues: R = AUROC(state + surface) − AUROC(surface).
-- **Shared with Paper A.** The "gold" estimand per model, and the "uptake" label (does the state at a gold-showing response predict a correct episode), are pre-registered in Paper A as H5 (`DESIGN.md` §7) on the same P1 extraction. Paper A also pre-registers H6, a causal test of the "gold shown" direction (erasure across the response vs a random direction, with content ablation; `DESIGN.md` §7.2). Paper B cites both and extends them: the per-family representation analysis, the "used" label, other directions and outcomes.
 - **Surface cues:** tool family, output length, entities shown, lexical overlap with the issue, position.
 - **Reporting:** per model and per tool family. This is the "how are grep, embedding and graph outputs represented" question.
 - **Inference:** the same repeated-CV corrected t-test as before (`analyze-responses`).
@@ -33,6 +32,63 @@
 - **C2, representation.** Erase the probe's "gold shown" direction across the whole response span at depth ℓ. The controls are a random direction, the tool-family direction, and the same erasure on a non-gold span; a dose-response is included.
 
 **Before its freeze.** Finish the code (C1/C2 runner, statistics, tests) and run a development pilot on Verified (Colab L4) to measure effect sizes and set sample sizes. Then freeze and register separately.
+
+## 2b. Tool-output probe and its causal test (drafted for Paper A, moved here 2026-10-31; labels H5/H6 kept until renumbered)
+### Probe (H5)
+**Question.** When a tool shows the agent a gold definition, does the model's internal state register it, and does that state predict whether the agent goes on to submit it? Behaviour gives P(correct | gold shown) (§6.5); the probe asks whether a failure to use a shown answer is already visible in the state at the moment the model reads it. Across sizes, this separates "the tool output was not taken in" from "it was taken in but not acted on" as explanations of where the tool gain shrinks (H2).
+
+**Data.** The P1 sample: per model, 1,000 trajectories of block B1, seed 1 (all four arms), drawn from the episodes with at least two answered calls, round-robin over the arms, each arm's list shuffled with `random.Random(0)` (`tooldag_probe.py extract`).
+- **Replay.** Each trajectory is replayed through the model (transformers, bf16; Qwen3-32B in FP8 as served) from the logged token ids; served and replayed tokens are compared (token agreement, reported).
+- **Unit.** One tool response. Its state is the residual stream at the token that closes the response (`</tool_response>` for Qwen3, `<tool_response|>` for Gemma 4), averaged over 7 relative depths (0, .22, .44, .64, .78, .89 and 1.0 of the layers; 0 is the embedding output).
+
+**Labels** (from the harness log, no annotation):
+- **gold:** the response showed a gold definition (the harness's `gold_revealed` for that call);
+- **uptake:** only responses that showed a gold definition; label 1 if the episode ended correct (canonical Acc@10, §6.2).
+
+**Estimand.** R = AUROC(state + surface) − AUROC(surface): what the state carries beyond surface cues.
+- **Surface cues:** tool family (G / E / T), output length in characters and lines, number of entities shown, lexical overlap of the output with the issue, the call's position and the trajectory length.
+- **Probe:** logistic (the stage-1 fit of the Paper B code, no bilinear term), fixed hyper-parameters, no tuning.
+- **Inference:** grouped 10-fold CV by task, repeated 10 times, corrected resampled t-test (Nadeau & Bengio 2003): mean, 95% CI and p over the 100 fold values. Secondary: task-cluster bootstrap CI of the pooled out-of-fold estimate.
+
+**Hypotheses** (per model, 9 models):
+- **H5a (registration).** R_gold > 0.
+- **H5b (registration predicts use).** R_uptake > 0.
+- **Test:** Holm over the 9 models, separately for H5a and H5b. Supported if the Holm-adjusted p < 0.05 and the CI lower bound > 0.
+
+**Reported beside it, not tested:**
+- R per tool family (G, E, T), the "how are grep, embedding and graph outputs taken in" breakdown;
+- for H5a, a control task (the same probe on permuted labels; selectivity, Hewitt & Liang 2019) and a within-trajectory label permutation;
+- R and P(correct | gold shown) against model size, descriptively, with no trend test.
+
+**Power.** No development estimate exists for these two labels (the development pilot measured call-pair labels, `results/power_analysis/pilot/`). The sample is fixed at 1,000 trajectories per model; the realised number of responses and the minimum detectable R at Holm level are reported. A model with fewer than 20 labelled responses, or one class only, is reported as not estimable.
+
+**Interpretation limits.** A positive R shows that the state carries the information; it does not show the model uses it (that is H6, below). A positive R_uptake may reflect anything in the state that predicts success, so it is read together with R_gold and the behaviour.
+
+### Causal test of the probe (H6)
+**Question.** Does the agent use the information the H5 probe reads? If the "gold shown" direction is removed from the tool response that showed the answer, does the agent become less likely to submit that answer, more than after an equally large change in a random direction?
+
+**Units.** From the P1 sample, per model: correct episodes (canonical Acc@10 = 1) in which a captured tool response showed a gold definition. The unit's response m is the first such response; its target is the first submitted entry that matches a gold definition (after the canonical repair). Up to N units per model, drawn with `random.Random(0)`; N is set from the pilot (provisional: 400).
+
+**Outcome.** Y = the teacher-forced log-probability of the target entry's tokens in the final submit call, everything else in the trajectory unchanged (exact replay from the logged token ids). Drop = Y(clean) − Y(intervention).
+
+**Direction.** Per depth, a balanced logistic regression on the closing-token states of P1 (label gold), fitted out of fold: 5 task folds, the unit's own fold excluded. v = the coefficient vector mapped back to the raw residual space, unit norm; m0 and m1 = the training means of v·h for non-gold and gold responses. Its held-out AUROC is reported.
+
+**Interventions on response m** (`tooldag_causal.py h6`):
+- **erase@F:** h ← h − (v·h − m0) v at every token of the response (content and closing token), so the probe reads "not shown"; F = one depth (.44, .64, .78) or all depths .22–.89 at once.
+- **random@F (control):** the same shift size per token along a random unit direction (seeded per unit and depth).
+- **close only:** erase and random at the closing token only.
+- **dose:** h ← h − α (v·h − m0) v at all depths, α = 0 (a no-op check), 0.5, 1, 2.
+- **content_gold:** response m replaced by the tool's empty output (how much the response matters at all).
+- **content_nongold (control):** the same for a response of the trajectory that showed no gold definition.
+- **Readout check:** the probe readout of response m's closing token at every depth, per condition (does the erased information come back at later layers?).
+
+**Hypothesis H6 (per model).** τ = mean over units of [drop(erase@F*) − drop(random@F*)] > 0, where F* is the primary depth set fixed after the pilot (provisional: all).
+- **Test:** task-cluster sign-flip p (10,000 flips) on per-task means, percentile bootstrap CI over tasks; Holm over the 9 models. Supported if the Holm-adjusted p < 0.05 and the CI lower bound > 0.
+- **Reported beside it, not tested:** τ at each single depth and closing-token only; content_gold − content_nongold (the positive control); the share of the content effect carried by the direction, drop(erase)/drop(content_gold); the dose means; units where gold was shown once only; τ per tool family of response m; the readouts.
+- **Interpretation:** a positive τ means the information along the probe direction in the tool response is used for the answer, beyond any change of that size. A null with a positive content effect means the answer travels by another route than this direction.
+
+**Before the freeze: development pilot** (`code/pilot/pilot_h6.sh`, development set, Qwen3-0.6B, 4B, 32B and Gemma 4 E4B, 150 units each). It fixes F*, N (from the units needed for 80% power at the Holm level, capped by the units available) and the depth set. Results go to `results/power_analysis/pilot_h6/`.
+
 
 ---
 

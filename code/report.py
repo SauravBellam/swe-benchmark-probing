@@ -1,5 +1,5 @@
 """Claim table (DESIGN 9) across models from the analysis outputs: Holm within each pre-registered family (H1-H4 are done in
-analysis_behaviour.py; Paper A H5, the tool-output probe, and H6, its causal test; Paper B PR1, PR2 components and PR6 here), PR3 descriptive summaries, PR4 power flags, the seed
+analysis_behaviour.py; Paper B: tool-output probe (H5), its causal test (H6), PR1, PR2 components and PR6 here), PR3 descriptive summaries, PR4 power flags, the seed
 replicate, the untrained network, replay-serving agreement, cross-hardware equivalence and the label audit.
   python report.py --analysis ANALYSIS_DIR --out report.json"""
 import argparse, glob, json, math, os, sys
@@ -45,7 +45,7 @@ def main(a):
     own, com, seed2, rand = (by_model(merged(st)) for st in ("P1", "P2", "P3seed2", "P3rand"))
     beh = J(f"{A}/behaviour/behaviour_analysis.json") or {}
     R["behaviour"] = {k: beh.get(k) for k in ("H1_canonical", "H2", "H2_gemma_replication", "H3", "H4_information_vs_placebo", "arm_N", "thinking", "fp8_control_14b")}
-    # Paper A H5 (tool-output probe): R per model, Holm over the models within each label
+    # Paper B H5 (tool-output probe): R per model, Holm over the models within each label
     resp = by_model({k: v for p in sorted(glob.glob(f"{A}/probe_resp_*.json")) for k, v in J(p).items()})
     h5 = {}
     for label in ("gold", "uptake"):
@@ -57,7 +57,7 @@ def main(a):
         h5[label + "_not_estimable"] = {t: (resp[t].get(label) or {}).get("error") for t in MD.STUDY
                                         if t in resp and not (resp[t].get(label) or {}).get("R")}
     R["H5_tool_output_probe"] = h5
-    # Paper A H6 (causal test of the probe): erase - random at the primary depth set, Holm over the models
+    # Paper B H6 (causal test of the probe): erase - random at the primary depth set, Holm over the models
     h6r = by_model({p: J(p) for p in sorted(glob.glob(f"{A}/h6_*.json"))})   # an unknown model stays keyed by path
     rows = [(t, h6r[t]) for t in MD.STUDY if t in h6r and "tau" in h6r[t].get("erase_minus_random", {}).get(h6r[t].get("primary") or "all", {})]
     R["H6_probe_causal"] = [{"model": t, **r["erase_minus_random"][r.get("primary") or "all"], "p_holm": adj,

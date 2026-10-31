@@ -21,7 +21,7 @@ pr6stats statistics per depth and control: task-cluster sign-flip p and bootstra
   python tooldag_causal.py h6       --model M --npz P1.npz --traces T --results R --graphs G --out H6.json [--units 400]
   python tooldag_causal.py h6stats  --h6 H6.json --out OUT.json
   python tooldag_causal.py selftest
-h6 / h6stats: Paper A H6, the causal test of the H5 probe (see the H6 block below)."""
+h6 / h6stats: Paper B H6, the causal test of the tool-output probe (see the H6 block below)."""
 import argparse, collections, copy, gzip, hashlib, json, math, os, pickle, random, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -407,7 +407,7 @@ def pr6stats(a):
     json.dump(out, open(a.out, "w"), indent=1, default=float); print(json.dumps(out, default=float)[:2000])
 
 
-# ------------------------------------------------------------------ H6 (Paper A DESIGN 7.2): causal test of the H5 probe
+# ------------------------------------------------------------------ H6 (Paper B design): causal test of the tool-output probe
 # Unit: a correct episode and the first tool response in it that showed a gold definition (response m). Outcome Y: the
 # teacher-forced log-probability of the submitted gold entry's tokens in the final submit call. Interventions on m:
 #   erase@F    the probe's 'gold shown' direction v (fitted out of fold on the P1 closing-token states) is set to its
@@ -422,7 +422,7 @@ H6_ALL = (1, 2, 3, 4, 5)                        # indices into tp.DEPTHS: .22, .
 H6_ONE = {".44": 2, ".64": 3, ".78": 4}
 H6_SETS = (".44", ".64", ".78", "all")
 H6_DOSE = (0.0, .5, 2.0)
-H6_PRIMARY = "all"                              # fixed after the pilot (DESIGN 7.2)
+H6_PRIMARY = "all"                              # fixed after Paper B's pilot
 
 
 def h6_conds():

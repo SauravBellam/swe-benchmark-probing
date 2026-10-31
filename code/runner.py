@@ -10,10 +10,10 @@ Work directory layout (WORK):
   analysis/   JSON outputs;  logs/  vLLM, job logs, jobs.jsonl (timings), env records, MANIFEST.md5
 
 Blocks: B1 main, B2 arm N, B3 FP8 control, B4 prompt wording, B5 thinking on (behaviour); P1 own-trajectory extraction,
-P2 common-input replay (P1 also feeds Paper A's tool-output probe, H5), P3 seed replicate + untrained network, P4 PR5 counterfactual replays, P5 PR6 patching;
+P2 common-input replay , P3 seed replicate + untrained network, P4 PR5 counterfactual replays, P5 PR6 patching;
 X1 / X2 cross-hardware (run on the A100 with --platform a100). P6 (replay-serving agreement) is computed from P1.
   python runner.py all --work WORK --split test [--gpus 0] [--only B1,P1] [--models qwen3-4b,...]
-  Analysis keys: A = Paper A (behaviour, H5 tool-output probe, report); AB = Paper B probe analyses (after its freeze)
+  Analysis keys: A = Paper A (behaviour analysis, report); AB = Paper B probe analyses (after its freeze)
   python runner.py all --work WORK --split dev --smoke          (smoke run: 3 development tasks, every block)
   python runner.py all --work WORK --split test --platform a100 (X1 + X2)
   python runner.py plan --work WORK --split test                (print the job list)"""
@@ -35,7 +35,7 @@ BLOCKS = {"B1": (MD.STUDY, "G,E,T,ET", SEEDS5, ["main"], False),
           "B7": (MD.STUDY, "PL", SEEDS5, ["main"], False),   # H4 placebo tools (amendment 2026-10-28, before any data)
           "X2": (["qwen3-4b"], "G,ET", ["t07_seed1", "t07_seed2"], ["main"], False)}
 GPU_MEM, THINK_MAX_TOKENS = 0.85, 8192
-H6_UNITS = "400"   # H6 units per model: provisional, set from the pilot (results/power_analysis/pilot_h6/)
+H6_UNITS = "400"   # Paper B H6 units per model: provisional, set from its pilot
 
 
 def run_name(dec, variant, think): return dec + (f"_{variant}" if variant != "main" else "") + ("_think" if think else "")
@@ -165,7 +165,7 @@ def probe_job(W, P, a, stage, tag):
             ids = os.path.join(P["probe"], f"P1_ids_{tag}.txt"); open(ids, "w").write("\n".join(p1_ids(P, tag)) + "\n")
             sh(probe_cmd(P, "extract", "--traces", R("t07_seed1") + "/traces.jsonl", "--results", R("t07_seed1") + "/results.jsonl",
                          "--model", hf, "--ids", ids, "--n", "100000", "--out", out("X1")), log, env)
-        elif stage == "H6":   # Paper A H6: causal test of the H5 probe on the P1 sample
+        elif stage == "H6":   # Paper B: causal test of the tool-output probe on the P1 sample
             sh([PY, "tooldag_causal.py", "h6", "--model", hf, "--npz", out("P1"), "--traces", R("t07_seed1") + "/traces.jsonl",
                 "--results", R("t07_seed1") + "/results.jsonl", "--graphs", P["graphs"], "--units", H6_UNITS,
                 "--out", os.path.join(P["probe"], f"H6_{tag}.json")], log, env)
@@ -206,7 +206,7 @@ def probe_analysis_job(W, P, a, stage, tag):
             sh(probe_cmd(P, "xhw", "--a", pr("P1"), "--b", pr("X1"), "--out", A(f"xhw_{tag}.json")) + boot, log, env)
         elif stage == "H6":
             sh([PY, "tooldag_causal.py", "h6stats", "--h6", os.path.join(P["probe"], f"H6_{tag}.json"), "--out", A(f"h6_{tag}.json")] + boot, log, env)
-        elif stage == "R":   # Paper A H5: tool-output probe (registration, uptake)
+        elif stage == "R":   # Paper B: tool-output probe (gold, uptake)
             sh(probe_cmd(P, "analyze-responses", "--inputs", pr("P1"), "--labels", "gold,uptake", "--graphs", P["graphs"], "--core",
                          "--out", A(f"probe_resp_{tag}.json"), *smoke_args(a)), log, env)
         else:
@@ -252,14 +252,12 @@ def jobs_for(W, P, a):
     if want("P2"):
         J.append(("COMMON", 0, [f"P1_{t}" for t in study], lambda g, p: print("common-input trajectories:", build_common(P, study))))
         for t in study: J.append((f"P2_{t}", gp(t), ["COMMON"], probe_job(W, P, a, "P2", t)))
-    if want("A"):
-        for t in study:   # Paper A H5: the tool-output probe on the P1 extraction
+    if want("AB"):        # Paper B probe analyses (tool-output probe, H6, call-pair probe): only after Paper B's own freeze
+        for t in study:
             if any(j[0] == f"P1_{t}" for j in J) or os.path.exists(os.path.join(P["probe"], f"P1_{t}.npz")):
                 J.append((f"AR_{t}", 1, [f"P1_{t}"], probe_analysis_job(W, P, a, "R", t)))
             if any(j[0] == f"H6_{t}" for j in J) or os.path.exists(os.path.join(P["probe"], f"H6_{t}.json")):
                 J.append((f"AH6_{t}", 0, [f"H6_{t}"], probe_analysis_job(W, P, a, "H6", t)))
-    if want("AB"):        # Paper B probe analyses: only after Paper B's own freeze
-        for t in study:
             for stage, dep, npz in (("P1", "P1", "P1"), ("P2", "P2", "P2"), ("P3seed2", "P3", "P3seed2"), ("P3rand", "P3", "P3rand"),
                                     ("P4", "P4", "P4value"), ("P5", "P5", "P5")):   # run now, or already on disk from an earlier run
                 if any(j[0] == f"{dep}_{t}" for j in J) or os.path.exists(os.path.join(P["probe"], f"{npz}_{t}.npz")):

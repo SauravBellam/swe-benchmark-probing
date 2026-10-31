@@ -2,11 +2,11 @@
 
 **Working title:** *How much do structural tools help small coding agents? A pre-registered scale study of tool benefit for code localization.*
 
-**Companion paper.** The representation question (how agents represent tools internally, with a causal test) is Paper B, designed separately in `DESIGN_PAPER_B.md`. Section 8 moved there; the numbering here is kept so cross-references stay valid. Section 7 is Paper A's own probe (H5), on the tool outputs only; Paper B's representation and causal analyses do not run on test data before Paper B's own freeze.
+**Companion paper.** The representation question (how agents represent tools internally, with a causal test) is Paper B, designed separately in `DESIGN_PAPER_B.md`. Sections 7 and 8 moved there; the numbering here is kept so cross-references stay valid. Paper A has no probing: it is the behavioural study and its causal placebo arm (H4).
 
 **Target venue (internal planning only):** ACL via ARR, Interpretability & Analysis of Models for NLP track, January 2027 cycle. Long paper: 8 pages plus Limitations, the Responsible NLP checklist and appendices.
 
-**Status: amendment in progress (H5, H6), NOT re-frozen.** Last freeze: `paper-a-freeze-v2` (`FREEZE.md`). H6's depth set and sample size wait on the development pilot (§7.2); the design is re-frozen after it.
+**Status: FROZEN (v3, 2026-10-31).** Commit tagged `paper-a-freeze-v3`; the hash is recorded in `FREEZE.md` and, once registered, on OSF.
 - Once frozen, it is fixed by a git commit (hash and date recorded here and in the paper). Every later change goes in the deviations log (§17) with its date, reason and expected effect.
 
 **Relation to earlier work.** Everything done before this project, in `../Coding_Graphs/`, is **exploration**. It shaped this design. No exploratory number is reported as a finding; it may appear only as "development", labelled as such (see `EXPLORATION.md`).
@@ -18,7 +18,7 @@
 4. Agent harness
 5. Models and serving
 6. Behavioural study
-7. Tool-output probe (H5) and its causal test (H6)
+7. (moved to Paper B)
 8. (moved to Paper B)
 9. Claim criteria
 10. Statistics
@@ -38,8 +38,7 @@
 **Contributions.**
 1. A pre-registered scale study of tool benefit for code localization, without fine-tuning: 9 models in 2 families, on a held-out test set, with 5 seeds per condition.
 2. A causal decomposition of the tool effect (H4): a placebo arm with the same tools but no information separates what the tools return from merely having them.
-3. A probe of the tool outputs (H5): whether the model's internal state registers that a tool showed the answer, and whether that state predicts that the agent uses it. It connects the behavioural gain to what the model takes in from each tool. Its causal test (H6) removes the probe's direction from the tool response and measures the effect on the agent's answer.
-4. Three tested claims (H1–H3), with built-in checks:
+3. Three tested claims (H1–H3), with built-in checks:
    - pre-training knowledge (arm N);
    - prompt wording;
    - thinking mode;
@@ -50,11 +49,10 @@
 
 **Paper structure (8 pages).**
 - **Headline:** H1–H3 and the causal decomposition H4.
-- **Mechanism:** the tool-output probe H5 and its causal test H6, next to the descriptive P(gold submitted | gold shown).
 - **Then:** the robustness checks, cost (tokens, time, VRAM per task) and descriptive tool-use behaviour.
 - **Appendix:** the cross-hardware check (§12), per-repository and per-hop breakdowns.
 
-**Relevance.** Developers and small teams often cannot serve 30B+ models or fine-tune agents. Fine-tuning needs teacher trajectories, GPU time and per-model retraining; tools are free at inference. The paper quantifies what off-the-shelf tools buy at each size, and whether small models internally track how they use tools.
+**Relevance.** Developers and small teams often cannot serve 30B+ models or fine-tune agents. Fine-tuning needs teacher trajectories, GPU time and per-model retraining; tools are free at inference. The paper quantifies what off-the-shelf tools buy at each size, and whether what the tools return, rather than having them, causes the gain.
 
 **Scope; not claimed.**
 - issue resolution (patches);
@@ -62,7 +60,7 @@
 - scaffolds other than this harness;
 - programming languages other than Python;
 - causality of the cross-size link;
-- causality of H5 on its own (H5 is correlational; H6 is the causal test, for one direction and one outcome);
+- any claim about the models' internal representations (Paper B);
 - any scaling law.
 
 ## 2. Data
@@ -240,61 +238,7 @@ Nine models, at HF revisions pinned at the freeze:
 - Tool-call rates; the share of episodes in which a tool showed a gold node; P(gold submitted | gold shown).
 - Steps, tokens, wall-clock seconds and VRAM per task.
 
-## 7. Tool-output probe (H5; correlational) and its causal test (H6)
-### 7.1 Probe (H5)
-**Question.** When a tool shows the agent a gold definition, does the model's internal state register it, and does that state predict whether the agent goes on to submit it? Behaviour gives P(correct | gold shown) (§6.5); the probe asks whether a failure to use a shown answer is already visible in the state at the moment the model reads it. Across sizes, this separates "the tool output was not taken in" from "it was taken in but not acted on" as explanations of where the tool gain shrinks (H2).
-
-**Data.** The P1 sample: per model, 1,000 trajectories of block B1, seed 1 (all four arms), drawn from the episodes with at least two answered calls, round-robin over the arms, each arm's list shuffled with `random.Random(0)` (`tooldag_probe.py extract`).
-- **Replay.** Each trajectory is replayed through the model (transformers, bf16; Qwen3-32B in FP8 as served) from the logged token ids; served and replayed tokens are compared (token agreement, reported).
-- **Unit.** One tool response. Its state is the residual stream at the token that closes the response (`</tool_response>` for Qwen3, `<tool_response|>` for Gemma 4), averaged over 7 relative depths (0, .22, .44, .64, .78, .89 and 1.0 of the layers; 0 is the embedding output).
-
-**Labels** (from the harness log, no annotation):
-- **gold:** the response showed a gold definition (the harness's `gold_revealed` for that call);
-- **uptake:** only responses that showed a gold definition; label 1 if the episode ended correct (canonical Acc@10, §6.2).
-
-**Estimand.** R = AUROC(state + surface) − AUROC(surface): what the state carries beyond surface cues.
-- **Surface cues:** tool family (G / E / T), output length in characters and lines, number of entities shown, lexical overlap of the output with the issue, the call's position and the trajectory length.
-- **Probe:** logistic (the stage-1 fit of the Paper B code, no bilinear term), fixed hyper-parameters, no tuning.
-- **Inference:** grouped 10-fold CV by task, repeated 10 times, corrected resampled t-test (Nadeau & Bengio 2003): mean, 95% CI and p over the 100 fold values. Secondary: task-cluster bootstrap CI of the pooled out-of-fold estimate.
-
-**Hypotheses** (per model, 9 models):
-- **H5a (registration).** R_gold > 0.
-- **H5b (registration predicts use).** R_uptake > 0.
-- **Test:** Holm over the 9 models, separately for H5a and H5b. Supported if the Holm-adjusted p < 0.05 and the CI lower bound > 0.
-
-**Reported beside it, not tested:**
-- R per tool family (G, E, T), the "how are grep, embedding and graph outputs taken in" breakdown;
-- for H5a, a control task (the same probe on permuted labels; selectivity, Hewitt & Liang 2019) and a within-trajectory label permutation;
-- R and P(correct | gold shown) against model size, descriptively, with no trend test.
-
-**Power.** No development estimate exists for these two labels (the development pilot measured call-pair labels, `results/power_analysis/pilot/`). The sample is fixed at 1,000 trajectories per model; the realised number of responses and the minimum detectable R at Holm level are reported. A model with fewer than 20 labelled responses, or one class only, is reported as not estimable.
-
-**Interpretation limits.** A positive R shows that the state carries the information; it does not show the model uses it (that is H6, §7.2). A positive R_uptake may reflect anything in the state that predicts success, so it is read together with R_gold and the behaviour.
-
-### 7.2 Causal test of the probe (H6)
-**Question.** Does the agent use the information the H5 probe reads? If the "gold shown" direction is removed from the tool response that showed the answer, does the agent become less likely to submit that answer, more than after an equally large change in a random direction?
-
-**Units.** From the P1 sample, per model: correct episodes (canonical Acc@10 = 1) in which a captured tool response showed a gold definition. The unit's response m is the first such response; its target is the first submitted entry that matches a gold definition (after the canonical repair). Up to N units per model, drawn with `random.Random(0)`; N is set from the pilot (provisional: 400).
-
-**Outcome.** Y = the teacher-forced log-probability of the target entry's tokens in the final submit call, everything else in the trajectory unchanged (exact replay from the logged token ids). Drop = Y(clean) − Y(intervention).
-
-**Direction.** Per depth, a balanced logistic regression on the closing-token states of P1 (label gold), fitted out of fold: 5 task folds, the unit's own fold excluded. v = the coefficient vector mapped back to the raw residual space, unit norm; m0 and m1 = the training means of v·h for non-gold and gold responses. Its held-out AUROC is reported.
-
-**Interventions on response m** (`tooldag_causal.py h6`):
-- **erase@F:** h ← h − (v·h − m0) v at every token of the response (content and closing token), so the probe reads "not shown"; F = one depth (.44, .64, .78) or all depths .22–.89 at once.
-- **random@F (control):** the same shift size per token along a random unit direction (seeded per unit and depth).
-- **close only:** erase and random at the closing token only.
-- **dose:** h ← h − α (v·h − m0) v at all depths, α = 0 (a no-op check), 0.5, 1, 2.
-- **content_gold:** response m replaced by the tool's empty output (how much the response matters at all).
-- **content_nongold (control):** the same for a response of the trajectory that showed no gold definition.
-- **Readout check:** the probe readout of response m's closing token at every depth, per condition (does the erased information come back at later layers?).
-
-**Hypothesis H6 (per model).** τ = mean over units of [drop(erase@F*) − drop(random@F*)] > 0, where F* is the primary depth set fixed after the pilot (provisional: all).
-- **Test:** task-cluster sign-flip p (10,000 flips) on per-task means, percentile bootstrap CI over tasks; Holm over the 9 models. Supported if the Holm-adjusted p < 0.05 and the CI lower bound > 0.
-- **Reported beside it, not tested:** τ at each single depth and closing-token only; content_gold − content_nongold (the positive control); the share of the content effect carried by the direction, drop(erase)/drop(content_gold); the dose means; units where gold was shown once only; τ per tool family of response m; the readouts.
-- **Interpretation:** a positive τ means the information along the probe direction in the tool response is used for the answer, beyond any change of that size. A null with a positive content effect means the answer travels by another route than this direction.
-
-**Before the freeze: development pilot** (`code/pilot/pilot_h6.sh`, development set, Qwen3-0.6B, 4B, 32B and Gemma 4 E4B, 150 units each). It fixes F*, N (from the units needed for 80% power at the Holm level, capped by the units available) and the depth set. Results go to `results/power_analysis/pilot_h6/`.
+## 7. (moved to Paper B, `DESIGN_PAPER_B.md`)
 
 ## 8. (moved to Paper B)
 
@@ -307,16 +251,12 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 | Tool gain is larger for small models than for 32B (H2) | one-sided 95% lower bound of [mean(1.7B, 4B) − 32B] ET − G gain > 0 |
 | 4B + tools ≈ 32B without (H3) | lower bound > −0.05, and the direction holds under both alternative prompts |
 | The tools' information, not their presence, causes the gain (H4) | ET − PL: Holm-adjusted p < 0.05 and CI > 0, per model; reported with PL − G and the information share of the gain |
-| Model m's state registers that a tool showed the answer (H5a) | R_gold: Holm-adjusted p < 0.05 (over 9 models) and corrected-t CI > 0 |
-| That state predicts that the agent uses it (H5b) | R_uptake: Holm-adjusted p < 0.05 (over 9 models) and corrected-t CI > 0; correlational only |
-| The agent uses the information along the probe direction (H6) | erase − random at F*: Holm-adjusted sign-flip p < 0.05 (over 9 models) and bootstrap CI > 0; reported with the content-ablation control |
 | Results do not depend on the GPU | §12 equivalence tests pass; otherwise the GPU is stated as a factor for the affected result |
 
 ## 10. Statistics
 - **Unit and pairing.** The task is the resampling unit. Comparisons are paired within task (Miller 2024; Dror & Reichart 2018), because arms, seeds, trajectories and call pairs of one task are not independent.
 - **Behavioural statistics:** percentile bootstrap over tasks (10,000 resamples, seed 0) and sign-flip permutation p (10,000 flips) on per-task paired differences; Wald tests for GEE.
-- **Multiplicity:** Holm over the 27 H1 tests; Holm over the 9 models for H4, H5a, H5b and H6 separately; H2 and H3 are single pre-specified tests.
-- **Probe statistics (H5):** repeated grouped 10-fold CV with the corrected resampled t-test (Nadeau & Bengio 2003), task as the group.
+- **Multiplicity:** Holm over the 27 H1 tests; Holm over the 9 models for H4; H2 and H3 are single pre-specified tests.
 - **Non-inferiority and equivalence:** one-sided bounds; TOST via a 90% CI inside ±δ (Schuirmann 1987; Lakens 2017; Knopov & Shvai 2026).
 - **Sample sizes:** from the power analysis on the development runs (`results/power_analysis/exploration_based.md`, `code/power_analysis.py`). With 500 tasks × 5 seeds, H1's minimum detectable effect at the worst Holm level is 0.026–0.071 by model and arm; H2's is 0.035; H3 needs the 750 extension tasks (power about 0.8 at the development estimate).
 - **Trends:** descriptive (per-size estimates with CIs and a WLS summary slope labelled as covering task resampling only); no scaling-law claim.
@@ -378,8 +318,6 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 | B5 | thinking on (Qwen3-4B, 14B; G, ET; seeds 1–5) | 10,000 episodes |
 | B6 | H3 extension (Qwen3-4B, 32B; G, ET; 750 tasks; seeds 1–5) | 15,000 episodes |
 | B7 | placebo tools (arm PL; 9 models; seeds 1–5) | 22,500 episodes |
-| P1 | tool-output states for H5: replay of 1,000 B1 seed-1 trajectories per model | 9,000 trajectories |
-| H6 | causal test of the probe: 16 replays per unit, N units per model (N from the pilot; provisional 400) | ≤ 3,600 units |
 | X2 | cross-hardware behavioural check (A100) | 2,000 episodes |
 | A | frozen analysis (`runner.py` job REPORT: `analysis_behaviour.py`, cross-hardware behavioural TOST, `report.py`) | CPU |
 
@@ -396,13 +334,11 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
   | B1 (9 models × 4 arms × 500 tasks × 5 seeds) | ~25 |
   | B2–B4, B6 | ~12 |
   | B7 placebo tools | ~7 |
-  | P1 replay for H5 (pilot: 18–49 min per model on an A100) | ~8 |
-  | H6 patching (estimate; the pilot measures it) | ~20 |
   | B5 thinking on (8,192-token turns, 5 seeds) | ~15 |
   | Precompute (main + extension tasks) | ~3 |
   | X2 on A100 | ~3 |
   | Reruns | ~10 |
-  | **Total** | **~105 GPU-h, about \$185 at \$1.75/h** |
+  | **Total** | **~77 GPU-h, about \$135 at \$1.75/h** |
 
   The smoke run replaces these estimates with measured ones (`runner.py budget`). The design is not reduced to fit a budget: there is no pre-registered reduction.
 
@@ -413,13 +349,13 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 - The power analysis is in `results/power_analysis/`.
 - The development pilot (probe; it concerns Paper B) is in `results/power_analysis/pilot/`.
 
-**Freeze (2026-10-28).** The design is fixed by the commit tagged `paper-a-freeze` (hash in `FREEZE.md`) and registered on OSF.
+**Freeze (2026-10-28; v3 2026-10-31).** The design is fixed by the commit tagged `paper-a-freeze-v3` (hash in `FREEZE.md`) and registered on OSF.
 - Implementation bugs found by the smoke run are fixed without changing any hypothesis, metric or test, and logged in §17.
 
 **After the freeze:**
-1. **Smoke run** on 3 development tasks: `runner.py all --split dev --smoke --only B1,B2,B3,B4,B5,B6,B7,P1,H6,A`. This verifies the pipeline and the budget on the instance.
+1. **Smoke run** on 3 development tasks: `runner.py all --split dev --smoke --only B1,B2,B3,B4,B5,B6,B7,A`. This verifies the pipeline and the budget on the instance.
 2. **Test set:** draw it, precompute graphs and hop labels (`setup_instance.sh WORK test`), and commit the id lists.
-3. **Confirmatory runs:** B1–B7, P1 and H6 (`--split test --only B1,B2,B3,B4,B5,B6,B7,P1,H6,A`; `A` runs the behaviour analysis, H5, the H6 statistics and the report; Paper B's probe analyses need the separate key `AB`), then X2 on the A100.
+3. **Confirmatory runs:** B1–B7 (`--split test --only B1,B2,B3,B4,B5,B6,B7,A`; `A` runs the behaviour analysis and the report; Paper B's probe analyses need the separate key `AB`), then X2 on the A100.
 4. **Analysis:** frozen analysis; writing.
 
 **Code map (`code/`):**
@@ -431,11 +367,11 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 | `hop_depth.py`, `precompute.py` | code graphs, gold targets, hop labels |
 | `loc_agent.py` | the harness (arms, tools, prompts, token-id logging, integrity check) |
 | `runner.py` | every block on the instance, GPU scheduling, environment records, manifest, budget |
-| `tooldag_probe.py` | replay and extraction; H5 (`analyze-responses --labels gold,uptake`); Paper B probe analysis, cross-hardware probe check, fit check |
-| `tooldag_causal.py` | H6 (`h6`, `h6stats`); (Paper B) perturbations and causal patching |
+| `tooldag_probe.py` | (Paper B) replay and extraction, probe analysis, cross-hardware probe check, fit check |
+| `tooldag_causal.py` | (Paper B) perturbations and causal patching |
 | `label_audit.py` | (Paper B) blinded label-audit sheets |
 | `analysis_behaviour.py` | H1–H3 and every behavioural check; cross-hardware behavioural TOST |
-| `report.py` | the claim table (H1–H6 for Paper A; probe claims for Paper B) |
+| `report.py` | the claim table (H1–H4 for Paper A; probe claims for Paper B) |
 | `setup_instance.sh`, `requirements.txt` | instance setup |
 | `test/` | render check, replay equivalence, server stand-in, tiny models, synthetic validations, CPU causal test |
 
@@ -451,11 +387,7 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 - **Expected effect on the other hypotheses:** none. H1–H3 are unchanged.
 - **Freeze:** re-frozen at the commit tagged `paper-a-freeze-v2` (`FREEZE.md`).
 
-**2026-10-29: amendment before any data (no test task drawn, no confirmatory run, not registered).** Added H5, a probe of the tool outputs (§7.1), and H6, its causal test (§7.2), on a replay of 1,000 B1 seed-1 trajectories per model (block P1).
-- **Reason:** the behavioural results say whether tools help; H5 says whether the model takes in what a tool shows, and whether that predicts use. It links the gain, and where it shrinks with size, to the model's state.
-- **Expected effect on the other hypotheses:** none. H1–H4 use the same runs and are unchanged; P1 only replays finished trajectories.
-- **H6, the causal test of the probe (§7.2),** added in the same amendment, before any data. Its depth set and sample size are fixed by a development pilot before the freeze.
-- **Separation from Paper B:** only the two H5 labels and H6 are analysed on test data for Paper A; Paper B's analyses run under a separate key after its own freeze.
+**2026-10-31: re-frozen as v3, before any data (no test task drawn, no confirmatory run).** Changes since v2: the platform change below, and a fix to `corrected_t` (Paper B code). A probe of the tool outputs and its causal test were drafted for Paper A on 2026-10-29 and withdrawn on 2026-10-31 before any data or freeze; they are now Paper B (`DESIGN_PAPER_B.md`). H1–H4 are unchanged from v2.
 
 **2026-10-29: platform change before any data (no test task drawn, no confirmatory run, not registered).** The primary platform is one RTX PRO 6000 (96 GB) instead of 2× RTX 5090, because only one GPU instance can be provisioned. All models are served on a single GPU, so Qwen3-14B, Qwen3-32B-FP8 and Gemma 4 12B no longer use tensor parallelism (`code/models.py`). No hypothesis, test, model, arm or sample size changes.
 

@@ -423,11 +423,11 @@ def paper_a_jobs_gate_paper_b():
     d = tempfile.mkdtemp(); P = {k: os.path.join(d, k) for k in ("probe", "logs", "results", "analysis", "graphs")}; os.makedirs(P["probe"])
     a = lambda only: SimpleNamespace(models="qwen3-4b", only=only, platform="rtxpro6000", smoke=False)
     names = lambda only: [j[0] for j in rn.jobs_for(d, P, a(only))]
-    n = names("B1,P1,A")
-    assert "AR_qwen3-4b" in n and "REPORT" in n and not any(x.startswith(("AP1", "AP2", "AP3", "AP4", "AP5")) for x in n), n
-    assert names("B1,A") == ["B1_qwen3-4b", "REPORT"]                               # no P1 planned or on disk: no probe job
+    n = names("B1,P1,A")   # Paper A: no probe analysis of any kind, even with P1 planned
+    assert "REPORT" in n and not any(x.startswith(("AR_", "AH6", "AP1", "AP2", "AP3", "AP4", "AP5")) for x in n), n
+    assert names("B1,A") == ["B1_qwen3-4b", "REPORT"]
     open(os.path.join(P["probe"], "P1_qwen3-4b.npz"), "w").close()
-    assert "AR_qwen3-4b" in names("A") and "AP1_qwen3-4b" in names("AB") and "AR_qwen3-4b" not in names("AB")
+    assert "AR_qwen3-4b" not in names("A") and {"AP1_qwen3-4b", "AR_qwen3-4b"} <= set(names("AB"))
     assert "AP1_qwen3-4b" in names(None) and "AR_qwen3-4b" in names(None)          # no --only: everything
 
 
@@ -502,7 +502,7 @@ def report_h6_and_jobs():
     out = os.path.join(d, "report.json"); rp.main(SimpleNamespace(analysis=d, out=out)); H = json.load(open(out))["H6_probe_causal"]
     assert [r["model"] for r in H] == ["qwen3-4b"] and H[0]["supported"] is True and H[0]["zero_check_max_abs"] == 0.0
     w = tempfile.mkdtemp(); P = {k: os.path.join(w, k) for k in ("probe", "logs", "results", "analysis", "graphs")}; os.makedirs(P["probe"])
-    n = [j[0] for j in rn.jobs_for(w, P, SimpleNamespace(models="qwen3-4b", only="B1,P1,H6,A", platform="rtxpro6000", smoke=False))]
+    n = [j[0] for j in rn.jobs_for(w, P, SimpleNamespace(models="qwen3-4b", only="B1,P1,H6,AB", platform="rtxpro6000", smoke=False))]
     assert {"H6_qwen3-4b", "AH6_qwen3-4b", "AR_qwen3-4b"} <= set(n) and n.index("H6_qwen3-4b") > n.index("P1_qwen3-4b"), n
     assert "H6_qwen3-4b" not in [j[0] for j in rn.jobs_for(w, P, SimpleNamespace(models="qwen3-4b", only="B1,P1,A", platform="rtxpro6000", smoke=False))]
 

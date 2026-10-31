@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Development pilot for Paper A H5 (tool-output probe) and H6 (its causal test), on the instance, development set only.
+# Development pilot for Paper B's tool-output probe (H5) and its causal test (H6), on the instance, development set only.
 #   bash code/pilot/pilot_h6.sh WORK [models]          (default models: qwen3-0.6b,qwen3-4b,qwen3-32b-fp8,gemma-e4b)
 #   UNITS=150 bash code/pilot/pilot_h6.sh WORK ...     (H6 units per model; default 150)
 # Per model: B1 seed 1 on the development tasks (4 arms) -> P1 extraction (1,000 trajectories) -> H5 analysis -> H6
