@@ -4,7 +4,7 @@ A new project: the final, submitted version of Paper 2. No compute has been spen
 
 **Two papers share this repository and its code:**
 - **Paper A (behaviour; FROZEN 2026-10-28).** How much structural tools help small coding agents, across model size. Design: `DESIGN.md`; freeze record: `FREEZE.md`.
-- **Paper B (representation; in development).** How a coding agent represents its tools internally, with a causal test. Draft design: `DESIGN_PAPER_B.md`. It reuses Paper A's test-set trajectories and gets its own pilot and freeze.
+- **Paper B (representation; in development).** How a coding agent represents its tools internally, with a causal test. Draft design: `DESIGN_PAPER_B.md`. It reuses Paper A's test-set trajectories and gets its own pilot and freeze. **It is done after Paper A's confirmatory run is complete**, stays in this repository, and is combined with Paper A into one manuscript.
 
 | File | Content |
 |---|---|

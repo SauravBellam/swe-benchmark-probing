@@ -6,7 +6,7 @@
 
 **Follow-up (if time).** To be specified by the author (the request was cut off: "if we can make them …").
 
-**Status.** In development. It has its own development pilot and its own freeze, after Paper A's freeze. It reuses Paper A's frozen test-set trajectories (block B1, seeds 1–2), so it needs no new agent runs on the test set. Paper A's behavioural outcomes do not bear on its hypotheses.
+**Status.** In development; **done after Paper A's confirmatory run is complete**, in this repository, and combined with Paper A into one manuscript. It has its own development pilot and its own freeze, after Paper A's freeze. It reuses Paper A's frozen test-set trajectories (block B1, seeds 1–2), so it needs no new agent runs on the test set. Paper A's behavioural outcomes do not bear on its hypotheses.
 
 ## 1. What the development data already show (`results/power_analysis/pilot/`, `EXPLORATION.md` §6)
 - **Per-call information is strong and grows with size.** Per-call features + position decode rule-B dependency labels at AUROC 0.79 / 0.93 / 0.94 (Qwen3-0.6B / 4B / 32B).

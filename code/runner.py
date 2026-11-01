@@ -9,7 +9,8 @@ Work directory layout (WORK):
   probe/      P1_<tag>.npz, P2_<tag>.npz, ...                                     (probe blocks)
   analysis/   JSON outputs;  logs/  vLLM, job logs, jobs.jsonl (timings), env records, MANIFEST.md5
 
-Blocks: B1 main, B2 arm N, B3 FP8 control, B4 prompt wording, B5 thinking on (behaviour); P1 own-trajectory extraction,
+Blocks: B1 main, B2 arm N, B3 FP8 control, B4 prompt wording, B5 thinking on (behaviour); B6 H3 extension; B7 placebo;
+B8/B8N post-release tasks, B9 shell harness (Paper A amendment 1; B9 needs LOC_SANDBOX, setup_instance.sh WORK post); P1 own-trajectory extraction,
 P2 common-input replay , P3 seed replicate + untrained network, P4 PR5 counterfactual replays, P5 PR6 patching;
 X1 / X2 cross-hardware (run on the A100 with --platform a100). P6 (replay-serving agreement) is computed from P1.
   python runner.py all --work WORK --split test [--gpus 0] [--only B1,P1] [--models qwen3-4b,...]
@@ -33,6 +34,10 @@ BLOCKS = {"B1": (MD.STUDY, "G,E,T,ET", SEEDS5, ["main"], False),
           "B5": (["qwen3-4b", "qwen3-14b"], "G,ET", SEEDS5, ["main"], True),
           "B6": (["qwen3-4b", "qwen3-32b-fp8"], "G,ET", SEEDS5, ["main"], False),   # H3 extension tasks (test split only)
           "B7": (MD.STUDY, "PL", SEEDS5, ["main"], False),   # H4 placebo tools (amendment 2026-10-28, before any data)
+          # amendment 1 (2026-11-01, before any test result): S2 post-release tasks (B8, B8N), S3 shell harness (B9)
+          "B8": (["qwen3-4b", "qwen3-32b-fp8", "gemma-e4b"], "G,ET,PL", SEEDS5, ["main"], False),
+          "B8N": (["qwen3-4b", "qwen3-32b-fp8", "gemma-e4b"], "N", SEEDS2, ["main"], False),
+          "B9": (["qwen3-4b", "qwen3-32b-fp8"], "SG,SET", SEEDS5, ["main"], False),
           "X2": (["qwen3-4b"], "G,ET", ["t07_seed1", "t07_seed2"], ["main"], False)}
 GPU_MEM, THINK_MAX_TOKENS = 0.85, 8192
 H6_UNITS = "400"   # Paper B H6 units per model: provisional, set from its pilot
@@ -98,6 +103,9 @@ def paths(W, split):
             # B6 (H3 extension): extra test tasks; on the development split (smoke run) it reuses the development tasks
             "data_ext": os.path.join(d, "verified.parquet" if split == "dev" else "test_ext.parquet"),
             "depth_ext": os.path.join(W, "hop", "hop_depth_dev.csv" if split == "dev" else "hop_depth_test_ext.csv"),
+            # B8 (S2): tasks created after every model's release; the smoke run reuses the development tasks
+            "data_post": os.path.join(d, "verified.parquet" if split == "dev" else "postrelease.parquet"),
+            "depth_post": os.path.join(W, "hop", "hop_depth_dev.csv" if split == "dev" else "hop_depth_postrelease.csv"),
             "repos": os.path.join(W, "repos"), "graphs": os.path.join(W, "graphs"), "results": os.path.join(W, "results"),
             "probe": os.path.join(W, "probe"), "analysis": os.path.join(W, "analysis"), "logs": os.path.join(W, "logs")}
 
@@ -112,7 +120,8 @@ def behaviour_job(W, P, a, block, tag):
             for v in variants:
                 for dec in [d for d in decs if not a.decodings or d in a.decodings.split(",")]:
                     out = os.path.join(P["results"], block, tag, run_name(dec, v, think))
-                    data, depth = (P["data_ext"], P["depth_ext"]) if block == "B6" else (P["data"], P["depth"])
+                    data, depth = ((P["data_ext"], P["depth_ext"]) if block == "B6" else (P["data_post"], P["depth_post"])
+                                   if block in ("B8", "B8N") else (P["data"], P["depth"]))
                     cmd = [PY, "loc_agent.py", "--data", data, "--depth", depth, "--repos", P["repos"], "--graph-cache", P["graphs"],
                            "--emb-cache", os.path.join(P["results"], block, tag, "emb_cache.npz"), "--url", srv.url, "--model", MD.hf_id(tag),
                            "--per-bucket", "0", "--arms", arms, "--workers", str(MD.MODELS[tag][5]), "--prompt-variant", v, "--out", out]
@@ -238,7 +247,7 @@ def jobs_for(W, P, a):
             if want("X1"): J.append((f"X1_{t}", gp(t), [], probe_job(W, P, a, "X1", t)))
         if want("X2"): J.append(("X2_qwen3-4b", 1, [], behaviour_job(W, P, a, "X2", "qwen3-4b")))
         return J
-    for b in ("B1", "B2", "B3", "B4", "B5", "B6", "B7"):
+    for b in ("B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8N", "B9"):
         for t in BLOCKS[b][0]:
             if t in tags and want(b): J.append((f"{b}_{t}", gp(t), [], behaviour_job(W, P, a, b, t)))
     study = [t for t in tags if t in MD.STUDY]
@@ -349,7 +358,7 @@ def selftest():
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["all", "plan", "budget", "selftest"]); ap.add_argument("--work")
     ap.add_argument("--split", choices=["dev", "test"], default="dev"); ap.add_argument("--gpus", default="0")
-    ap.add_argument("--only", help="comma list of blocks: B1..B7, P1..P5, H6, FIT, A, AB, X1, X2"); ap.add_argument("--models")
+    ap.add_argument("--only", help="comma list of blocks: B1..B9, B8N, P1..P5, H6, FIT, A, AB, X1, X2"); ap.add_argument("--models")
     ap.add_argument("--platform", choices=["rtxpro6000", "a100"], default="rtxpro6000"); ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--limit", type=int, help="tasks per run (smoke: 3)")
     ap.add_argument("--decodings", help="comma list, e.g. t07_seed1: run only these decodings of each block (pilots)")

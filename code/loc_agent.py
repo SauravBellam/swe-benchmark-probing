@@ -5,6 +5,8 @@
   T  = G + find_entity, graph_neighbors   (hop_depth.py's LocAgent-style graph)
   ET = all tools
   T+ = T + graph_closure   (D1: ranked two-hop closure with relation paths)
+  SG / SET = the shell harness (Paper A S3): one tool bash(command) over a read-only snapshot of the .py files;
+             SET adds semsearch / find_entity / graph_neighbors as commands with the ET tools' outputs
 
 Graph-tool presentation (roadmap A2): --graph-style raw|compressed, --graph-obs-chars (budget of graph tools only;
 the raw line cap is graph_obs_chars // 80, i.e. 50 lines at the default 4000). --scripted-hop2 (roadmap C5): after the
@@ -13,7 +15,7 @@ agent's first graph_neighbors call the harness expands, once, the shown neighbou
   python loc_agent.py --selftest
   python loc_agent.py --data verified.parquet --depth hop_depth.csv --repos REPOS --out OUT --url http://localhost:8000/v1
 """
-import argparse, collections, gzip, hashlib, json, os, pickle, random, re, sys, threading, time, urllib.request
+import argparse, collections, gzip, hashlib, json, os, pickle, random, re, shlex, shutil, subprocess, sys, threading, time, urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -66,6 +68,90 @@ ARMS = {"N": [],   # no repository access: one turn, submit only (tool_choice=re
 # tools show is a random definition of the same repository -> tool presence and action budget kept, information removed
 ARMS["PL"] = list(ARMS["ET"])
 PLACEBO_TOOLS = {"semantic_search", "find_entity", "graph_neighbors"}
+# S3 (Paper A amendment 2026-11-01): the same information through a shell. Arms SG / SET have one tool, bash(command),
+# run in a read-only snapshot of the task's .py files (what G's tools see); SET adds the ET tools as three commands.
+SHELL_PROGS = ("grep", "cat", "head", "tail", "sed", "ls", "find", "wc", "sort", "uniq", "awk")
+SHELL_CLIS = {"semsearch": "semantic_search", "find_entity": "find_entity", "graph_neighbors": "graph_neighbors"}
+SHELL_ARMS = {"SG": [], "SET": ["semantic_search", "find_entity", "graph_neighbors"]}
+ARMS["SG"], ARMS["SET"] = ["bash"], ["bash"]
+SHELL_SECONDS = 10
+SNAP_DIR = os.environ.get("LOC_SNAP_DIR", "/tmp/loc_snapshots")
+SANDBOX = os.environ.get("LOC_SANDBOX", "")   # command prefix that drops to an unprivileged user without network (instance)
+NOT_SUPPORTED = "only pipes ('|') between the available programs are supported (no redirection, ';', '&', or substitution)"
+SNAP_LOCK = threading.Lock()
+
+
+def uses_embedder(arm):
+    return "semantic_search" in ARMS[arm] + SHELL_ARMS.get(arm, [])
+
+
+def shell_schema(arm):
+    desc = ("Run a read-only shell command in the repository root (the repository's .py files only). Available programs: "
+            + ", ".join(SHELL_PROGS) + ", combined with pipes ('|'). Output is cut at 4000 characters.")
+    cli = {"semantic_search": f"'semsearch QUERY': {TOOLS['semantic_search'][0]}",
+           "find_entity": f"'find_entity NAME': {TOOLS['find_entity'][0]}",
+           "graph_neighbors": f"'graph_neighbors ENTITY [HOPS]': {TOOLS['graph_neighbors'][0]}"}
+    if SHELL_ARMS[arm]: desc += " Also available as commands: " + " ".join(cli[t] for t in SHELL_ARMS[arm])
+    return {"type": "function", "function": {"name": "bash", "description": desc, "parameters": {
+        "type": "object", "properties": {"command": {"type": "string"}}, "required": ["command"]}}}
+
+
+def shell_parse(cmd, clis):
+    """command -> (stages [[argv, ...], ...], None) or (None, message shown to the model). Allowed: pipes between
+    SHELL_PROGS, and one of the arm's commands (clis) as the first stage."""
+    if "`" in cmd or "$(" in cmd or "\n" in cmd: return None, NOT_SUPPORTED
+    try:
+        lex = shlex.shlex(cmd, posix=True, punctuation_chars="|&;<>()"); lex.whitespace_split = True; toks = list(lex)
+    except ValueError:
+        return None, "could not parse the command (unbalanced quotes?)"
+    stages, cur = [], []
+    for t in toks + ["|"]:
+        if t == "|":
+            if not cur: return None, NOT_SUPPORTED
+            stages.append(cur); cur = []
+        elif t and set(t) <= set("|&;<>()"): return None, NOT_SUPPORTED
+        else: cur.append(t)
+    allowed_cli = {c for c, t in SHELL_CLIS.items() if t in clis}
+    for k, st in enumerate(stages):
+        if st[0] not in SHELL_PROGS and not (k == 0 and st[0] in allowed_cli): return None, f"command not available: {st[0]}"
+        if st[0] == "sed" and any(t == "-i" or t.startswith(("-i", "--in-place")) for t in st[1:]): return None, "files are read-only"
+        if st[0] == "find" and {"-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprint0", "-fprintf", "-fls"} & set(st):
+            return None, "command not available: " + " ".join(t for t in st if t.startswith("-") and t in ("-exec", "-execdir", "-ok", "-okdir", "-delete", "-fprint", "-fprint0", "-fprintf", "-fls"))
+    return stages, None
+
+
+def shell_line(stages):
+    """argv stages -> one bash line; plain words and globs stay unquoted (globs expand), everything else is quoted"""
+    q = lambda t: t if re.fullmatch(r"[\w./*?\[\]=,:+@%^-]+", t) else shlex.quote(t)
+    return " | ".join(" ".join(map(q, st)) for st in stages)
+
+
+def shell_bin():
+    """a directory holding only the allowed programs: the shell's PATH"""
+    d = os.path.join(SNAP_DIR, "bin")
+    with SNAP_LOCK:
+        if not os.path.isdir(d):
+            os.makedirs(d + ".tmp", exist_ok=True)
+            for p in SHELL_PROGS:
+                if not os.path.lexists(os.path.join(d + ".tmp", p)): os.symlink(shutil.which(p), os.path.join(d + ".tmp", p))
+            os.rename(d + ".tmp", d)
+    return d
+
+
+def shell_run(cwd, line, stdin=None):
+    """-> output lines (stdout and stderr) of `line` run by bash in cwd, as the sandbox user when LOC_SANDBOX is set"""
+    inner = ["/usr/bin/env", "-i", f"PATH={shell_bin()}", "LC_ALL=C.UTF-8", f"HOME={cwd}"]
+    if shutil.which("timeout"): inner += [shutil.which("timeout"), "-s", "KILL", str(SHELL_SECONDS)]
+    p = subprocess.Popen(shlex.split(SANDBOX) + inner + [shutil.which("bash"), "-c", line], cwd=cwd, stdin=subprocess.PIPE,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+    try:
+        out, _ = p.communicate(stdin.encode() if stdin else None, timeout=SHELL_SECONDS + 5); late = p.returncode in (-9, 137)
+    except subprocess.TimeoutExpired:
+        try: os.killpg(p.pid, 9)
+        except OSError: pass
+        out, _ = p.communicate(); late = True
+    lines = out.decode("utf-8", "replace").splitlines()[:2000]
+    return lines + ([f"[command stopped after {SHELL_SECONDS}s]"] if late else [])
 HOP_RE = re.compile(r"^(\[hop \d+\] .+? --[^-]+--> )")
 GRAPH_TOOLS = {"graph_neighbors", "graph_closure"}
 GRAPH_STYLE, GRAPH_OBS, SCRIPTED_HOP2 = "raw", OBS_CHARS, False   # --graph-style, --graph-obs-chars, --scripted-hop2
@@ -102,6 +188,7 @@ class Repo:
         self.embedder = embedder
         self.issue_words = set()   # set per episode by run_agent; ranks compressed / closure / scripted expansions
         self.placebo_key = None    # set per episode by run_agent for arm PL
+        self.shell_arm, self.snap_key, self.snap = None, None, None   # shell arms: set by run_agent / one()
 
     def overlap(self, nid):
         return len(words(nid + " " + self.sig(nid)) & self.issue_words)
@@ -229,6 +316,55 @@ class Repo:
                for v in ranked]
         return out + [(f"[{len(paths)} entities within two hops; top {len(ranked)} shown]", ())] if out else [("no neighbours", ())]
 
+    def bash(self, command):
+        stages, err = shell_parse(str(command), SHELL_ARMS[self.shell_arm])
+        if err: return [(err, ())]
+        stdin = None
+        if stages[0][0] in SHELL_CLIS:   # the structural commands run in-process, with the ET tools' exact outputs
+            items = self.cli(SHELL_CLIS[stages[0][0]], stages[0][1:])
+            if len(stages) == 1: return items
+            stdin, stages = "\n".join(l for l, _ in items) + "\n", stages[1:]
+        out = shell_run(self.snapshot(), shell_line(stages), stdin)
+        return [(l, self.refs(l)) for l in out] or [("(no output)", ())]
+
+    def cli(self, name, argv):
+        if not argv: return [({"semantic_search": "usage: semsearch QUERY", "find_entity": "usage: find_entity NAME",
+                               "graph_neighbors": "usage: graph_neighbors ENTITY [HOPS]"}[name], ())]
+        if name == "semantic_search": return self.semantic_search(" ".join(argv))
+        if name == "find_entity": return self.find_entity(argv[0])
+        return self.graph_neighbors(argv[0], int(argv[1]) if len(argv) > 1 and argv[1].isdigit() else 1)
+
+    def refs(self, line):
+        """S1 exposure in the shell: definitions at 'path:line' references and entity ids printed on the line"""
+        ids = set()
+        for m in re.finditer(r"([\w./-]+\.py):(\d+)", line):
+            p = self.norm(m.group(1))
+            if p in self.lines: ids.add(self.at(p, int(m.group(2))))
+        for m in re.finditer(r"([\w./-]+\.py:[A-Za-z_][\w.]*)", line):
+            n = self.norm(m.group(1))
+            if n in self.nodes: ids.add(n)
+        return ids
+
+    def snapshot(self):
+        """the .py files written once per task under SNAP_DIR, files 0444 and directories 0555"""
+        with SNAP_LOCK:
+            if self.snap: return self.snap
+            key = self.snap_key or hashlib.sha1(json.dumps(sorted(self.files.items())).encode()).hexdigest()[:16]
+            d = os.path.join(SNAP_DIR, key)
+            if not os.path.isdir(d):
+                tmp = f"{d}.tmp{os.getpid()}"
+                for p, src in self.files.items():
+                    if os.path.isabs(p) or os.path.normpath(p).startswith(".."): continue
+                    f = os.path.join(tmp, p); os.makedirs(os.path.dirname(f), exist_ok=True)
+                    with open(f, "w") as fh: fh.write(src)
+                    os.chmod(f, 0o444)
+                os.makedirs(tmp, exist_ok=True)
+                for root, dirs, _ in os.walk(tmp, topdown=False):
+                    for x in dirs: os.chmod(os.path.join(root, x), 0o555)
+                os.rename(tmp, d); os.chmod(d, 0o555)   # rename first: a 0555 directory cannot be moved
+            self.snap = d
+            return d
+
     def placebo(self, name, args, items):
         """the real output's lines and format, with every entity replaced by a definition drawn uniformly at random from
         this repository (seeded by the episode key and the call); lines without an entity (messages, headers) are kept"""
@@ -346,7 +482,8 @@ def chat(url, model, messages, tools, tool_choice="auto", max_tokens=2048):
 
 
 def run_agent(repo, issue, arm, gold, url, model):
-    tools = [tool_schema(t) for t in ARMS[arm] + ["submit"]]
+    tools = ([shell_schema(arm)] if arm in SHELL_ARMS else [tool_schema(t) for t in ARMS[arm]]) + [tool_schema("submit")]
+    repo.shell_arm = arm if arm in SHELL_ARMS else None
     msgs = [{"role": "system", "content": SYSTEM_VARIANTS[PROMPT_VARIANT]}, {"role": "user", "content": f"Issue:\n{issue[:6000]}"}]
     steps, submitted, revealed, first_hit, usage, force = [], None, set(), None, 0, False
     seq, fpos, ftries = FORCE_FIRST.get(arm, []), 0, 0   # forced sequence advances only on a valid forced call
@@ -467,7 +604,8 @@ def one(job):
     inst, arms, a, embedder = job
     repo_dir = os.path.join(a.repos, inst["repo"].replace("/", "__"))
     files = hd.load_files(repo_dir, inst["base_commit"])
-    repo = Repo(files, embedder if any("semantic_search" in ARMS[x] for x in arms) else None, graph_for(inst["instance_id"], files))
+    repo = Repo(files, embedder if any(uses_embedder(x) for x in arms) else None, graph_for(inst["instance_id"], files))
+    repo.snap_key = inst["instance_id"]
     gold = hd.patch_targets(inst["patch"], repo.nodes, repo.spans)
     gold_files = sorted({repo.nodes[g][2] for g in gold})
     out = []
@@ -544,6 +682,43 @@ def selftest():
     r.placebo_key = ["k", 1]; t3, _ = r.call("find_entity", {"name": "nothing_like_this"}); r.placebo_key = None
     assert t3 == "no entity with that name", t3                 # messages without entities pass through unchanged
     assert ARMS["PL"] == ARMS["ET"] and "PL" in ARMS
+    # shell harness (S3): parser, read-only snapshot, the structural commands, exposure accounting
+    for bad in ("ls > x", "cat a; rm b", "echo hi", "ls $(id)", "ls `id`", "rm -rf /", "find . -delete", "find . -exec id {} +",
+                "python -c 1", "sed -i s/a/b/ x.py", "ls && id", "ls &", "cat < a"):
+        assert shell_parse(bad, SHELL_ARMS["SET"])[1], bad
+    assert shell_parse("semsearch x", SHELL_ARMS["SG"])[1] == "command not available: semsearch"
+    assert shell_parse("grep -rn 'a > b; c' . | head -5", [])[0] == [["grep", "-rn", "a > b; c", "."], ["head", "-5"]]
+    assert shell_line([["grep", "-rn", "a > b", "pkg/*.py"]]) == "grep -rn 'a > b' pkg/*.py"
+    import tempfile
+    global SNAP_DIR, SHELL_SECONDS
+    keep_snap, SNAP_DIR = SNAP_DIR, tempfile.mkdtemp()
+    r.shell_arm, r.snap_key = "SG", "selftest"
+    t, rev = r.call("bash", {"command": "grep -rn 'def deep' ."}); assert "pkg/b.py:4:def deep" in t and rev == {"pkg/b.py:deep"}, (t, rev)
+    t, _ = r.call("bash", {"command": "cat pkg/a.py | wc -l"}); assert t.strip() == "4", t
+    t, _ = r.call("bash", {"command": "ls pkg/*.py"}); assert t.split() == ["pkg/__init__.py", "pkg/a.py", "pkg/b.py"], t
+    t, _ = r.call("bash", {"command": "grep -rn nothing_here ."}); assert t == "(no output)", t
+    t, _ = r.call("bash", {"command": "find_entity run"}); assert t == "command not available: find_entity", t
+    assert not os.access(os.path.join(r.snapshot(), "pkg/a.py"), os.W_OK) and not os.access(os.path.join(r.snapshot(), "pkg"), os.W_OK)
+    r.shell_arm = "SET"
+    t, rev = r.call("bash", {"command": "find_entity run"}); assert "pkg/a.py:Base.run" in rev and t == r.call("find_entity", {"name": "run"})[0], t
+    t, rev = r.call("bash", {"command": "graph_neighbors pkg/b.py:helper | grep deep"}); assert "pkg/b.py:deep" in rev and "calls" in t, (t, rev)
+    keep_s, SHELL_SECONDS = SHELL_SECONDS, 1
+    t, _ = r.call("bash", {"command": "awk 'BEGIN{while(1){}}'"}); assert t.endswith("[command stopped after 1s]"), t
+    real, turns = chat, iter([("bash", {"command": "semsearch helper value | head -3"}), ("bash", {"command": "grep -rn 'def deep' pkg"}),
+                              ("submit", {"locations": ["pkg/b.py:deep"]})])
+    chat = lambda *a, **k: (lambda n, ar: {"choices": [{"finish_reason": "tool_calls", "message": {"role": "assistant", "tool_calls": [
+        {"id": n, "type": "function", "function": {"name": n, "arguments": json.dumps(ar)}}]}}]})(*next(turns))
+    class Emb:   # a stand-in embedder: ranks by shared characters (the real one needs the model)
+        def index(self, texts): return texts
+        def search(self, idx, q, k): return sorted(range(len(idx)), key=lambda i: -len(set(q) & set(idx[i])))[:k]
+    r2 = Repo(files, Emb()); r2.snap_key = "selftest"
+    res = run_agent(r2, "helper gives the wrong value", "SET", {"pkg/b.py:deep"}, "", "")
+    chat = real
+    assert [x["tool"] for x in res["steps"]] == ["bash", "bash", "submit"] and res["gold_revealed"] == ["pkg/b.py:deep"], res["steps"]
+    assert res["submitted"] == ["pkg/b.py:deep"] and res["first_gold_step"] in (0, 1), res
+    SHELL_SECONDS, SNAP_DIR, r.shell_arm = keep_s, keep_snap, None
+    assert [x["function"]["name"] for x in [shell_schema("SET")]] == ["bash"] and "semsearch" in shell_schema("SET")["function"]["description"]
+    assert "semsearch" not in shell_schema("SG")["function"]["description"] and uses_embedder("SET") and not uses_embedder("SG")
     print("selftest OK")
 
 
@@ -564,6 +739,7 @@ def main():
     ap.add_argument("--graph-obs-chars", type=int, default=OBS_CHARS)
     ap.add_argument("--scripted-hop2", action="store_true"); ap.add_argument("--buckets", help="e.g. hop2 (after sampling)")
     ap.add_argument("--graph-cache", help="directory of precomputed graphs (precompute.py graphs)")
+    ap.add_argument("--allow-unsandboxed", action="store_true", help="shell arms without LOC_SANDBOX (development only)")
     ap.add_argument("--only-pairs", help="file of 'instance_id arm' lines: run exactly these episodes (harness-fix reruns)")
     ap.add_argument("--skip-sample", type=int, default=0, help="drop the seeded K-per-bucket sample (B1: --per-bucket 0 --skip-sample 40 = 340 tasks)")
     a = ap.parse_args()
@@ -602,8 +778,10 @@ def main():
     if os.path.exists(out_path):
         done = {(r["instance_id"], r["arm"]) for r in map(json.loads, open(out_path))}
     arms = a.arms.split(",")
+    if any(x in SHELL_ARMS for x in arms) and not SANDBOX and not a.allow_unsandboxed:
+        raise SystemExit("shell arms run model-written commands: set LOC_SANDBOX (setup_instance.sh) or pass --allow-unsandboxed")
     embedder = (Embedder(a.embed_model, cache=a.emb_cache or os.path.join(a.out, "emb_cache.npz"))
-                if any("semantic_search" in ARMS[x] for x in arms) else None)
+                if any(uses_embedder(x) for x in arms) else None)
     jobs = [(i, [arm for arm in arms if (i["instance_id"], arm) not in done and (only is None or (i["instance_id"], arm) in only)], a, embedder)
             for i in insts]
     jobs = [j for j in jobs if j[1]]
