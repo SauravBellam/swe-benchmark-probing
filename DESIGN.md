@@ -2,7 +2,7 @@
 
 **Working title:** *How much do structural tools help small coding agents? A pre-registered scale study of tool benefit for code localization.*
 
-**Companion paper.** The representation question (how agents represent tools internally, with a causal test) is Paper B, designed separately in `DESIGN_PAPER_B.md`. Sections 7 and 8 moved there; the numbering here is kept so cross-references stay valid. Paper A has no probing: it is the behavioural study and its causal placebo arm (H4).
+**Companion paper.** The representation question (how agents represent tools internally, with a causal test) is Paper B, designed separately in `DESIGN_PAPER_B.md`. Sections 7 and 8 moved there; the numbering here is kept so cross-references stay valid. Paper A has no probing: it is the behavioural study and its causal placebo arm (H4). Paper B is run after Paper A's confirmatory run and the two are combined into one manuscript; Paper A's claims and criteria are unchanged by that.
 
 **Target venue (internal planning only):** ACL via ARR, Interpretability & Analysis of Models for NLP track, January 2027 cycle. Long paper: 8 pages plus Limitations, the Responsible NLP checklist and appendices.
 
@@ -10,6 +10,7 @@
 - Once frozen, it is fixed by a git commit (hash and date recorded here and in the paper). Every later change goes in the deviations log (§17) with its date, reason and expected effect.
 
 **Relation to earlier work.** Everything done before this project, in `../Coding_Graphs/`, is **exploration**. It shaped this design. No exploratory number is reported as a finding; it may appear only as "development", labelled as such (see `EXPLORATION.md`).
+- **The exploratory preprint.** The exploration was written up as a preprint (arXiv 2610.33958, 25 October 2026). This study supersedes it as the confirmatory version: held-out test tasks, pre-registration, 5 seeds, the placebo arm and the secondary analyses of §6.6. The preprint's numbers are development data in the sense above.
 
 **Contents**
 1. Questions, contributions, scope
@@ -238,6 +239,50 @@ Nine models, at HF revisions pinned at the freeze:
 - Tool-call rates; the share of episodes in which a tool showed a gold node; P(gold submitted | gold shown).
 - Steps, tokens, wall-clock seconds and VRAM per task.
 
+### 6.6 Secondary analyses (amendment 2026-11-01, before any test result; §17)
+Pre-specified, reported with CIs, and outside the Holm families of §10. None of them changes H1–H4 or their criteria. Where a criterion is given below it decides only the wording of that secondary result.
+
+**S1. Mechanism: finding the gold code vs using it (logged data, no new runs).**
+- **Exposure.** An episode is *exposed* if every function-level gold target appears in `gold_revealed` (§4.5: a node shown on a rendered line of any tool output, including the scripted expansion). Under PL, the structural tools show random entities, so exposure there comes from grep, read_file and list_dir or from chance.
+- **Decomposition.** Per (model, arm), with p = P(exposed), a = P(Acc@10 = 1 | exposed), b = P(Acc@10 = 1 | not exposed), Acc = b + p(a − b). For two arms X and Y (Δ = X − Y, bars = the mean of the two arms) the exact identity
+
+  Δ Acc = Δp · (ā − b̄) + p̄ · Δa + (1 − p̄) · Δb
+
+  splits the gain into an **exposure** term (the tools show the gold code more often), an **uptake** term (the model submits it more often once shown) and an **unexposed** term (correct without having seen it; prior knowledge or guessing).
+- **Contrasts:** ET − G (the tool gain), ET − PL (H4's information effect) and PL − G (presence), per model, on the main tasks, T = 0.7 episodes of seeds 1–5 pooled.
+- **Inference:** a percentile bootstrap over tasks (10,000 resamples, seed 0), resampling all of a task's episodes together, for each term.
+- **Size trend (descriptive):** each term's estimate against log total parameters, Qwen3 and Gemma separately, with the WLS summary slope of §10. The question is which term accounts for H2's smaller gain at 32B.
+
+**S2. Tasks created after every model's release (block B8).**
+- **Why.** Every main test task predates every model (§2.2). S2 measures the tool effects on tasks that cannot be in any model's training data.
+- **Collection rule (fixed now; no task has been looked at).**
+  - *Repositories:* the Python repositories of SWE-bench-Live (`SWE-bench-Live/SWE-bench-Live`, all splits, revision pinned in `code/testset.py` at implementation), minus the 12 SWE-bench repositories. No public SWE-bench-style set has tasks from after the newest model's release: SWE-bench-Live ends in September 2025, SWE-rebench V2 in October 2025, the SWE-rebench leaderboard in March 2026 (checked 2026-11-01).
+  - *Pull requests:* merged into the default branch between 2026-06-01 and 2026-10-31 (UTC), with exactly one closing issue (GitHub `closingIssuesReferences`) that was itself opened on or after 2026-06-01 and not by a bot account. The newest model, Gemma 4 12B, appeared on the Hub on 2026-05-23; every other model earlier.
+  - *Task:* problem statement = issue title + "\n" + issue body (the SWE-bench convention); base commit = the PR's base commit; gold patch = the PR diff restricted to non-test `.py` files (test files: any path component `test` or `tests`, or a file named `test_*.py`, `*_test.py` or `conftest.py`). Hints and PR text are not used.
+  - *Eligibility:* the gold patch changes at least one non-test `.py` file and gives at least one function-level target under §3.2.
+  - *Draw:* per repository, eligible tasks in instance-id order are shuffled with `random.Random(20261101)` (repositories in alphabetical order) and at most 10 kept. If more than 300 remain, the pooled list is shuffled with the same generator and the first 300 kept. The id list and the collection log (counts at every filter) are committed before any run.
+- **Runs:** Qwen3-4B, Qwen3-32B-FP8 and Gemma 4 E4B; arms G, ET and PL, T = 0.7 seeds 1–5; arm N, seeds 1–2. Harness, metrics and settings as in the main runs.
+- **Estimates:** per model, ET − G and ET − PL with their CIs and sign-flip p (as H1 and H4, unadjusted), and arm N against G (the §6.4 flag).
+- **Wording criterion:** the gain "replicates on post-release tasks" for a model if the ET − G lower bound is > 0; otherwise the estimate is reported as it is.
+- **Contamination comparison (descriptive):** for each model, the main-set and post-release estimates of ET − G and of N side by side. The two sets differ in repositories as well as in date, so the difference is not attributed to contamination alone.
+- **Power:** with 300 tasks, the minimum detectable effect is about √(500/300) ≈ 1.3 times that of the same unadjusted contrast on the 500 main tasks.
+
+**S3. A second harness: the same tools through a shell (block B9).**
+- **Why.** All main results come from one harness (§4). S3 tests whether the tool gain survives a different interface.
+- **Harness (`code/loc_agent.py`, flag `--harness shell`).** Two tools: `bash(command)` and `submit` (unchanged). Commands run in the repository snapshot at the base commit: read-only, no network, 10 s timeout, output rendered to the same 4,000-character budget. Allowed programs: `grep`, `cat`, `head`, `tail`, `sed`, `ls`, `find`, `wc`, `sort`, `uniq`, `awk`, with pipes; any other program gets "command not available". The system prompt is §4.1's with the tool sentence describing the shell. Step cap, `max_tokens`, thinking off, decoding and seeds as in §4.1 and §5.2.
+- **Arms:** SG (the shell only) and SET (the shell plus three commands, `semsearch QUERY`, `find_entity NAME` and `graph_neighbors ENTITY HOPS`, which print exactly the outputs of semantic_search, find_entity and graph_neighbors).
+- **Runs:** Qwen3-4B and Qwen3-32B-FP8, SG and SET, the 500 main tasks, seeds 1–5.
+- **Estimates:** per model, SET − SG with CI and sign-flip p, beside ET − G; and the difference (SET − SG) − (ET − G) with its CI.
+- **Wording criterion:** the gain is "robust to the harness" for a model if the SET − SG lower bound is > 0. Otherwise the paper states that the tool gain depends on the interface for that model.
+- **S1 on B9 (descriptive):** exposure is computed from `path:line` references and printed entity ids in the shell output, mapped to definitions as in §3.2.
+
+**S4. Failure taxonomy (logged data, no new runs; codebook in `FAILURE_CODEBOOK.md`).**
+- **Tier 1, automatic, every failed episode** (Acc@10 = 0) of every block: one category from the codebook's ordered rules (error, no submission, no valid entry, not exposed, exposed but not submitted, partial, ranked out). Reported per model and arm.
+- **Tier 2, hand-coded sample.** Qwen3-4B and Qwen3-32B-FP8, arms G, ET and PL, seed 1, main tasks: 50 failures per model and arm drawn with `random.Random(0)` from the Tier-1 categories *not exposed* and *exposed but not submitted* (300 episodes).
+  - Coded with the codebook's Tier-2 codes, with model and arm hidden and tool names replaced by neutral labels in the sheet.
+  - A second, independent coder codes all 300 episodes. Cohen's κ is reported per code family; disagreements are resolved by discussion, and the pre-discussion κ is the one reported.
+  - The annotation protocol and coder status go in the Responsible NLP checklist (§11).
+
 ## 7. (moved to Paper B, `DESIGN_PAPER_B.md`)
 
 ## 8. (moved to Paper B)
@@ -318,8 +363,10 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 | B5 | thinking on (Qwen3-4B, 14B; G, ET; seeds 1–5) | 10,000 episodes |
 | B6 | H3 extension (Qwen3-4B, 32B; G, ET; 750 tasks; seeds 1–5) | 15,000 episodes |
 | B7 | placebo tools (arm PL; 9 models; seeds 1–5) | 22,500 episodes |
+| B8 | post-release tasks, S2 (Qwen3-4B, 32B, Gemma 4 E4B; G, ET, PL, seeds 1–5; N, seeds 1–2; 300 tasks) | 13,500 episodes + 1,800 single-turn calls |
+| B9 | shell harness, S3 (Qwen3-4B, 32B; SG, SET; seeds 1–5) | 10,000 episodes |
 | X2 | cross-hardware behavioural check (A100) | 2,000 episodes |
-| A | frozen analysis (`runner.py` job REPORT: `analysis_behaviour.py`, cross-hardware behavioural TOST, `report.py`) | CPU |
+| A | frozen analysis (`runner.py` job REPORT: `analysis_behaviour.py`, cross-hardware behavioural TOST, `report.py`); S1, S4 Tier 1 and the S2/S3 estimates | CPU |
 
 ## 14. Hardware, software, budget
 - **Primary platform:** CloudRift, one instance type, one NVIDIA RTX PRO 6000 (96 GB).
@@ -337,6 +384,7 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
   | B5 thinking on (8,192-token turns, 5 seeds) | ~15 |
   | Precompute (main + extension tasks) | ~3 |
   | X2 on A100 | ~3 |
+  | B8 post-release tasks, B9 shell harness (amendment 2026-11-01) | ~50 (from the smoke run's measured cost per episode) |
   | Reruns | ~10 |
   | **Total** | **~77 GPU-h, about \$135 at \$1.75/h** |
 
@@ -382,6 +430,12 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 - **Mid December – January:** analysis and writing.
 
 ## 17. Deviations log
+**2026-11-01: amendment 1, secondary analyses, before any test result (the test set is drawn and B1–B7 are running; no confirmatory output has been read or analysed).** Added §6.6: S1 (exposure/uptake decomposition of the tool gain), S2 (block B8, tasks created after every model's release), S3 (block B9, the same tools through a shell harness) and S4 (failure taxonomy, `FAILURE_CODEBOOK.md`); B8 and B9 in §13 and the budget in §14.
+- **Reason:** to explain the gain rather than only measure it (S1, S4), to rule out training-data exposure directly (S2; §2.2 notes every main task predates every model), and to test the single-harness limitation (S3).
+- **Expected effect on H1–H4:** none. Their data, tests, Holm families and criteria are unchanged; S1–S4 are secondary, outside the Holm families, and B8/B9 use tasks or harnesses that no H1–H4 test uses.
+- **Status:** S2's collection code and S3's shell harness are written after this entry, without changing it; any implementation detail not fixed here is logged below before B8/B9 run.
+- **Manuscript:** the exploratory preprint (arXiv 2610.33958) is superseded by this study, and Paper B's probing is combined with Paper A into one manuscript after the run (header).
+
 **2026-10-31: verification scope, before any data (no test task drawn, no confirmatory run).** On the instance, only Paper A's checks run before and after the smoke run: compile, the `loc_agent`, `hop_depth`, `testset` and `runner` selftests, `test/edge_cases.py`, `test/synth_behaviour.py`; after the smoke run, the render check on every model's trajectories, the GPU fit checks and the failed-jobs check. The Paper B checks in `test/verify_vm.sh` (synthetic probe analysis, the probe claim-report integration test, tiny-model and exact-replay checks, probe and PR6 outputs, `tooldag_*` and `label_audit` selftests) are not run, since Paper A uses none of that code.
 - **Expected effect:** none on H1–H4. Paper B runs its own checks before its own runs.
 - **Smoke-run findings (same date):** (i) the render check's prompt-fidelity conditions (no prompt mismatch, no dropped render) gate the run. Its call-boundary count is a probe requirement and is only reported. In 2 of 81 Gemma 4 E2B turns, the model ended the turn after `call:list_dir()` without `<tool_call|>`. In 7 of 90 Qwen3-0.6B turns, the model apparently wrote `</tool_call>` as ordinary text tokens rather than the special token. vLLM still parsed and executed those calls. The other 7 models had no such turns. (ii) On the development split, B6 reuses B1's tasks, so the H3 merge (B1 + B6) has duplicate task keys and the smoke REPORT job fails. The frozen analysis and report were therefore checked on a copy of the smoke results with B6 task ids relabelled as distinct, which completed for H1–H4. On the test split, the extension tasks are disjoint from the main set by construction (`testset.py`). No code changed.

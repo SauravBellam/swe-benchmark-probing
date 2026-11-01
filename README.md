@@ -10,6 +10,7 @@ A new project: the final, submitted version of Paper 2. No compute has been spen
 |---|---|
 | `DESIGN.md` | **Paper A's frozen design and methodology**: question, data (development / test split, H3 extension), models, harness, hypotheses H1–H3, built-in checks, statistics, claim criteria (§9), cross-hardware check, run blocks, budget, deviations log (§17). |
 | `EXPLORATION.md` | What the earlier exploration (`../Coding_Graphs/`) established and why it shaped the design. Development evidence only, never findings. |
+| `FAILURE_CODEBOOK.md` | Paper A S4: the failure categories (automatic) and the hand-coding scheme, fixed before any test result. |
 | `results/power_analysis/` | Power analysis behind the sample sizes; the development pilot's measured power goes in `pilot/` (5 seeds, 500 + 750 tasks, 1,000 probe trajectories, 600 PR6 units). |
 | `literature.md` | Literature used (Parts C and D of the project literature review, with references). |
 | `code/` | Code for the confirmatory runs (below). |
