@@ -1,0 +1,17 @@
+{
+ "window": [
+  "2026-06-01T00:00:00Z",
+  "2026-10-31T23:59:59Z"
+ ],
+ "repositories": 215,
+ "counts": {
+  "merged PRs": 41736,
+  "issue opened before the window": 1804,
+  "not exactly one closing issue": 27753,
+  "no non-test .py change": 813,
+  "not into the default branch": 5839,
+  "issue opened by a bot": 37,
+  "diff too large for the GitHub API": 8,
+  "candidates": 5482
+ }
+}

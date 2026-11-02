@@ -1,0 +1,1215 @@
+{
+ "seed": 20261101,
+ "cap": 10,
+ "n": 300,
+ "pool": 5482,
+ "eligible": 5221,
+ "eligible_by_repo": {
+  "Archmonger/django-dbbackup": 2,
+  "Azure-Samples/azure-search-openai-demo": 4,
+  "Azure/azure-sdk-for-python": 22,
+  "BerriAI/litellm": 297,
+  "Delgan/loguru": 6,
+  "Flexget/Flexget": 7,
+  "FreeOpcUa/opcua-asyncio": 7,
+  "HypothesisWorks/hypothesis": 14,
+  "IBM/mcp-context-forge": 147,
+  "Kinto/kinto": 7,
+  "Kozea/Radicale": 12,
+  "Kozea/WeasyPrint": 21,
+  "Lightning-AI/LitServe": 3,
+  "MDAnalysis/mdanalysis": 6,
+  "MervinPraison/PraisonAI": 1553,
+  "NVIDIA/garak": 24,
+  "PriorLabs/TabPFN": 15,
+  "PyPSA/PyPSA": 27,
+  "Pyomo/pyomo": 1,
+  "QuantEcon/QuantEcon.py": 9,
+  "SciTools/cartopy": 3,
+  "Textualize/textual": 3,
+  "TorchIO-project/torchio": 4,
+  "Tuxemon/Tuxemon": 1,
+  "a2aproject/a2a-python": 35,
+  "ag2ai/faststream": 26,
+  "aiogram/aiogram": 5,
+  "alandtse/alexa_media_player": 5,
+  "ansible/ansible-lint": 16,
+  "ansible/molecule": 4,
+  "apify/crawlee-python": 17,
+  "authlib/authlib": 4,
+  "aws-cloudformation/cfn-lint": 64,
+  "aws-powertools/powertools-lambda-python": 90,
+  "awslabs/mcp": 13,
+  "beetbox/beets": 33,
+  "beeware/briefcase": 14,
+  "bit-team/backintime": 8,
+  "braindecode/braindecode": 19,
+  "bridgecrewio/checkov": 3,
+  "browser-use/browser-use": 18,
+  "camel-ai/camel": 26,
+  "celery/celery": 41,
+  "celery/django-celery-beat": 2,
+  "celery/kombu": 14,
+  "certbot/certbot": 3,
+  "cloud-custodian/cloud-custodian": 49,
+  "cloudtools/troposphere": 1,
+  "commaai/opendbc": 1,
+  "conan-io/conan": 61,
+  "copier-org/copier": 8,
+  "dbcli/mycli": 10,
+  "dbcli/pgcli": 1,
+  "deepset-ai/haystack": 144,
+  "django-guardian/django-guardian": 9,
+  "django/asgiref": 1,
+  "docling-project/docling": 245,
+  "dottxt-ai/outlines": 9,
+  "dpkp/kafka-python": 4,
+  "dynaconf/dynaconf": 8,
+  "facelessuser/pymdown-extensions": 1,
+  "falconry/falcon": 6,
+  "feast-dev/feast": 37,
+  "feature-engine/feature_engine": 3,
+  "fonttools/fonttools": 13,
+  "freqtrade/freqtrade": 7,
+  "fsspec/filesystem_spec": 18,
+  "geopandas/geopandas": 5,
+  "gitpython-developers/GitPython": 10,
+  "gptme/gptme": 176,
+  "graphistry/pygraphistry": 53,
+  "hgrecco/pint": 11,
+  "home-assistant/supervisor": 23,
+  "huggingface/datasets": 24,
+  "huggingface/huggingface_hub": 80,
+  "huggingface/lerobot": 25,
+  "ibis-project/ibis": 2,
+  "icloud-photos-downloader/icloud_photos_downloader": 4,
+  "ipython/ipython": 11,
+  "jarun/buku": 3,
+  "jazzband/tablib": 1,
+  "joke2k/faker": 11,
+  "jpadilla/pyjwt": 1,
+  "kedro-org/kedro": 25,
+  "keephq/keep": 30,
+  "keon/algorithms": 2,
+  "keras-team/keras": 108,
+  "kubernetes-client/python": 8,
+  "lektor/lektor": 1,
+  "magic-wormhole/magic-wormhole": 1,
+  "mesonbuild/meson": 31,
+  "microsoft/graphrag": 2,
+  "mlco2/codecarbon": 25,
+  "modelcontextprotocol/python-sdk": 30,
+  "networkx/networkx": 12,
+  "nonebot/nonebot2": 1,
+  "octodns/octodns": 7,
+  "olofk/fusesoc": 2,
+  "open-telemetry/opentelemetry-python": 49,
+  "openai/openai-agents-python": 138,
+  "oumi-ai/oumi": 2,
+  "patroni/patroni": 8,
+  "pdm-project/pdm": 31,
+  "pex-tool/pex": 17,
+  "pgmpy/pgmpy": 15,
+  "pipecat-ai/pipecat": 85,
+  "piskvorky/smart_open": 3,
+  "praw-dev/praw": 1,
+  "privacyidea/privacyidea": 61,
+  "psf/black": 26,
+  "pvlib/pvlib-python": 12,
+  "py-pdf/pypdf": 39,
+  "pybamm-team/PyBaMM": 18,
+  "pyca/cryptography": 2,
+  "pydicom/pydicom": 4,
+  "pyinfra-dev/pyinfra": 31,
+  "pyinstaller/pyinstaller": 5,
+  "pymodbus-dev/pymodbus": 14,
+  "pypa/cibuildwheel": 8,
+  "pypa/pipenv": 7,
+  "pypa/pipx": 86,
+  "python-attrs/attrs": 1,
+  "python-babel/babel": 2,
+  "python-pillow/Pillow": 24,
+  "python-poetry/poetry": 5,
+  "python-telegram-bot/python-telegram-bot": 2,
+  "python/mypy": 52,
+  "pytorch/torchtitan": 33,
+  "qtile/qtile": 5,
+  "quantumlib/Cirq": 10,
+  "reata/sqllineage": 2,
+  "reflex-dev/reflex": 115,
+  "rthalley/dnspython": 1,
+  "scikit-learn-contrib/category_encoders": 5,
+  "scrapinghub/dateparser": 2,
+  "sdv-dev/SDV": 19,
+  "shapely/shapely": 1,
+  "simonw/llm": 12,
+  "sissbruecker/linkding": 3,
+  "slackapi/bolt-python": 1,
+  "slackapi/python-slack-sdk": 4,
+  "sooperset/mcp-atlassian": 28,
+  "spesmilo/electrum": 13,
+  "stanfordnlp/dspy": 17,
+  "streamlink/streamlink": 22,
+  "theOehrly/Fast-F1": 3,
+  "theskumar/python-dotenv": 4,
+  "tox-dev/tox": 64,
+  "traceloop/openllmetry": 7,
+  "typeddjango/django-stubs": 10,
+  "urllib3/urllib3": 5,
+  "vacanza/holidays": 21,
+  "vega/altair": 6,
+  "wemake-services/wemake-python-styleguide": 14,
+  "yt-dlp/yt-dlp": 30
+ },
+ "drawn": 300,
+ "excluded": [
+  {
+   "instance_id": "Azure__azure-sdk-for-python-49680",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "Azure__azure-sdk-for-python-48368",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "BerriAI__litellm-41018",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "BerriAI__litellm-45132",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "BerriAI__litellm-49465",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "BerriAI__litellm-48874",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "BerriAI__litellm-48485",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "BerriAI__litellm-47848",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "HypothesisWorks__hypothesis-4949",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "HypothesisWorks__hypothesis-4793",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "IBM__mcp-context-forge-7229",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "IBM__mcp-context-forge-6709",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "IBM__mcp-context-forge-6486",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "IBM__mcp-context-forge-6397",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "IBM__mcp-context-forge-5611",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "IBM__mcp-context-forge-5455",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "IBM__mcp-context-forge-5202",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "IBM__mcp-context-forge-5198",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "IBM__mcp-context-forge-5161",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2832",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2770",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2754",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2718",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2672",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2646",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2640",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2555",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2534",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2520",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2488",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2397",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2167",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2163",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2143",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2112",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2065",
+   "error": "HTTP Error 404: Not Found"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2065",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-1999",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-1906",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-1889",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3945",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3890",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3865",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3805",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3801",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3782",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3691",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3690",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3675",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3673",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3668",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3592",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3569",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3543",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3538",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3513",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3435",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3394",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3387",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3377",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3372",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3226",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3225",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3216",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3194",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3077",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-3002",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2930",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2895",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-2879",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-5209",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-5196",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-5032",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-5006",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-4919",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-4895",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-4769",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-4683",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-4682",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-4671",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-4667",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-4397",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-4393",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-4279",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-4177",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-4129",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-4040",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-4012",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-5983",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-5629",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-5393",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-5325",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "MervinPraison__PraisonAI-5229",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "NVIDIA__garak-2255",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "Pyomo__pyomo-4001",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "a2aproject__a2a-python-1348",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "a2aproject__a2a-python-1198",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "ag2ai__faststream-3007",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "ag2ai__faststream-2951",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "aiogram__aiogram-1934",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "aiogram__aiogram-1845",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "apify__crawlee-python-2097",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "arviz-devs__arviz-2618",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "aws-cloudformation__cfn-lint-4930",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "aws-cloudformation__cfn-lint-4708",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "aws-cloudformation__cfn-lint-4700",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "aws-cloudformation__cfn-lint-4569",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "aws-powertools__powertools-lambda-python-8658",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "aws-powertools__powertools-lambda-python-8519",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "aws-powertools__powertools-lambda-python-8405",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "aws-powertools__powertools-lambda-python-8266",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "beetbox__beets-7075",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "beetbox__beets-6840",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "braindecode__braindecode-1236",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "braindecode__braindecode-1218",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "braindecode__braindecode-1161",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "bridgecrewio__checkov-7658",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "browser-use__browser-use-5552",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "camel-ai__camel-4194",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "celery__celery-10878",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "celery__celery-10676",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "celery__celery-10513",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-11215",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-11214",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-11212",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-11201",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-11195",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-11189",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-11187",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-11178",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-11159",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-11150",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-11013",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-10993",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-10944",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-10926",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-10872",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-10862",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-10861",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "cloud-custodian__cloud-custodian-10831",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "commaai__opendbc-3794",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "commaai__opendbc-3660",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "conan-io__conan-20346",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "deepset-ai__haystack-13240",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "docling-project__docling-4037",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "docling-project__docling-3905",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "dottxt-ai__outlines-1936",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "dottxt-ai__outlines-1913",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "facelessuser__pymdown-extensions-2950",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "falconry__falcon-2703",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "falconry__falcon-2664",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "feast-dev__feast-6763",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "feast-dev__feast-6707",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "fsspec__filesystem_spec-2242",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "fsspec__filesystem_spec-2056",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "gptme__gptme-3437",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "gptme__gptme-3170",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "gptme__gptme-3167",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "gptme__gptme-3157",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "gptme__gptme-4615",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "gptme__gptme-4345",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "gptme__gptme-4275",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "gptme__gptme-4021",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "gptme__gptme-3719",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "hgrecco__pint-2442",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "hgrecco__pint-2434",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "home-assistant__supervisor-7153",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "home-assistant__supervisor-7050",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "home-assistant__supervisor-7022",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "home-assistant__supervisor-6982",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "home-assistant__supervisor-6943",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "huggingface__datasets-8561",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "huggingface__huggingface_hub-5140",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "huggingface__huggingface_hub-4747",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "huggingface__huggingface_hub-4735",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "huggingface__huggingface_hub-4545",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "huggingface__huggingface_hub-4438",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "huggingface__huggingface_hub-4415",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "huggingface__huggingface_hub-4385",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "icloud-photos-downloader__icloud_photos_downloader-1380",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "joke2k__faker-2455",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "joke2k__faker-2453",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "joke2k__faker-2442",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "joke2k__faker-2430",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "jupyterlab__jupyter-ai-1653",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "kedro-org__kedro-5803",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "kedro-org__kedro-5800",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "kedro-org__kedro-5756",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "kedro-org__kedro-5742",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "kedro-org__kedro-5673",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "kedro-org__kedro-5634",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "keras-team__keras-23963",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "keras-team__keras-23866",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "keras-team__keras-23500",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "keras-team__keras-23498",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "keras-team__keras-23482",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "kubernetes-client__python-2727",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "kubernetes-client__python-2725",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "kubernetes-client__python-2687",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "kubernetes-client__python-2616",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "modelcontextprotocol__python-sdk-3679",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "modelcontextprotocol__python-sdk-3625",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "modelcontextprotocol__python-sdk-3613",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "modelcontextprotocol__python-sdk-2924",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "open-telemetry__opentelemetry-python-5798",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "open-telemetry__opentelemetry-python-5703",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "open-telemetry__opentelemetry-python-5436",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "open-telemetry__opentelemetry-python-5399",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "open-telemetry__opentelemetry-python-5353",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "open-telemetry__opentelemetry-python-5327",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "open-telemetry__opentelemetry-python-5309",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "openai__openai-agents-python-5226",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "openai__openai-agents-python-4535",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "openai__openai-agents-python-4470",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pgmpy__pgmpy-3479",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pgmpy__pgmpy-3462",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pgmpy__pgmpy-3460",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pgmpy__pgmpy-3442",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "privacyidea__privacyidea-5720",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "psf__black-5244",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pvlib__pvlib-python-2841",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pvlib__pvlib-python-2793",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pvlib__pvlib-python-2792",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pwr-Solaar__Solaar-3272",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pybamm-team__PyBaMM-5793",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pybamm-team__PyBaMM-5699",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pyca__cryptography-15544",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pyca__cryptography-15501",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pyca__cryptography-15340",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pyca__cryptography-15143",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pydicom__pydicom-2385",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pyinfra-dev__pyinfra-1932",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pyinfra-dev__pyinfra-1865",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pyinfra-dev__pyinfra-1801",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pyinstaller__pyinstaller-9451",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pypa__pipx-2316",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pypa__pipx-2220",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pypa__pipx-2172",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "python-babel__babel-1332",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "python-pillow__Pillow-10254",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "python-pillow__Pillow-10140",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "python__mypy-21988",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "python__mypy-21901",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pytorch__torchtitan-3527",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pytorch__torchtitan-2727",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "pytorch__torchtitan-2726",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "qtile__qtile-6001",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "reflex-dev__reflex-7322",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "reflex-dev__reflex-7133",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "reflex-dev__reflex-7083",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "sissbruecker__linkding-1481",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "sooperset__mcp-atlassian-1584",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "streamlink__streamlink-6948",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "tox-dev__tox-4259",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "traceloop__openllmetry-4571",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "typeddjango__django-stubs-3642",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "typeddjango__django-stubs-3589",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "typeddjango__django-stubs-3572",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "urllib3__urllib3-5102",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "vacanza__holidays-3845",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "vacanza__holidays-3715",
+   "excluded": "no function-level gold target"
+  },
+  {
+   "instance_id": "yt-dlp__yt-dlp-17723",
+   "excluded": "no function-level gold target"
+  }
+ ]
+}
