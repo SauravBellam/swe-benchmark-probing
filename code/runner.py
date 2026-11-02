@@ -14,7 +14,8 @@ B8/B8N post-release tasks, B9 shell harness (Paper A amendment 1; B9 needs LOC_S
 P2 common-input replay , P3 seed replicate + untrained network, P4 PR5 counterfactual replays, P5 PR6 patching;
 X1 / X2 cross-hardware (run on the A100 with --platform a100). P6 (replay-serving agreement) is computed from P1.
   python runner.py all --work WORK --split test [--gpus 0] [--only B1,P1] [--models qwen3-4b,...]
-  Analysis keys: A = Paper A (behaviour analysis, report); AB = Paper B probe analyses (after its freeze)
+  Analysis keys: A = Paper A (behaviour analysis, report); S = Paper A secondary analyses S1-S4 (amendment 1);
+  AB = Paper B probe analyses (after its freeze)
   python runner.py all --work WORK --split dev --smoke          (smoke run: 3 development tasks, every block)
   python runner.py all --work WORK --split test --platform a100 (X1 + X2)
   python runner.py plan --work WORK --split test                (print the job list)"""
@@ -237,6 +238,16 @@ def final_analysis(W, P, a, tags):
     return fn
 
 
+def secondary_analysis(W, P, a):
+    """Paper A S1-S4 (amendment 1): analysis_secondary.py main, and the S4 Tier-2 coding sheets (CPU)"""
+    def fn(gpus, port):
+        log = os.path.join(P["logs"], "analysis_secondary.log"); A = lambda nm: os.path.join(P["analysis"], nm)
+        sh([PY, "analysis_secondary.py", "main", "--results", P["results"], "--graphs", P["graphs"], "--out", A("secondary")]
+           + (["--reps", "500"] if a.smoke else []), log)
+        sh([PY, "analysis_secondary.py", "sheets", "--results", P["results"], "--graphs", P["graphs"], "--out", A("failure_coding")], log)
+    return fn
+
+
 def jobs_for(W, P, a):
     tags = [t for t in (a.models.split(",") if a.models else MD.MODELS)]
     only = set(a.only.split(",")) if a.only else None
@@ -274,6 +285,8 @@ def jobs_for(W, P, a):
             if os.path.exists(os.path.join(P["probe"], f"X1_{t}.npz")): J.append((f"AX1_{t}", 1, [], probe_analysis_job(W, P, a, "X1", t)))
     if want("A") or want("AB"):
         J.append(("REPORT", 0, ["~" + j[0] for j in J], final_analysis(W, P, a, study)))   # ~: wait, success not required
+    if want("S"):   # secondary analyses (amendment 1), after every behaviour block in this run
+        J.append(("SECONDARY", 0, ["~" + j[0] for j in J], secondary_analysis(W, P, a)))
     return J
 
 
@@ -358,7 +371,7 @@ def selftest():
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["all", "plan", "budget", "selftest"]); ap.add_argument("--work")
     ap.add_argument("--split", choices=["dev", "test"], default="dev"); ap.add_argument("--gpus", default="0")
-    ap.add_argument("--only", help="comma list of blocks: B1..B9, B8N, P1..P5, H6, FIT, A, AB, X1, X2"); ap.add_argument("--models")
+    ap.add_argument("--only", help="comma list of blocks: B1..B9, B8N, S, P1..P5, H6, FIT, A, AB, X1, X2"); ap.add_argument("--models")
     ap.add_argument("--platform", choices=["rtxpro6000", "a100"], default="rtxpro6000"); ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--limit", type=int, help="tasks per run (smoke: 3)")
     ap.add_argument("--decodings", help="comma list, e.g. t07_seed1: run only these decodings of each block (pilots)")
