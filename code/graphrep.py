@@ -388,20 +388,25 @@ def struct_pred(B, mu, sd, H, I, J):
     Z = ((H - mu) / sd) @ B; return ((Z[I] - Z[J]) ** 2).sum(1)
 
 
-def dspr(pred, D, sel):
-    """mean over trajectories (>= 5 pairs, non-constant distance) of the Spearman correlation of pred with the true distance"""
+def dspr(pred, D, sel, target=None):
+    """mean over trajectories (>= 5 pairs, non-constant target) of the Spearman correlation of pred with the true distance
+    (or another per-pair target, e.g. the distance residual after the covariates)"""
     import numpy as np
     from scipy.stats import spearmanr
-    out = []
+    tgt = D.dist if target is None else target; out = []
     for t_ in np.unique(D.ti[sel]):
         m = sel[D.ti[sel] == t_]
-        if len(m) >= 5 and len(set(D.dist[m])) > 1: out.append(spearmanr(pred[m], D.dist[m])[0])
+        if len(m) >= 5 and len(set(tgt[m])) > 1 and len(set(pred[m])) > 1: out.append(spearmanr(pred[m], tgt[m])[0])
     return float(np.nanmean(out)) if out else float("nan")
 
 
 def struct_estimands(D, a):
-    """structural distance probe vs surface covariates: DSpr(covariates), DSpr(probe), DSpr(covariates + probe) and the
-    gain, per fold (probe fitted on half the training tasks, the ridge combination on the other half), corrected t"""
+    """structural distance probe beyond the surface covariates. Estimand (primary): DSpr_partial, the within-trajectory
+    Spearman correlation of the probe's predicted distance with the residual of the true distance after a ridge regression
+    on the covariates (the probe fitted on half of the training tasks, the ridge on the other half, both scored on the
+    held-out fold). The probe is fitted without the test tasks, so under the null the estimand is centred on 0; a
+    difference of two cross-validated correlations is not (a covariates-only fit to noise is biased negative out of
+    sample). Also reported: DSpr of the covariates, of the probe, and of their ridge combination. Corrected t over folds."""
     import numpy as np
     from sklearn.linear_model import Ridge
     if len(D.y) < 50 or len(set(D.g)) < 10: return {"error": "too few pairs or tasks"}
@@ -417,7 +422,8 @@ def struct_estimands(D, a):
             pc[te], pb[te], pp[te] = rc.predict(D.P[te]), rb.predict(np.c_[D.P[te], sp(te)]), sp(te)
             vals["DSpr_covariates"].append(dspr(pc, D, te)); vals["DSpr_probe"].append(dspr(pp, D, te))
             vals["DSpr_covariates_plus_probe"].append(dspr(pb, D, te))
-            vals["gain"].append(vals["DSpr_covariates_plus_probe"][-1] - vals["DSpr_covariates"][-1])
+            resid = np.zeros(len(D.y)); resid[te] = D.dist[te] - pc[te]
+            vals["DSpr_partial"].append(dspr(pp, D, te, target=resid))
     out = {"n_pairs": int(len(D.y)), "n_tasks": int(len(set(D.g)))}
     for k, v in vals.items():
         m, ci, p = tp.corrected_t(v); out[k] = {"est": m, "ci": ci, "p": p, "n_folds": len(v)}

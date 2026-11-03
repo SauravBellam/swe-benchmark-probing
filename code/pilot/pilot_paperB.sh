@@ -3,7 +3,8 @@
 #   bash code/pilot/pilot_paperB.sh WORK [models]     default models: qwen3-1.7b,qwen3-4b,qwen3-32b-fp8,gemma-e4b
 #   env: N_TRAJ (1000) QA_ITEMS (400) NAV_UNITS (300) H6_UNITS (150) REPS (5) PERMS (10) CONTROL_MODEL (qwen3-4b)
 # Steps (each leaves WORK/pilot_b/logs/done_<step>, so a rerun resumes; a failed step is logged and the rest continue):
-#   agent   B1 (G, E, T, ET) and B7 (PL), seed 1, development tasks
+#   agent   B1 (G, E, T, ET), B2 (N), B7 (PL) and M (GI, GIP, ETM), seed 1, development tasks
+#   mechanism  Part 1: exposure effect, conversion (headroom) contrast, masking, substitution, termination
 #   per model: extract (entity states) -> analyze (+ probe subspaces) -> qa-run (+ DAS, heads) -> navigate -> stats
 #              P1 extraction -> tool-output probe (H5) -> its erasure test (H6)          [secondary]
 #   control: the untrained network (CONTROL_MODEL, random weights) through extract + analyze
@@ -26,7 +27,10 @@ hf_of() { python -c "import models; print(models.hf_id('$1'))"; }
 stamp "Paper B pilot: models $MODELS, commit $(git rev-parse --short HEAD), n_traj $N_TRAJ, qa $QA_ITEMS, nav $NAV_UNITS, reps $REPS"
 step selftest python graphrep.py selftest
 step synthetic python test/synth_graphrep.py --reps 3 --perms 3
-step agent python runner.py all --work "$PW" --split dev --gpus 0 --only B1,B7 --models "$MODELS" --decodings t07_seed1
+step synthetic_mechanism python test/synth_mechanism.py "$PW/synth_mechanism"
+step harness_selftest python loc_agent.py --selftest
+step agent python runner.py all --work "$PW" --split dev --gpus 0 --only B1,B2,B7,M --models "$MODELS" --decodings t07_seed1
+step mechanism python analysis_mechanism.py --results "$PW/results" --graphs "$PW/graphs" --out "$A/mechanism.json" --reps 5000
 step qa_build python graphrep.py qa-build --data "$PW/data/verified.parquet" --repos "$PW/repos" --graphs "$PW/graphs" --out "$G/qa_items.jsonl" --items "$QA_ITEMS"
 
 for tag in ${MODELS//,/ }; do
@@ -63,14 +67,24 @@ python - "$PW" "$OUT" <<'EOF'
 import glob, json, os, shutil, sys
 PW, OUT = sys.argv[1], sys.argv[2]; A = f"{PW}/analysis"; S = {}
 J = lambda p: json.load(open(p)) if os.path.exists(p) else None
-est = lambda e: None if not isinstance(e, dict) or e.get("est") is None else [round(e["est"], 4)] + [round(c, 4) for c in e.get("ci", [])]
+def est(e):
+    if not isinstance(e, dict): return None
+    v, ci = (e.get("est"), e.get("ci")) if e.get("est") is not None else (e.get("delta"), e.get("ci95"))
+    return None if v is None else [round(v, 4)] + [round(c, 4) for c in (ci or [])]
+mech = J(f"{A}/mechanism.json")
+if mech:
+    for tag, o in mech["per_model"].items():
+        s = S.setdefault(tag, {}); s["mechanism"] = {k: (est(v) if isinstance(v, dict) and "delta" in v else v) for k, v in o.items()
+                                                    if k in ("M1_exposure_effect", "M1_conversion", "tool_gain_ET_minus_G", "M2_masking_ET_minus_ETM")}
+        s["mechanism"]["decomposition"] = o.get("D_decomposition"); s["mechanism"]["termination"] = o.get("M4_termination")
+    S["size_contrasts"] = mech["size_contrasts"]
 for p in sorted(glob.glob(f"{A}/graphrep_*.json")):
     tag = os.path.basename(p)[9:-5]; r = next(iter(J(p).values())); s = S.setdefault(tag, {})
     for k in ("G1_true_unseen", "G2_shown_graph", "G3_placebo_shown_given_true", "G3_placebo_true_given_shown", "G5_first_mention_true_unseen"):
         v = r.get(k) or {}; s[k] = {"n_pairs": v.get("n_pairs"), "pos": v.get("pos"), "D_rel": est(v.get("D_rel")), "D_node": est(v.get("D_node")),
                                     "by_arm": v.get("by_arm"), "error": v.get("error"),
                                     "iso_selectivity": (v.get("isomorphic_relabelling_control") or {}).get("selectivity")}
-    g4 = r.get("G4_structural_distance") or {}; s["G4_structural_distance"] = {k: est(g4.get(k)) for k in ("DSpr_covariates", "DSpr_probe", "DSpr_covariates_plus_probe", "gain")}
+    g4 = r.get("G4_structural_distance") or {}; s["G4_structural_distance"] = {k: est(g4.get(k)) for k in ("DSpr_partial", "DSpr_covariates", "DSpr_probe", "DSpr_covariates_plus_probe")}
     s["extraction_check"] = r.get("check"); s["edge_counts"] = r.get("edge_counts")
 for p in sorted(glob.glob(f"{A}/qa_*.json")):
     tag = os.path.basename(p)[3:-5]; q = J(p); s = S.setdefault(tag, {})

@@ -1,5 +1,5 @@
 """Synthetic validation of graphrep's pair estimands (CPU). Trajectories of 10-16 entities with planted states and labels:
-  relational  adjacency from latent positions (z_i . z_j > threshold); states carry z  -> D_rel > 0, structural gain > 0
+  relational  adjacency from latent positions (z_i . z_j > threshold); states carry z  -> D_rel > 0, structural partial correlation > 0
   node        adjacency from per-entity propensities only; states carry the propensity -> D_node > 0, D_rel ~ 0
   surface     adjacency equals the same-line covariate; states are noise              -> D_rel ~ 0, D_node ~ 0
   null        labels and states independent                                           -> D_rel ~ 0, D_node ~ 0
@@ -36,6 +36,7 @@ def make(kind, seed=0):
     return {"XE": np.array(XE, dtype=object)}, {"model": "synthetic", "trajs": trajs}
 
 
+sg_make = make
 EXPECT = {"relational": (True, None), "node": (False, True), "surface": (False, False), "null": (False, False)}   # (D_rel > 0, D_node > 0)
 
 if __name__ == "__main__":
@@ -48,11 +49,13 @@ if __name__ == "__main__":
                 "auroc": {k: round(v, 3) for k, v in r["auroc"].items()}}
         if kind == "relational":
             line["selectivity_iso"] = r["isomorphic_relabelling_control"]["selectivity"]
-            s = gr.struct_estimands(D, args); line["struct_gain"] = [round(s["gain"]["est"], 3)] + [round(c, 3) for c in s["gain"]["ci"]]
-            if not s["gain"]["ci"][0] > 0: bad.append((kind, "struct_gain"))
+            s = gr.struct_estimands(D, args); line["struct_partial"] = [round(s["DSpr_partial"]["est"], 3)] + [round(c, 3) for c in s["DSpr_partial"]["ci"]]
+            if not s["DSpr_partial"]["ci"][0] > 0: bad.append((kind, "struct_partial"))
         if kind == "null":
-            s = gr.struct_estimands(D, args); line["struct_gain"] = round(s["gain"]["est"], 3)
-            if s["gain"]["ci"][0] > 0: bad.append((kind, "struct_gain_on_null"))
+            for sd_ in (0, 1, 2):   # calibration: three independent null data sets must not give a positive partial correlation
+                zn, Mn = sg_make("null", sd_); sn = gr.struct_estimands(gr.pairs(zn, Mn, "adj_nc"), args)
+                line.setdefault("struct_partial_null", []).append([round(sn["DSpr_partial"]["est"], 3)] + [round(c, 3) for c in sn["DSpr_partial"]["ci"]])
+                if sn["DSpr_partial"]["ci"][0] > 0: bad.append((kind, "struct_partial_on_null", sd_))
         print(kind, json.dumps(line), flush=True)
         if erel is not None and got_rel != erel: bad.append((kind, "D_rel", got_rel))
         if enode is not None and got_node != enode: bad.append((kind, "D_node", got_node))

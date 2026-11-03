@@ -27,6 +27,7 @@ import models as MD
 PY = sys.executable
 SEEDS5 = [f"t07_seed{s}" for s in range(1, 6)]   # no greedy runs: batched greedy decoding is not reproducible (DESIGN 5.2)
 SEEDS2 = ["t07_seed1", "t07_seed2"]
+SEEDS3 = [f"t07_seed{s}" for s in range(1, 4)]
 # block -> (models, arms, decodings, prompt variants, thinking)
 BLOCKS = {"B1": (MD.STUDY, "G,E,T,ET", SEEDS5, ["main"], False),
           "B2": (MD.STUDY, "N", SEEDS2, ["main"], False),
@@ -38,6 +39,7 @@ BLOCKS = {"B1": (MD.STUDY, "G,E,T,ET", SEEDS5, ["main"], False),
           # amendment 1 (2026-11-01, before any test result): S2 post-release tasks (B8, B8N), S3 shell harness (B9)
           "B8": (["qwen3-4b", "qwen3-32b-fp8", "gemma-e4b"], "G,ET,PL", SEEDS5, ["main"], False),
           "B8N": (["qwen3-4b", "qwen3-32b-fp8", "gemma-e4b"], "N", SEEDS2, ["main"], False),
+          "M": (MD.STUDY, "GI,GIP,ETM", SEEDS3, ["main"], False),   # Paper B exposure arms (DESIGN_PAPER_B 5.1)
           "B9": (["qwen3-4b", "qwen3-32b-fp8"], "SG,SET", SEEDS5, ["main"], False),
           "X2": (["qwen3-4b"], "G,ET", ["t07_seed1", "t07_seed2"], ["main"], False)}
 GPU_MEM, THINK_MAX_TOKENS = 0.85, 8192
@@ -258,7 +260,7 @@ def jobs_for(W, P, a):
             if want("X1"): J.append((f"X1_{t}", gp(t), [], probe_job(W, P, a, "X1", t)))
         if want("X2"): J.append(("X2_qwen3-4b", 1, [], behaviour_job(W, P, a, "X2", "qwen3-4b")))
         return J
-    for b in ("B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8N", "B9"):
+    for b in ("B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8N", "B9", "M"):
         for t in BLOCKS[b][0]:
             if t in tags and want(b): J.append((f"{b}_{t}", gp(t), [], behaviour_job(W, P, a, b, t)))
     study = [t for t in tags if t in MD.STUDY]
@@ -321,7 +323,7 @@ def schedule(J, gpus, log_path):
     return done, failed
 
 
-PLANNED = {"B7": 500 * 5, "B1": 500 * 4 * 5, "B2": 500 * 2, "B3": 500 * 4 * 2, "B4": 500 * 2 * 5 * 2, "B5": 500 * 2 * 5, "B6": 750 * 2 * 5,
+PLANNED = {"M": 500 * 3 * 3, "B7": 500 * 5, "B1": 500 * 4 * 5, "B2": 500 * 2, "B3": 500 * 4 * 2, "B4": 500 * 2 * 5 * 2, "B5": 500 * 2 * 5, "B6": 750 * 2 * 5,
            "X2": 500 * 2 * 2, "P1": 1000, "H6": int(H6_UNITS), "P2": 900, "P3": 2000, "P4": 2000, "P5": 600, "X1": 1000}   # per model: episodes or trajectories / units
 
 

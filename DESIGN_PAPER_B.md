@@ -1,10 +1,40 @@
-# Paper B: how coding agents represent the repository's code graph, and whether they use it (design in development, NOT frozen)
+# Paper B: why structural tools help small coding agents more than large ones, and how the agents take the tools in (design in development, NOT frozen)
 
-**Question.** When a coding agent explores a repository, does its internal state hold a representation of the code graph (which definition calls, imports, inherits or contains which), where does that representation come from (what the tools showed, or what the model already knows), and does the agent's behaviour depend on it? Every claim of representation is paired with a causal test.
+**Question.** Paper A found that the tool gain (ET − G) is larger for small models than for large ones in both families (H2: mean(Qwen3-1.7B, 4B) − 32B = +0.063, 95% CI [0.039, 0.089]; Gemma 4 E2B/E4B − 12B = +0.062 [0.037, 0.087]), and that the gain comes from what the tools return, not from having them (H4; `~/work/analysis/behaviour/behaviour_analysis.json`). Paper B asks **why**, and answers with interventions:
+1. **Exposure headroom.** Do large models gain less because they already find the gold location with grep (exposure in G: Qwen3-0.6B 0.05, 4B 0.37, 32B 0.63, Gemma 12B 0.86), so the tools have less to add?
+2. **Uptake.** Or do they convert a shown answer less well, and why: is the shown answer not registered in the state, or registered but not acted on?
+3. **Substitution.** Or do they already know the answer, so that the tool's information is redundant?
+4. **Termination.** Or do they fail to finish (Gemma 4 12B: 55% of episodes never submit, 51% hit the step cap)?
+5. **How the tools are internalised.** What the state holds of the code graph the tools show, and whether the agent's actions depend on it.
 
-**Status.** In development. It runs after Paper A's confirmatory run, on Paper A's frozen trajectories, and is combined with Paper A into one manuscript. A development pilot on SWE-bench Verified (`code/pilot/pilot_paperB.sh`) fixes the open choices listed in §6; then the design is frozen and registered before any test-set trajectory is analysed. Code: `code/graphrep.py` (this design), `code/tooldag_probe.py` and `code/tooldag_causal.py` (the secondary tool-output tests, §5.4).
+**Status.** In development; after Paper A's run, combined with Paper A into one manuscript. The development pilot (`code/pilot/pilot_paperB.sh`, SWE-bench Verified) fixes the open choices (§6); then the design is frozen and registered before any Paper B run on the test set. Code: `code/analysis_mechanism.py` and the exposure arms in `code/loc_agent.py` (part 1), `code/tooldag_probe.py` and `code/tooldag_causal.py` (part 2), `code/graphrep.py` (parts 2 and 3).
 
-**Prior work this builds on.** Structural probes recover graph structure from hidden states (Hewitt and Manning 2019; for reasoning graphs, Zhong et al., arXiv 2601.17593); static-analysis structure is causally editable in code models (Rajput et al., arXiv 2610.39489, with Qwen2.5 as an exception on several measures); graphs given in context reorganise representations (Park et al., arXiv 2501.00070), with causal evidence on whether that is structure inference or local copying (Kowalyshyn et al., arXiv 2605.08405). None of these studies an agent that reads a real repository's graph through tools, and none has a placebo that randomises the graph shown.
+**What Paper A's data suggest (descriptive; exposure is post-treatment, so not causal).** A two-factor split of ET − G into an exposure part (the gold is shown more often) and an uptake part (a shown gold is submitted more often): Qwen3-0.6B 0.056 + 0.002; 4B 0.070 + 0.030; 8B 0.048 + 0.020; 14B 0.028 + 0.044; 32B 0.022 + 0.003; Gemma E2B 0.054 + 0.026; E4B 0.033 + 0.033; 12B 0.001 + 0.010. Large models have little exposure headroom left, and their uptake (P(correct | shown) 0.41 for Qwen3-32B, 0.25 for Gemma 12B) is not improved by the tools.
+
+**Prior work on the internal parts.** Structural probes (Hewitt and Manning 2019; reasoning graphs: Zhong et al., arXiv 2601.17593); causally editable static-analysis structure in code models (Rajput et al., arXiv 2610.39489); in-context graph representations (Park et al., arXiv 2501.00070; Kowalyshyn et al., arXiv 2605.08405).
+
+## Part 1: behavioural mediation by intervention (the causal core)
+**Arms** (`loc_agent.py`; block M of `runner.py`; all 9 models, the 500 test tasks, seeds 1–3; Paper A's G, ET and N runs are reused):
+- **GI:** the G tools; before the agent's first turn, one scripted grep whose output is the definition lines of every gold definition (up to 3) and random distractors (definitions whose short name is unique in the repository), 10 lines, in grep's own format.
+- **GIP:** identical, with the gold lines replaced by further distractors from the same seeded draw (same line count, same other lines, same slot order).
+- **ETM:** the ET tools, with every semantic_search / find_entity / graph_neighbors line that shows a gold definition replaced by a random definition (the placebo rewrite, gold lines only); grep and read_file unchanged.
+
+**Estimands per model** (`analysis_mechanism.py`; paired within task over the shared seeds; percentile bootstrap and sign-flip p over tasks):
+- **M1, the effect of exposure:** GI − GIP, on the tasks where a function or class gold exists. Holm over 9 models.
+- **M1h, the headroom test (primary for H2):** conversion c per model, the slope through the origin of the task-level M1 on the task's unexposed share (1 − the model's own exposure rate in G and GIP, 8 episodes). Exposure headroom predicts equal conversion across sizes: the size contrast mean(1.7B, 4B) − 32B of c covers 0, while the M1 and tool-gain contrasts are positive. A positive conversion contrast means small models also convert better (uptake); negative, large models convert better (headroom alone understates the gap). Gemma replication: mean(E2B, E4B) − 12B. Validated on synthetic data in both directions (`test/synth_mechanism.py`).
+- **M2, the share through the gold:** ET − ETM and (ET − ETM)/(ET − G). Holm over 9 models.
+- **M3, substitution:** M1 and the tool gain on tasks the model answers with no repository access (arm N, either seed) vs the rest.
+- **M4, termination:** submit rates by arm, GI − GIP in the submit rate, and uptake among submitting episodes (separates "saw it but never answered" from "answered without it").
+- **Descriptive:** the exposure / uptake split above, and the gain predicted from the change in exposure times the measured conversion, against the observed gain.
+
+## Part 2: uptake inside the model (why a shown answer is or is not used)
+- **Registration:** the tool-output probe (§2b below, H5): does the state at the response that showed the gold register it, beyond surface cues; does that state predict a correct episode?
+- **Use:** its erasure test (H6): remove the "gold shown" direction across that response vs a random direction; outcome the log-probability of submitting the gold.
+- **Reading a tool output at all:** the controlled graph questions with interchange interventions, DAS and attention-head ablation (§5.1). A model that answers these well but has low uptake in episodes fails at deciding, not at reading.
+- **Per size:** each estimate per model, then the size contrasts as in Part 1. The question for H2: does registration, use or reading decline with size where uptake does?
+
+## Part 3: how the graph tools are internalised (§§2–5 below)
+The code-graph probes (G1–G5), the controlled graph questions (C1), erasure of the graph subspace during navigation (C2) and rewiring the shown edge (C3).
 
 ## 1. What the development data already show (`results/power_analysis/pilot/`, `EXPLORATION.md` §6)
 - **Per-call information is strong and grows with size.** Per-call features + position decode rule-B dependency labels at AUROC 0.79 / 0.93 / 0.94 (Qwen3-0.6B / 4B / 32B).
@@ -12,7 +42,7 @@
 - **The earlier static code-graph probe** (exploration, 4B and 8B only) showed the same pattern: mostly per-entity or lexical signal.
 - **A closing-token interchange patch has no measurable effect** on later calls (Y2 0.0004 nats; Y3 0 of 98). Information must be removed from the whole output, not one token.
 
-## 2. Data
+## 2. Data (Parts 2 and 3)
 - **Trajectories.** Own-model trajectories of Paper A: block B1 seed 1 (arms G, E, T, ET) and block B7 seed 1 (arm PL), all 9 models; up to 1,000 per model (the P1 sampling rule: at least two answered calls, round-robin over arms, `random.Random(0)`). Pilot: the same blocks on the development tasks.
 - **Replay.** One forward pass over the trajectory's history before its final turn (the exact tokens the server saw, rendered by the model's chat template), with hidden states captured at 7 relative depths (0, .22, .44, .64, .78, .89, 1.0).
 - **Entity mentions.** Every code-entity id in the rendered history after the issue (`path.py:Qualified.name`, or a file path) that is a node of the task's code graph. Token positions come from re-tokenising the rendered text; a trajectory whose re-tokenisation differs is dropped and counted. Up to 40 distinct entities per trajectory (a seeded random sample beyond that). An entity's **state** is the residual at the last token of its last mention; its first mention is kept as well.
@@ -27,7 +57,7 @@
 - **G1 (primary), the true graph where it was never shown.** Label: call / import / inherit adjacency; pairs whose edge was not displayed and is not readable from the names. A positive D_rel means the state carries code-graph relations that the context did not state: prior knowledge of the repository or inference from code the agent read.
 - **G2, the shown graph.** Label: shown adjacency, non-placebo arms; beyond the same-line covariate (so beyond "both were printed on one line").
 - **G3, placebo decorrelation (which graph does the state follow?).** In PL trajectories: shown adjacency with true adjacency as a covariate, and true adjacency with shown adjacency as a covariate. The shown edges are random by construction, so the two are separated by randomisation.
-- **G4, structural distance probe** (Hewitt and Manning): ||Bᵀ(h_i − h_j)||² fitted to the true hop distance; within-trajectory Spearman correlation (DSpr) of covariates alone, of the probe, and of covariates + probe (probe fitted on half of the training tasks, the combination on the other half); the gain is the estimand.
+- **G4, structural distance probe** (Hewitt and Manning): ||Bᵀ(h_i − h_j)||² fitted to the true hop distance; estimand: the within-trajectory Spearman correlation of the probe's predicted distance with the residual of the true distance after a ridge regression on the covariates (probe on half of the training tasks, ridge on the other half, both scored on held-out tasks). Also reported: the Spearman correlation (DSpr) of the covariates, of the probe and of their combination. A difference of two cross-validated correlations is not used as the estimand: in the synthetic null it gave a false positive, because a covariates-only fit to noise is biased negative out of sample.
 - **G5, first vs last mention.** G1 at each entity's first mention: is the relation present when the entity first appears, or only after the context has shown more?
 - **Breakdowns (descriptive):** by arm (G, E, T, ET, PL), by depth, all edge types.
 
@@ -49,9 +79,9 @@ All estimands for the 9 models, reported per size with CIs; a WLS summary slope 
 **5.4 Secondary: tool outputs.** The tool-output probe (does the state register that a response showed the gold location; does that predict use) and its erasure test, as specified in §2b below (labels H5, H6).
 
 ## 6. Development pilot and the choices it fixes
-`bash code/pilot/pilot_paperB.sh WORK` (models Qwen3-1.7B, 4B, 32B-FP8, Gemma 4 E4B; B1 and B7 seed 1 on the development tasks; every step above; the untrained-network control on Qwen3-4B). Results: `results/power_analysis/pilot_paperB/`. Fixed after the pilot, before the freeze:
+`bash code/pilot/pilot_paperB.sh WORK` (models Qwen3-1.7B, 4B, 32B-FP8, Gemma 4 E4B; blocks B1, B2, B7 and M at seed 1 on the development tasks; every step of Parts 1–3; the untrained-network control on Qwen3-4B). Results: `results/power_analysis/pilot_paperB/`. Fixed after the pilot, before the freeze:
 1. Feasibility per model: trajectories kept (offsets aligned, at least 3 entities), pairs and positives per estimand, follow events, controlled items answerable.
-2. Effect sizes and the sample sizes for 80% power at the Holm level over 9 models (G1, C1, C2, C3).
+2. Effect sizes and the sample sizes for 80% power at the Holm level over 9 models (M1, M1h, M2, G1, C1, C2, C3, H6), including the number of seeds for block M.
 3. The primary depth set for C1 and C2, and the DAS rank.
 4. Which controlled item types enter the confirmatory test: a type whose clean accuracy is near chance cannot show a causal effect and is reported descriptively only.
 5. Whether G5 and the per-depth breakdown stay in the confirmatory set.
@@ -60,6 +90,10 @@ All estimands for the 9 models, reported per size with CIs; a WLS summary slope 
 ## 7. Claims (draft; fixed at the freeze)
 | Claim | Criterion |
 |---|---|
+| Being shown the gold location causes correct answers (M1) | GI − GIP: Holm-adjusted p < 0.05 over 9 models and CI > 0 |
+| The size difference in tool gain is exposure headroom (M1h) | the conversion contrast's 95% CI covers 0 (and is within ±0.05: equivalence margin fixed at the freeze from the pilot's precision) while the tool-gain contrast is > 0 |
+| Small models also convert better (uptake) | the conversion contrast's CI > 0 |
+| The tool gain passes through showing the gold (M2) | ET − ETM: Holm-adjusted p < 0.05, CI > 0 |
 | The state encodes the true graph beyond what was shown and beyond the surface (G1) | D_rel: Holm-adjusted p < 0.05 over 9 models and CI > 0; selectivity over the relabelling control > 0 |
 | The state tracks the graph it was shown (G2, G3 shown) | as G1, for the shown label (in PL: beyond true adjacency) |
 | The model uses a graph subspace to answer graph questions (C1) | probe or DAS subspace minus random of equal rank: Holm-adjusted p < 0.05, CI > 0 |

@@ -67,6 +67,14 @@ ARMS = {"N": [],   # no repository access: one turn, submit only (tool_choice=re
 # PL (placebo, Paper A H4): the ET tools with identical names, schemas and output format, but every entity the structural
 # tools show is a random definition of the same repository -> tool presence and action budget kept, information removed
 ARMS["PL"] = list(ARMS["ET"])
+# Paper B exposure arms (DESIGN_PAPER_B 5.1): the mediator "the gold location is shown" set by the harness, within task.
+#   GI   the G tools; before the agent's first turn, one scripted grep whose output is the definition lines of every gold
+#        definition (up to 3) and random distractors, 10 lines, in grep's own format
+#   GIP  identical, with the gold lines replaced by further distractors (same seed, so the other lines are the same)
+#   ETM  the ET tools, with every line of semantic_search / find_entity / graph_neighbors that shows a gold definition
+#        replaced by a random definition (the placebo rewrite, applied to the gold lines only)
+ARMS["GI"] = list(ARMS["G"]); ARMS["GIP"] = list(ARMS["G"]); ARMS["ETM"] = list(ARMS["ET"])
+INJECT_K, INJECT_GOLD_MAX = 10, 3
 PLACEBO_TOOLS = {"semantic_search", "find_entity", "graph_neighbors"}
 # S3 (Paper A amendment 2026-11-01): the same information through a shell. Arms SG / SET have one tool, bash(command),
 # run in a read-only snapshot of the task's .py files (what G's tools see); SET adds the ET tools as three commands.
@@ -188,6 +196,7 @@ class Repo:
         self.embedder = embedder
         self.issue_words = set()   # set per episode by run_agent; ranks compressed / closure / scripted expansions
         self.placebo_key = None    # set per episode by run_agent for arm PL
+        self.mask_gold, self.mask_key = None, None   # set per episode by run_agent for arm ETM
         self.shell_arm, self.snap_key, self.snap = None, None, None   # shell arms: set by run_agent / one()
 
     def overlap(self, nid):
@@ -377,6 +386,45 @@ class Repo:
             out.append(((m.group(1) if m else "") + f"{e}  {self.sig(e)}", {e}))
         return out
 
+    def mask(self, name, args, items):
+        """ETM: each line whose node set holds a gold definition gets the placebo rewrite (a random definition of this
+        repository, seeded by the episode key and the call); every other line is unchanged"""
+        rng = random.Random(hashlib.sha1(json.dumps([self.mask_key, name, args], sort_keys=True, default=str).encode()).hexdigest())
+        pool = [e for e in self.ents if e not in self.mask_gold] or self.ents
+        out = []
+        for line, nids in items:
+            if not (set(nids) & self.mask_gold): out.append((line, nids)); continue
+            e = rng.choice(pool); m = HOP_RE.match(line)
+            out.append(((m.group(1) if m else "") + f"{e}  {self.sig(e)}", {e}))
+        return out
+
+    def def_line(self, nid):
+        """line number of the def / class statement of a definition (after its decorators)"""
+        k, short, path, s, e = self.nodes[nid]
+        for i in range(s, min(e, s + 50) + 1):
+            if re.match(r"\s*(async\s+def|def|class)\s", self.lines[path][i - 1]): return i
+        return s
+
+    def inject(self, gold, with_gold, key):
+        """GI / GIP: (grep arguments, the output lines in grep's format, node ids shown). Distractors: definitions whose
+        short name is unique in the repository and that are not gold, drawn with a seed shared by GI and GIP"""
+        rng = random.Random(hashlib.sha1(json.dumps(key, default=str).encode()).hexdigest())
+        uniq = sorted(n for n in self.ents if self.nodes[n][0] in ("function", "class") and n not in gold
+                      and len(self.by_name.get(self.nodes[n][1], [])) == 1)
+        dis = rng.sample(uniq, min(INJECT_K, len(uniq)))
+        g = sorted(x for x in gold if x in self.nodes and self.nodes[x][0] != "file")[:INJECT_GOLD_MAX] if with_gold else []
+        n = len(dis) if with_gold is None else min(INJECT_K, len(dis))   # GI and GIP always show the same number of lines
+        picks = (g + dis[:max(n - len(g), 0)])[:max(n, len(g))] if g else dis[:n]
+        order = list(range(INJECT_K)); rng.shuffle(order)               # the same slot order in GI and GIP
+        picks = [picks[i] for i in order if i < len(picks)]
+        names = sorted({self.nodes[n][1] for n in picks})
+        args = {"pattern": r"(def|class) (" + "|".join(re.escape(x) for x in names) + r")\b"}
+        lines = []
+        for n in picks:
+            path = self.nodes[n][2]; i = self.def_line(n)
+            lines.append(f"{path}:{i}: {self.lines[path][i - 1].strip()[:160]}")
+        return args, "\n".join(lines) or "no matches", set(picks)
+
     def call(self, name, args):
         """-> (text exactly as shown to the model, node ids on the shown lines)."""
         try:
@@ -384,6 +432,7 @@ class Repo:
         except (TypeError, ValueError) as e:
             items = [(f"bad arguments for {name}: {e}", ())]
         if self.placebo_key is not None and name in PLACEBO_TOOLS: items = self.placebo(name, args, items)
+        if self.mask_gold and name in PLACEBO_TOOLS: items = self.mask(name, args, items)
         shown, rev, n = [], set(), 0
         budget = GRAPH_OBS if name in GRAPH_TOOLS else OBS_CHARS
         for line, nids in items:
@@ -490,6 +539,17 @@ def run_agent(repo, issue, arm, gold, url, model):
     repo.issue_words, scripted = words(issue), None
     repo.placebo_key = [hashlib.sha1(issue.encode()).hexdigest(), SEED] if arm == "PL" else None   # scripted: (entity, nodes shown) of the first graph_neighbors call
     force = arm == "N"   # arm N: the single turn must call submit
+    repo.mask_gold = set(gold) if arm == "ETM" else None
+    repo.mask_key = [hashlib.sha1(issue.encode()).hexdigest(), SEED]
+    if arm in ("GI", "GIP"):   # Paper B exposure arms: one scripted grep before the agent's first turn
+        args, text, rev = repo.inject(gold, arm == "GI", [hashlib.sha1(issue.encode()).hexdigest(), SEED])
+        g = rev & gold; revealed |= g
+        if g: first_hit = 0
+        msgs.append({"role": "assistant", "content": "", "tool_calls": [{"id": "scripted_inject", "type": "function",
+                     "function": {"name": "grep", "arguments": json.dumps(args)}}]})
+        msgs.append({"role": "tool", "tool_call_id": "scripted_inject", "content": text})
+        steps.append({"step": -1, "scripted": True, "tool": "grep", "args": args, "n_revealed": len(rev), "gold_revealed": sorted(g),
+                      "injected": sorted(rev), "obs_chars": len(text), "bad_args": False})
     for step in range(1 if arm == "N" else MAX_STEPS):  # MAX_STEPS can be raised with --max-steps (B-cap)
         t0 = time.time()
         forced_tool = seq[fpos] if fpos < len(seq) else None
@@ -628,6 +688,23 @@ def selftest():
     t, rev = r.call("find_entity", {"name": "run"}); assert "pkg/a.py:Base.run" in rev, t
     t, rev = r.call("graph_neighbors", {"entity": "pkg/b.py:helper"}); assert "pkg/b.py:deep" in rev and "calls" in t, t
     t, rev = r.call("read_file", {"path": "pkg/a.py", "start": 3, "end": 4}); assert rev == {"pkg/a.py:Base.run"}, rev
+    # Paper B exposure arms
+    gold = {"pkg/b.py:deep"}
+    a1, t1, r1 = r.inject(gold, True, ["k", 1]); a0, t0, r0 = r.inject(gold, False, ["k", 1])
+    assert "pkg/b.py:4: def deep():" in t1 and "pkg/b.py:deep" in r1 and "pkg/b.py:deep" not in r0, (t1, t0)
+    assert r1 - gold <= r0 and len(r0) == len(r1) == 3, (r0, r1)   # same distractors and line count (3 non-gold unique defs here)
+    for line in t1.split("\n"): assert re.search(a1["pattern"], line.split(": ", 1)[1]), (a1, line)    # the pattern matches its own output
+    assert r.inject(gold, True, ["k", 2])[1] != t1 or len(r1) < 3                                          # another seed, another draw
+    r.mask_gold, r.mask_key = gold, ["k"]
+    t, rev = r.call("graph_neighbors", {"entity": "pkg/b.py:helper"}); assert "pkg/b.py:deep" not in rev and "--calls-->" in t, t
+    t2, rev2 = r.call("grep", {"pattern": r"def deep"}); assert rev2 == gold      # grep and read_file are never masked
+    r.mask_gold = None
+    real_chat = globals()["chat"]   # the selftest declares `global chat` further down; swap through globals() here
+    globals()["chat"] = lambda *a_, **k_: {"choices": [{"message": {"role": "assistant", "tool_calls": [{"id": "s", "function": {"name": "submit", "arguments": '{"locations": ["pkg/b.py:deep"]}'}}]}, "finish_reason": "stop"}], "usage": {}}
+    res = run_agent(r, "deep returns 1", "GI", gold, "u", "m"); res0 = run_agent(r, "deep returns 1", "GIP", gold, "u", "m")
+    globals()["chat"] = real_chat
+    assert res["messages"][3]["tool_call_id"] == "scripted_inject" and res["gold_revealed"] == ["pkg/b.py:deep"] and res["first_gold_step"] == 0
+    assert res0["gold_revealed"] == [] and res["steps"][0]["scripted"] and res0["messages"][2]["tool_calls"][0]["function"]["name"] == "grep"
     assert r.call("list_dir", {"path": ""})[0].startswith("pkg/")
     for root in (".", "./", "/", " . "): assert r.call("list_dir", {"path": root})[0].startswith("pkg/"), root
     assert r.call("list_dir", {"path": "./pkg"})[0] == r.call("list_dir", {"path": "pkg"})[0]
