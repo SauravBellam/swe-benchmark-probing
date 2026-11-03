@@ -4,8 +4,6 @@
 
 **Companion paper.** The representation question (how agents represent tools internally, with a causal test) is Paper B, designed separately in `DESIGN_PAPER_B.md`. Sections 7 and 8 moved there; the numbering here is kept so cross-references stay valid. Paper A has no probing: it is the behavioural study and its causal placebo arm (H4). Paper B is run after Paper A's confirmatory run and the two are combined into one manuscript; Paper A's claims and criteria are unchanged by that.
 
-**Target venue (internal planning only):** ACL via ARR, Interpretability & Analysis of Models for NLP track, January 2027 cycle. Long paper: 8 pages plus Limitations, the Responsible NLP checklist and appendices.
-
 **Status: FROZEN (v3, 2026-10-31).** Commit tagged `paper-a-freeze-v3`; the hash is recorded in `FREEZE.md` and, once registered, on OSF.
 - Once frozen, it is fixed by a git commit (hash and date recorded here and in the paper). Every later change goes in the deviations log (§17) with its date, reason and expected effect.
 
@@ -281,7 +279,7 @@ Pre-specified, reported with CIs, and outside the Holm families of §10. None of
 - **Tier 2, hand-coded sample.** Qwen3-4B and Qwen3-32B-FP8, arms G, ET and PL, seed 1, main tasks: 50 failures per model and arm drawn with `random.Random(0)` from the Tier-1 categories *not exposed* and *exposed but not submitted* (300 episodes).
   - Coded with the codebook's Tier-2 codes, with model and arm hidden and tool names replaced by neutral labels in the sheet.
   - A second, independent coder codes all 300 episodes. Cohen's κ is reported per code family; disagreements are resolved by discussion, and the pre-discussion κ is the one reported.
-  - The annotation protocol and coder status go in the Responsible NLP checklist (§11).
+  - The annotation protocol and coder status are reported in the paper's reproducibility and ethics statement (§11).
 
 ## 7. (moved to Paper B, `DESIGN_PAPER_B.md`)
 
@@ -335,7 +333,7 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
   - a test set not screened like Verified;
   - 32B in FP8;
   - the cross-hardware results of §12.
-- **Responsible NLP checklist:** compute (GPU-hours, hardware), the annotation protocol and annotator status, licenses, and the artifact release.
+- **Reproducibility and ethics statement:** compute (GPU-hours, hardware), the annotation protocol and annotator status, licenses, and the artifact release.
 
 ## 12. Cross-hardware reproducibility (equivalence) check (reported in the appendix)
 **Question.** Would the results change on different GPU hardware? All confirmatory numbers come from one platform (one RTX PRO 6000, 96 GB), which removes hardware as a source of variation *within* the study. This check tests whether the results *reproduce* on a second GPU type, an NVIDIA A100 80 GB VM (CloudRift) set up with the same scripts (`setup_instance.sh`, then `runner.py --platform a100`); no notebooks. GPU type is known to affect numerics (Du et al., TMLR 2026).
@@ -430,6 +428,8 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 - **Mid December – January:** analysis and writing.
 
 ## 17. Deviations log
+**2026-11-03: target venue removed (editorial; no test result read).** The internal-planning line naming a target venue (formerly under the title) was removed, and the two references to that venue's checklist now say "reproducibility and ethics statement" (§6.6 S4, §11). No hypothesis, test, criterion, analysis or run changes.
+
 **2026-11-02: secondary-analysis code and the B9 sandbox (no test result read).** `code/analysis_secondary.py` implements S1–S4 as fixed in §6.6 and `FAILURE_CODEBOOK.md`: `main` (S1 decomposition with a task bootstrap and the WLS size trend of `report.py`; S2 and S3 estimates with `analysis_behaviour`'s paired bootstrap and sign-flip test; S4 Tier 1 over every block), `sheets` (the Tier-2 sample and blinded sheets; tool names replaced by per-episode random labels) and `kappa`. It runs as runner key `S` (job `SECONDARY`) and does not change the frozen `REPORT` job. On the instance, the sandbox user `locsandbox` was created and checked: commands run as that user, with no network, cannot read the work directory or write the results, and time out after 10 s; the harness selftests pass there with GNU tools.
 
 **2026-11-01: B8 task set collected (no model run on it).** 41,736 merged PRs in the window across the 215 repositories; excluded: 27,753 without exactly one closing issue, 5,839 not into the default branch, 1,804 with the issue opened before the window, 37 with a bot-opened issue, 813 without a non-test `.py` change, 8 diffs too large for the API. 5,482 candidates; 5,221 eligible in 155 repositories (1 file-fetch error, excluded); 300 drawn. Committed: `data/postrelease.parquet`, `postrelease_ids.txt`, `postrelease_repos.txt` and the two logs. The 30 MB candidate pool is not committed; `post-collect` regenerates it, though issues and PRs edited later on GitHub can differ.
