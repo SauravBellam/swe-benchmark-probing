@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Paper B development pilot (DESIGN_PAPER_B.md 6), on the instance, development set (SWE-bench Verified) only.
+# Paper B development pilot (DESIGN_PAPER_B.md 6), development set (SWE-bench Verified) only. Phase 1 (PHASE=direction,
+# default) is the direction check: is the size gap there and is it causally exposure headroom? Its verdict goes to
+# results/power_analysis/pilot_paperB/DIRECTION.md. PHASE=full then runs Parts 2 and 3.
 #   bash code/pilot/pilot_paperB.sh WORK [models]     default models: qwen3-1.7b,qwen3-4b,qwen3-32b-fp8,gemma-e4b
 #   env: N_TRAJ (1000) QA_ITEMS (400) NAV_UNITS (300) H6_UNITS (150) REPS (5) PERMS (10) CONTROL_MODEL (qwen3-4b)
 # Steps (each leaves WORK/pilot_b/logs/done_<step>, so a rerun resumes; a failed step is logged and the rest continue):
@@ -25,12 +27,46 @@ step() {   # step NAME cmd...: skipped when done; logs exit code and seconds
 hf_of() { python -c "import models; print(models.hf_id('$1'))"; }
 
 stamp "Paper B pilot: models $MODELS, commit $(git rev-parse --short HEAD), n_traj $N_TRAJ, qa $QA_ITEMS, nav $NAV_UNITS, reps $REPS"
-step selftest python graphrep.py selftest
-step synthetic python test/synth_graphrep.py --reps 3 --perms 3
 step synthetic_mechanism python test/synth_mechanism.py "$PW/synth_mechanism"
 step harness_selftest python loc_agent.py --selftest
-step agent python runner.py all --work "$PW" --split dev --gpus 0 --only B1,B2,B7,M --models "$MODELS" --decodings t07_seed1
+# ---- phase 1, direction check (PHASE=direction, the default): is the size gap there, and is it causally exposure headroom?
+# Qwen3-1.7B, 4B and 32B (the H2 contrast); arms G and ET (B1), N (B2) and GI, GIP, ETM (M), seeds 1-3; about 7,500 episodes a model
+DIR_MODELS=${DIR_MODELS:-qwen3-1.7b,qwen3-4b,qwen3-32b-fp8}; PHASE=${PHASE:-direction}
+step direction_agent python runner.py all --work "$PW" --split dev --gpus 0 --only B1,B2,M --arms G,ET,N,GI,GIP,ETM --models "$DIR_MODELS" \
+     --decodings t07_seed1,t07_seed2,t07_seed3
 step mechanism python analysis_mechanism.py --results "$PW/results" --graphs "$PW/graphs" --out "$A/mechanism.json" --reps 5000
+python - "$A/mechanism.json" "$OUT/DIRECTION.md" <<'EOF'
+# The decision rule, fixed before the data: which way Paper B goes.
+import json, sys
+R = json.load(open(sys.argv[1])); S = R["size_contrasts"]["qwen"]; P = R["per_model"]
+g, c, m1 = S["tool_gain"], S["M1h_conversion_headroom_check"], {m: P[m]["M1_exposure_effect"] for m in P}
+lo = lambda e: (e.get("ci95") or [None, None])[0]; hi = lambda e: (e.get("ci95") or [None, None])[1]
+gap = lo(g) is not None and lo(g) > 0
+expo = all(lo(e) is not None and lo(e) > 0 for e in m1.values())
+if not gap:
+    verdict = "NO SIZE GAP on the development set (tool-gain contrast CI covers 0): pivot Paper B to how the tools are represented (Part 3)."
+elif not expo:
+    verdict = "GAP, BUT FORCED EXPOSURE DOES NOT HELP every model: the gap is not explained through exposure; pivot to Part 3 (and Part 2 uptake)."
+elif lo(c) is not None and lo(c) > 0:
+    verdict = "GAP WITH A CONVERSION DIFFERENCE: small models also convert a shown answer better. Paper B = Part 1 + Part 2 (why large models do not use what they see)."
+elif hi(c) is not None and hi(c) < 0:
+    verdict = "GAP, LARGE MODELS CONVERT BETTER: exposure headroom more than explains the gap. Paper B = Part 1 (headroom), with Part 2 secondary."
+else:
+    verdict = "GAP EXPLAINED BY EXPOSURE HEADROOM (conversion equal across sizes within the CI). Paper B = Part 1 as the causal answer, Part 2 for uptake."
+L = ["# Direction check (development set)", "", f"**Verdict:** {verdict}", "",
+     f"- tool-gain contrast mean(1.7B, 4B) - 32B: {g.get('delta')} {g.get('ci95')}",
+     f"- conversion contrast (headroom check): {c.get('delta')} {c.get('ci95')}; conversion per model: {c.get('conversion')}",
+     f"- exposure effect GI - GIP: " + ", ".join(f"{m} {e.get('delta')} {e.get('ci95')}" for m, e in m1.items()),
+     f"- masking ET - ETM: " + ", ".join(f"{m} {P[m]['M2_masking_ET_minus_ETM'].get('delta')}" for m in P),
+     "", "Development data, one pilot: a direction, not a finding. The confirmatory Paper B run is on another instance, after the freeze."]
+open(sys.argv[2], "w").write("\n".join(L) + "\n"); print("\n".join(L))
+EOF
+[ "$PHASE" = direction ] && { stamp "direction check done -> $OUT/DIRECTION.md (PHASE=full runs Parts 2 and 3)"; exit 0; }
+
+# ---- phase 2 (PHASE=full): Parts 2 and 3 on the remaining blocks
+step selftest python graphrep.py selftest
+step synthetic python test/synth_graphrep.py --reps 3 --perms 3
+step agent python runner.py all --work "$PW" --split dev --gpus 0 --only B1,B7 --models "$MODELS" --decodings t07_seed1
 step qa_build python graphrep.py qa-build --data "$PW/data/verified.parquet" --repos "$PW/repos" --graphs "$PW/graphs" --out "$G/qa_items.jsonl" --items "$QA_ITEMS"
 
 for tag in ${MODELS//,/ }; do

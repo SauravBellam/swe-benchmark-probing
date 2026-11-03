@@ -125,9 +125,11 @@ def behaviour_job(W, P, a, block, tag):
                     out = os.path.join(P["results"], block, tag, run_name(dec, v, think))
                     data, depth = ((P["data_ext"], P["depth_ext"]) if block == "B6" else (P["data_post"], P["depth_post"])
                                    if block in ("B8", "B8N") else (P["data"], P["depth"]))
+                    arms_run = ",".join(x for x in arms.split(",") if not a.arms or x in a.arms.split(","))
+                    if not arms_run: continue
                     cmd = [PY, "loc_agent.py", "--data", data, "--depth", depth, "--repos", P["repos"], "--graph-cache", P["graphs"],
                            "--emb-cache", os.path.join(P["results"], block, tag, "emb_cache.npz"), "--url", srv.url, "--model", MD.hf_id(tag),
-                           "--per-bucket", "0", "--arms", arms, "--workers", str(MD.MODELS[tag][5]), "--prompt-variant", v, "--out", out]
+                           "--per-bucket", "0", "--arms", arms_run, "--workers", str(MD.MODELS[tag][5]), "--prompt-variant", v, "--out", out]
                     cmd += [] if think else ["--no-think"]
                     cmd += ["--max-tokens", str(THINK_MAX_TOKENS)] if think else []
                     cmd += ["--temperature", "0.7", "--seed", dec.split("seed")[1]]
@@ -377,6 +379,7 @@ def main():
     ap.add_argument("--platform", choices=["rtxpro6000", "a100"], default="rtxpro6000"); ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--limit", type=int, help="tasks per run (smoke: 3)")
     ap.add_argument("--decodings", help="comma list, e.g. t07_seed1: run only these decodings of each block (pilots)")
+    ap.add_argument("--arms", help="comma list, e.g. G,ET: run only these arms of each block (pilots)")
     a = ap.parse_args()
     if a.cmd == "selftest": return selftest()
     if a.cmd == "budget": return budget(a.work, paths(a.work, a.split))
