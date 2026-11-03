@@ -34,6 +34,7 @@
 - **Per size:** each estimate per model, then the size contrasts as in Part 1. The question for H2: does registration, use or reading decline with size where uptake does?
 
 ## Part 3: how the graph tools are internalised (§§2–5 below)
+**Moving to manuscript 2** (a standalone paper on how agents internalise tool outputs, on its own instance; pilot: `PHASE=representation bash code/pilot/pilot_paperB.sh WORK`). It stays specified here until its own design document exists; manuscript 1 then cites it and does not report its estimands.
 The code-graph probes (G1–G5), the controlled graph questions (C1), erasure of the graph subspace during navigation (C2) and rewiring the shown edge (C3).
 
 ## 1. What the development data already show (`results/power_analysis/pilot/`, `EXPLORATION.md` §6)

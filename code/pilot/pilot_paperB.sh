@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Paper B development pilot (DESIGN_PAPER_B.md 6), development set (SWE-bench Verified) only. Phase 1 (PHASE=direction,
 # default) is the direction check: is the size gap there and is it causally exposure headroom? Its verdict goes to
-# results/power_analysis/pilot_paperB/DIRECTION.md. PHASE=full then runs Parts 2 and 3.
-#   bash code/pilot/pilot_paperB.sh WORK [models]     default models: qwen3-1.7b,qwen3-4b,qwen3-32b-fp8,gemma-e4b
+# results/power_analysis/pilot_paperB/DIRECTION.md. Manuscript 1 runs on the first instance; manuscript 2 on its own.
+#   PHASE=direction      bash code/pilot/pilot_paperB.sh WORK   manuscript 1 (Paper B Part 1): is the size gap exposure headroom?
+#   PHASE=uptake         bash code/pilot/pilot_paperB.sh WORK   manuscript 1 (Paper B Part 2): tool-output probe and erasure
+#   PHASE=representation bash code/pilot/pilot_paperB.sh WORK   manuscript 2 (its own instance): how the tools are represented
+#   [models] default: qwen3-1.7b,qwen3-4b,qwen3-32b-fp8,gemma-e4b (Gemma 4 is gated: hf auth login first)
 #   env: N_TRAJ (1000) QA_ITEMS (400) NAV_UNITS (300) H6_UNITS (150) REPS (5) PERMS (10) CONTROL_MODEL (qwen3-4b)
 # Steps (each leaves WORK/pilot_b/logs/done_<step>, so a rerun resumes; a failed step is logged and the rest continue):
 #   agent   B1 (G, E, T, ET), B2 (N), B7 (PL) and M (GI, GIP, ETM), seed 1, development tasks
@@ -15,7 +18,10 @@ set -uo pipefail
 WORK=${1:?usage: pilot_paperB.sh WORK [models]}; MODELS=${2:-qwen3-1.7b,qwen3-4b,qwen3-32b-fp8,gemma-e4b}
 N_TRAJ=${N_TRAJ:-1000}; QA_ITEMS=${QA_ITEMS:-400}; NAV_UNITS=${NAV_UNITS:-300}; H6_UNITS=${H6_UNITS:-150}
 REPS=${REPS:-5}; PERMS=${PERMS:-10}; CONTROL_MODEL=${CONTROL_MODEL:-qwen3-4b}
-CODE=$(cd "$(dirname "$0")/.." && pwd); PW="$WORK/pilot_b"; OUT="$CODE/../results/power_analysis/pilot_paperB"
+PHASE=${PHASE:-direction}
+CODE=$(cd "$(dirname "$0")/.." && pwd)
+if [ "$PHASE" = representation ]; then PW="$WORK/pilot_rep"; OUT="$CODE/../results/power_analysis/pilot_representation"   # manuscript 2
+else PW="$WORK/pilot_b"; OUT="$CODE/../results/power_analysis/pilot_paperB"; fi                                         # manuscript 1
 mkdir -p "$PW"/{analysis,logs,probe,graphrep} "$OUT"
 for d in data repos graphs hop; do [ -e "$PW/$d" ] || ln -s "$WORK/$d" "$PW/$d"; done
 LOG="$PW/logs/pilot.log"; G="$PW/graphrep"; A="$PW/analysis"; cd "$CODE"
@@ -31,7 +37,8 @@ step synthetic_mechanism python test/synth_mechanism.py "$PW/synth_mechanism"
 step harness_selftest python loc_agent.py --selftest
 # ---- phase 1, direction check (PHASE=direction, the default): is the size gap there, and is it causally exposure headroom?
 # Qwen3-1.7B, 4B and 32B (the H2 contrast); arms G and ET (B1), N (B2) and GI, GIP, ETM (M), seeds 1-3; about 7,500 episodes a model
-DIR_MODELS=${DIR_MODELS:-qwen3-1.7b,qwen3-4b,qwen3-32b-fp8}; PHASE=${PHASE:-direction}
+DIR_MODELS=${DIR_MODELS:-qwen3-1.7b,qwen3-4b,qwen3-32b-fp8}
+if [ "$PHASE" = direction ]; then
 step direction_agent python runner.py all --work "$PW" --split dev --gpus 0 --only B1,B2,M --arms G,ET,N,GI,GIP,ETM --models "$DIR_MODELS" \
      --decodings t07_seed1,t07_seed2,t07_seed3
 step mechanism python analysis_mechanism.py --results "$PW/results" --graphs "$PW/graphs" --out "$A/mechanism.json" --reps 5000
@@ -61,19 +68,22 @@ L = ["# Direction check (development set)", "", f"**Verdict:** {verdict}", "",
      "", "Development data, one pilot: a direction, not a finding. The confirmatory Paper B run is on another instance, after the freeze."]
 open(sys.argv[2], "w").write("\n".join(L) + "\n"); print("\n".join(L))
 EOF
-[ "$PHASE" = direction ] && { stamp "direction check done -> $OUT/DIRECTION.md (PHASE=full runs Parts 2 and 3)"; exit 0; }
+stamp "direction check done -> $OUT/DIRECTION.md"; exit 0
+fi
 
-# ---- phase 2 (PHASE=full): Parts 2 and 3 on the remaining blocks
-step selftest python graphrep.py selftest
-step synthetic python test/synth_graphrep.py --reps 3 --perms 3
+# ---- PHASE=uptake (manuscript 1, Paper B Part 2, first instance) / PHASE=representation (manuscript 2, its own instance)
+REP=$([ "$PHASE" != uptake ] && echo 1); UPT=$([ "$PHASE" != representation ] && echo 1)
+[ -n "$REP" ] && step selftest python graphrep.py selftest
+[ -n "$REP" ] && step synthetic python test/synth_graphrep.py --reps 3 --perms 3
 step agent python runner.py all --work "$PW" --split dev --gpus 0 --only B1,B7 --models "$MODELS" --decodings t07_seed1
-step qa_build python graphrep.py qa-build --data "$PW/data/verified.parquet" --repos "$PW/repos" --graphs "$PW/graphs" --out "$G/qa_items.jsonl" --items "$QA_ITEMS"
+[ -n "$REP" ] && step qa_build python graphrep.py qa-build --data "$PW/data/verified.parquet" --repos "$PW/repos" --graphs "$PW/graphs" --out "$G/qa_items.jsonl" --items "$QA_ITEMS"
 
 for tag in ${MODELS//,/ }; do
   hf=$(hf_of "$tag"); R1="$PW/results/B1/$tag/t07_seed1"; R7="$PW/results/B7/$tag/t07_seed1"; T="$G/traces_$tag.jsonl"; RS="$G/results_$tag.jsonl"
   [ -f "$R1/traces.jsonl" ] || { stamp "$tag: no B1 trajectories, skipped"; continue; }
   cat "$R1/traces.jsonl" $( [ -f "$R7/traces.jsonl" ] && echo "$R7/traces.jsonl" ) > "$T"
   cat "$R1/results.jsonl" $( [ -f "$R7/results.jsonl" ] && echo "$R7/results.jsonl" ) > "$RS"
+  if [ -n "$REP" ]; then
   step "extract_$tag" python graphrep.py extract --model "$hf" --traces "$T" --results "$RS" --graphs "$PW/graphs" --n "$N_TRAJ" --out "$G/E_$tag.npz"
   step "analyze_$tag" python graphrep.py analyze --inputs "$G/E_$tag.npz" --graphs "$PW/graphs" --out "$A/graphrep_$tag.json" \
        --subspaces "$G/S_$tag.npz" --reps "$REPS" --perms "$PERMS"
@@ -82,7 +92,9 @@ for tag in ${MODELS//,/ }; do
   [ -f "$G/S_$tag.npz" ] && step "navigate_$tag" python graphrep.py navigate --model "$hf" --traces "$T" --results "$RS" --graphs "$PW/graphs" \
        --subspaces "$G/S_$tag.npz" --units "$NAV_UNITS" --out "$G/NAV_$tag.json" \
     && step "nav_stats_$tag" python graphrep.py stats --nav "$G/NAV_$tag.json" --out "$A/nav_$tag.json"
-  # secondary: tool-output probe (H5) and its erasure test (H6) on B1 trajectories
+  fi
+  [ -z "$UPT" ] && continue
+  # Paper B Part 2 (manuscript 1): tool-output probe (H5) and its erasure test (H6): tool-output probe (H5) and its erasure test (H6) on B1 trajectories
   step "P1_$tag" python tooldag_probe.py extract --traces "$R1/traces.jsonl" --results "$R1/results.jsonl" --model "$hf" --n "$N_TRAJ" --out "$PW/probe/P1_$tag.npz" \
     && step "H5_$tag" python tooldag_probe.py analyze-responses --inputs "$PW/probe/P1_$tag.npz" --labels gold,uptake --graphs "$PW/graphs" --core \
          --reps "$REPS" --perms "$PERMS" --out "$A/probe_resp_$tag.json" \
@@ -92,7 +104,7 @@ for tag in ${MODELS//,/ }; do
 done
 
 # control: the untrained network, same trajectories as CONTROL_MODEL
-if [ -f "$G/traces_$CONTROL_MODEL.jsonl" ]; then
+if [ -n "$REP" ] && [ -f "$G/traces_$CONTROL_MODEL.jsonl" ]; then
   step "extract_rand_$CONTROL_MODEL" python graphrep.py extract --model "$(hf_of "$CONTROL_MODEL")" --traces "$G/traces_$CONTROL_MODEL.jsonl" \
        --results "$G/results_$CONTROL_MODEL.jsonl" --graphs "$PW/graphs" --n "$N_TRAJ" --random-init --out "$G/Erand_$CONTROL_MODEL.npz" \
     && step "analyze_rand_$CONTROL_MODEL" python graphrep.py analyze --inputs "$G/Erand_$CONTROL_MODEL.npz" --graphs "$PW/graphs" --core \
