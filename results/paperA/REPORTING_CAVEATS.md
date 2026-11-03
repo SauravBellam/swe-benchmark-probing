@@ -1,0 +1,112 @@
+# Paper A: caveats the paper must report (B1–B7 confirmatory run)
+
+This file is **not** part of the registered design. `DESIGN.md` stays as frozen. It lists each caveat that the design (§6.4, §9, §11, §17), or the B1–B7 results read against it, requires the paper to state. Each item gives the measured values and the rule that makes it mandatory.
+
+**Source.** Frozen analysis job `REPORT` of the B1–B7 run on one RTX PRO 6000. Checkout `d334ed3` (frozen code `1465981` + test ids), finished 2026-11-03 16:43 UTC. 170,500 episodes, 0 failed jobs, 0 tasks without a code graph.
+- `analysis/report.json` (md5 `ea624c27f2da820a88659b5901aba426`)
+- `analysis/behaviour/behaviour_analysis.json` (md5 `42daaaa36151a850f7f1376583286e72`)
+
+Both files are kept with the run outputs; the analysis is released with the paper (§11). Metric: canonical function Acc@10 unless stated. Per-task paired differences over seeds 1–5, 500 main tasks.
+
+## 1. Registration timing
+- The design was frozen (v3 `e53529b`, 2026-10-31) and amendment 1 committed (`efde40c`, 2026-11-01) before any test result.
+- The OSF registration was submitted on 2026-11-03. That was **after** the B1–B7 runs had finished, but **before any confirmatory output was opened**. The paper should state both dates.
+- The registration is public, not embargoed. Under double-blind review, cite it through an anonymised view-only link or "withheld for review".
+
+## 2. Memorisation flag (§6.4, mandatory)
+Arm N (issue only, no tools) scores more than half of arm G (seeds 1–2), with G ≥ 0.05, for **Qwen3-1.7B, 4B, 8B and 32B-FP8**:
+
+| Model | N | G |
+|---|---|---|
+| Qwen3-1.7B | 0.059 | 0.094 |
+| Qwen3-4B | 0.071 | 0.117 |
+| Qwen3-8B | 0.092 | 0.154 |
+| Qwen3-32B-FP8 | 0.161 | 0.285 |
+
+- Not flagged: Qwen3-14B (0.124 vs 0.288) and every Gemma 4 model (N ≤ 0.031).
+- Qwen3-0.6B is not applicable (G = 0.014 < 0.05).
+- §6.4 requires H1 and H2 to be reported **with and without flagged models**. **TODO:** the without-flagged version is not in `report.json` and must be computed with the frozen functions on the same data.
+  - H2's primary contrast uses 1.7B, 4B and 32B, which are all flagged. So H2 without flagged models has no Qwen3 contrast left, and the Gemma replication (no flagged models) becomes the unflagged evidence for H2.
+
+## 3. Format validity drives part of the canonical gain (§6.4, mandatory)
+On episodes with at least one valid submitted entry (`H1_canonical_valid_only`), the ET − G gains shrink:
+
+| Model | ET − G | 95% CI | Holm-supported |
+|---|---|---|---|
+| Qwen3-0.6B | +0.023 | [−0.070, 0.128] | no |
+| Qwen3-1.7B | +0.020 | [−0.020, 0.061] | no |
+| Qwen3-4B | +0.024 | [−0.012, 0.061] | no |
+| Qwen3-8B | +0.026 | [−0.005, 0.057] | no |
+| Qwen3-14B | +0.052 | [0.029, 0.075] | yes |
+| Qwen3-32B-FP8 | +0.009 | [−0.012, 0.029] | no |
+| Gemma E2B | +0.078 | [0.052, 0.104] | yes |
+| Gemma E4B | +0.060 | [0.039, 0.082] | yes |
+| Gemma 12B | −0.005 | [−0.035, 0.024] | no |
+
+- Grep-arm episodes of small Qwen3 models rarely produce a valid entry. For example, valid-episode share for G vs ET: 0.066 vs 0.322 at Qwen3-0.6B, 0.353 vs 0.699 at 1.7B.
+- Part of the small-Qwen3 tool gain is therefore the tools printing exact ids the model can copy. The placebo (H4) prints ids in the same format and still loses to ET, so the H4 information effect is not explained by formatting alone.
+- Both versions must be reported (§6.4).
+
+## 4. Hop-0-excluded sensitivity (§6.4, mandatory)
+Without hop-0 tasks, the ET − G gain stays Holm-supported for:
+- Qwen3 0.6B, 1.7B, 4B, 8B and 14B
+- Gemma E2B and E4B
+
+It is not supported for Qwen3-32B-FP8 (+0.028, CI [0.002, 0.055]) or Gemma 12B (+0.018).
+
+Several E and T results drop out:
+- E: 14B and 32B
+- T: 0.6B, 1.7B, 8B, 14B, Gemma E2B and Gemma E4B
+
+## 5. Gemma 4 12B rarely submits
+- No submission in 53–57% of episodes in every arm. Step-cap hits are 49–53%.
+- Its null results for H1 (E −0.009, T −0.012, ET +0.012) and H4 (+0.012, CI [−0.002, 0.028]) should be reported with this failure rate beside them. They show that the tools do not help this model within the 30-step budget; they do not show that the tools are uninformative for it.
+- The exploration had already seen this model rarely submit (`EXPLORATION.md`).
+
+## 6. H3 not supported, and prompt-dependent (§6.3, §6.4, §9)
+- Qwen3-4B-ET − Qwen3-32B-G = −0.046 over 1,250 tasks, CI [−0.063, −0.030]. The one-sided lower bound is −0.060, past the −0.05 margin, so **non-inferiority is not shown**.
+- Wording check (500 main tasks):
+
+  | Prompt | Estimate | Lower bound | Direction holds? |
+  |---|---|---|---|
+  | main | −0.074 | −0.096 | no |
+  | p1 | −0.043 | −0.066 | yes |
+  | p2 | −0.004 | −0.026 | yes |
+
+- So the result is also **prompt-dependent** (`holds_under_all_prompts = false`). The paper reports the estimate as it is, with no claim.
+
+## 7. Thinking mode (§6.4, pre-registered wording required)
+- Qwen3-4B: gain with thinking on is +0.052 vs +0.101 off (difference −0.048, CI [−0.074, −0.023]).
+- Qwen3-14B: +0.048 vs +0.073 (difference −0.025, CI [−0.053, 0.002]).
+- Both are flagged `depends_on_thinking`. The paper must state that **the tool benefit depends on thinking mode**. The gain stays positive with thinking on for both models.
+
+## 8. H1 arms and models not supported (§9: report as they are)
+After Holm (27 tests):
+- Qwen3-1.7B T: Holm p 0.078
+- Qwen3-14B T: Holm p 0.074
+- Qwen3-32B-FP8 T: Holm p 0.27
+- Qwen3-32B-FP8 ET: +0.026, CI [0.007, 0.045], Holm p 0.056. This is a near miss and is reported as not supported.
+- All three Gemma 12B arms
+
+## 9. H4 details
+- Supported for 8 of 9 models. Not for Gemma 12B (§5 above).
+- The placebo alone **hurts** two models:
+  - Qwen3-1.7B: PL − G = −0.020, CI [−0.036, −0.004]
+  - Gemma E2B: PL − G = −0.044, CI [−0.063, −0.027]
+- For those two models the information share is above 1 (1.26 and 1.55): random tool outputs mislead them. The share should be read with PL − G beside it, as §6.3 specifies.
+
+## 10. Other robustness results to report
+- **FP8 vs BF16 (Qwen3-14B):** no arm differs. Differences range from −0.021 to +0.007, and every CI includes 0.
+- **Cross-hardware equivalence (§12, X2 on an A100): not run yet.** Until it is, the "results do not depend on the GPU" claim (§9) cannot be made. The paper must either run it or state that all results come from one GPU type.
+
+## 11. Implementation and environment notes already logged in DESIGN §17
+These are listed in §17 and should be mentioned in the appendix:
+- **Paper A checks only:** the Paper B probe checks were not run.
+- **`python3.12-dev` was installed on the instance.**
+- **Smoke-run findings:**
+  - Some models (Gemma E2B, Qwen3-0.6B) occasionally closed a tool call without the end token; vLLM still parsed those calls. Only the prompt-fidelity part of the render check gates the run.
+  - In the dev smoke run, B6 reused B1's tasks, so the dev H3 merge was duplicated.
+- **The embedding cache is rebuilt per block and model, and the rebuild is not bit-identical.** In a stress test, the top-10 search results changed in 0.6% of searches.
+
+## 12. Not yet available (amendment 1)
+S1–S4 (blocks B8 and B9 and the secondary analyses) are running on the same instance. Their caveats are added here when the job `SECONDARY` finishes.
