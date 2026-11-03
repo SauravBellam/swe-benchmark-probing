@@ -1,12 +1,10 @@
-# Paper B: how a coding agent represents its tools internally (design in development, NOT frozen)
+# Paper B: how coding agents represent the repository's code graph, and whether they use it (design in development, NOT frozen)
 
-**Question.** How does a coding agent represent its tools internally, and does that representation drive what it does? Specifically:
-- what the model's state records about each tool output: what the tool returned, whether it was relevant, which tool produced it;
-- whether this differs between plain search (grep), embedding search and code-graph tools.
+**Question.** When a coding agent explores a repository, does its internal state hold a representation of the code graph (which definition calls, imports, inherits or contains which), where does that representation come from (what the tools showed, or what the model already knows), and does the agent's behaviour depend on it? Every claim of representation is paired with a causal test.
 
-**Follow-up (if time).** To be specified by the author (the request was cut off: "if we can make them …").
+**Status.** In development. It runs after Paper A's confirmatory run, on Paper A's frozen trajectories, and is combined with Paper A into one manuscript. A development pilot on SWE-bench Verified (`code/pilot/pilot_paperB.sh`) fixes the open choices listed in §6; then the design is frozen and registered before any test-set trajectory is analysed. Code: `code/graphrep.py` (this design), `code/tooldag_probe.py` and `code/tooldag_causal.py` (the secondary tool-output tests, §5.4).
 
-**Status.** In development; **done after Paper A's confirmatory run is complete**, in this repository, and combined with Paper A into one manuscript. It has its own development pilot and its own freeze, after Paper A's freeze. It reuses Paper A's frozen test-set trajectories (block B1, seeds 1–2), so it needs no new agent runs on the test set. Paper A's behavioural outcomes do not bear on its hypotheses.
+**Prior work this builds on.** Structural probes recover graph structure from hidden states (Hewitt and Manning 2019; for reasoning graphs, Zhong et al., arXiv 2601.17593); static-analysis structure is causally editable in code models (Rajput et al., arXiv 2610.39489, with Qwen2.5 as an exception on several measures); graphs given in context reorganise representations (Park et al., arXiv 2501.00070), with causal evidence on whether that is structure inference or local copying (Kowalyshyn et al., arXiv 2605.08405). None of these studies an agent that reads a real repository's graph through tools, and none has a placebo that randomises the graph shown.
 
 ## 1. What the development data already show (`results/power_analysis/pilot/`, `EXPLORATION.md` §6)
 - **Per-call information is strong and grows with size.** Per-call features + position decode rule-B dependency labels at AUROC 0.79 / 0.93 / 0.94 (Qwen3-0.6B / 4B / 32B).
@@ -14,7 +12,65 @@
 - **The earlier static code-graph probe** (exploration, 4B and 8B only) showed the same pattern: mostly per-entity or lexical signal.
 - **A closing-token interchange patch has no measurable effect** on later calls (Y2 0.0004 nats; Y3 0 of 98). Information must be removed from the whole output, not one token.
 
-## 2. Planned design (draft)
+## 2. Data
+- **Trajectories.** Own-model trajectories of Paper A: block B1 seed 1 (arms G, E, T, ET) and block B7 seed 1 (arm PL), all 9 models; up to 1,000 per model (the P1 sampling rule: at least two answered calls, round-robin over arms, `random.Random(0)`). Pilot: the same blocks on the development tasks.
+- **Replay.** One forward pass over the trajectory's history before its final turn (the exact tokens the server saw, rendered by the model's chat template), with hidden states captured at 7 relative depths (0, .22, .44, .64, .78, .89, 1.0).
+- **Entity mentions.** Every code-entity id in the rendered history after the issue (`path.py:Qualified.name`, or a file path) that is a node of the task's code graph. Token positions come from re-tokenising the rendered text; a trajectory whose re-tokenisation differs is dropped and counted. Up to 40 distinct entities per trajectory (a seeded random sample beyond that). An entity's **state** is the residual at the last token of its last mention; its first mention is kept as well.
+- **The true graph.** The task's precomputed code graph (`hop_depth.build_graph`: contain, import, invoke and inherit edges, undirected). Labels per entity pair: adjacency over call / import / inherit edges (primary; a containment edge is readable from the ids), adjacency over all edge types, hop distance capped at 5.
+- **The shown graph.** The edges the tools displayed before the final turn: raw `graph_neighbors` lines (`[hop h] u --rel--> v`) and `graph_closure` paths. In arm PL every displayed `v` is a random entity of the same repository, so the shown graph is randomised and decorrelated from the true one.
+- **Surface covariates** (every estimand is beyond them): same file, containment readable from the names, shared directory depth, name-token Jaccard, token distance between the last mentions, number of tool messages mentioning both, mentioned on the same output line, mention counts, order, and entity kinds (`graphrep.COV_NAMES`).
+
+## 3. Representation (probes)
+**Probe.** The low-rank bilinear pair probe of `tooldag_probe` (rank 32, fixed settings, two-stage fit). D_rel = AUROC(bilinear + per-entity + covariates) − AUROC(per-entity + covariates): information about the relation of two entities beyond what each entity carries alone and beyond the surface. D_node = AUROC(per-entity + covariates) − AUROC(covariates). Inference: repeated grouped 10-fold CV by task with the corrected resampled t-test (Nadeau and Bengio 2003); task-cluster bootstrap as secondary.
+
+**Estimands (per model).**
+- **G1 (primary), the true graph where it was never shown.** Label: call / import / inherit adjacency; pairs whose edge was not displayed and is not readable from the names. A positive D_rel means the state carries code-graph relations that the context did not state: prior knowledge of the repository or inference from code the agent read.
+- **G2, the shown graph.** Label: shown adjacency, non-placebo arms; beyond the same-line covariate (so beyond "both were printed on one line").
+- **G3, placebo decorrelation (which graph does the state follow?).** In PL trajectories: shown adjacency with true adjacency as a covariate, and true adjacency with shown adjacency as a covariate. The shown edges are random by construction, so the two are separated by randomisation.
+- **G4, structural distance probe** (Hewitt and Manning): ||Bᵀ(h_i − h_j)||² fitted to the true hop distance; within-trajectory Spearman correlation (DSpr) of covariates alone, of the probe, and of covariates + probe (probe fitted on half of the training tasks, the combination on the other half); the gain is the estimand.
+- **G5, first vs last mention.** G1 at each entity's first mention: is the relation present when the entity first appears, or only after the context has shown more?
+- **Breakdowns (descriptive):** by arm (G, E, T, ET, PL), by depth, all edge types.
+
+**Controls (every G estimand).** Within-trajectory label permutation (p and selectivity); an isomorphic relabelling control task (the label graph moved onto a random permutation of the trajectory's entities: same edge count and degree sequence; selectivity, Hewitt and Liang 2019); the untrained network (same architecture and tokenizer, random weights) through the whole pipeline; synthetic validation (`test/synth_graphrep.py`: planted relational, per-entity, surface-only and null structure must give the expected pattern).
+
+## 4. Scale
+All estimands for the 9 models, reported per size with CIs; a WLS summary slope on log total parameters, labelled descriptive (six Qwen sizes cannot support a scaling claim); Gemma 4 as a second family.
+
+## 5. Causal tests
+**5.1 Controlled graph questions (C1).** Items built from real `graph_neighbors` outputs of the harness on real repositories (`graphrep.py qa-build`), in the agent's own chat format: the outputs for two entities X1 and X2 with disjoint call / import / inherit neighbours, then "is Y a direct code-graph neighbour of X?". Three types: open-book 1-hop, open-book 2-hop (with the output for a neighbour Z of X1), closed-book (no tool output: "does X call Y?", prior knowledge). Every open-book item has a counterfactual entity Y′ from the other output and the answer after a swap.
+- **Interchange interventions** between the mentions of Y and Y′ at each depth (`qa-run`): the full state (upper bound); the probe direction (which output a mention came from, fitted on training tasks); a random direction; DAS subspaces of rank 1, 4 and 16 trained on training tasks to produce the counterfactual answer (Geiger et al.); random subspaces of the same ranks; a self-swap (must be a no-op). Outcomes on held-out tasks: the movement of the yes − no margin toward the counterfactual answer, and the flip rate.
+- **Attention heads.** Each head's zero-ablation effect on training items; then the top-k heads (k = 1, 4, 16) vs k random heads, on held-out items (models up to about 9B parameters).
+- **Claim.** The model uses a graph representation for the answer if the probe or DAS subspace moves the answer toward the counterfactual more than a random subspace of the same rank (sign-flip p over tasks, Holm over models).
+
+**5.2 Erasure in the agent's own trajectories (C2).** Units: "follow" events, where the agent queries an entity that a graph tool displayed as a neighbour and nothing earlier had named. At each entity-mention token of the history, the structural-probe subspace (G4's B, per depth) is mean-replaced; control: a random subspace of the same rank at the same tokens; a no-op check. Outcome: the log-probability of the followed entity's tokens in the agent's call. Estimand: drop(structural) − drop(random), per depth set.
+
+**5.3 Rewiring the shown edge (C3, an input intervention).** In the same units, the followed entity v is replaced by another entity w of the same kind in the graph output that showed it. Outcome: [log p(w) − log p(v)] rewired − clean. A positive value means the agent's next step follows the graph it was shown; together with G3 it separates reading the context from prior knowledge.
+
+**5.4 Secondary: tool outputs.** The tool-output probe (does the state register that a response showed the gold location; does that predict use) and its erasure test, as specified in §2b below (labels H5, H6).
+
+## 6. Development pilot and the choices it fixes
+`bash code/pilot/pilot_paperB.sh WORK` (models Qwen3-1.7B, 4B, 32B-FP8, Gemma 4 E4B; B1 and B7 seed 1 on the development tasks; every step above; the untrained-network control on Qwen3-4B). Results: `results/power_analysis/pilot_paperB/`. Fixed after the pilot, before the freeze:
+1. Feasibility per model: trajectories kept (offsets aligned, at least 3 entities), pairs and positives per estimand, follow events, controlled items answerable.
+2. Effect sizes and the sample sizes for 80% power at the Holm level over 9 models (G1, C1, C2, C3).
+3. The primary depth set for C1 and C2, and the DAS rank.
+4. Which controlled item types enter the confirmatory test: a type whose clean accuracy is near chance cannot show a causal effect and is reported descriptively only.
+5. Whether G5 and the per-depth breakdown stay in the confirmatory set.
+6. Exploratory additions to consider after the pilot: sparse-autoencoder features where public ones exist for these checkpoints, and Patchscope-style decoding of entity states.
+
+## 7. Claims (draft; fixed at the freeze)
+| Claim | Criterion |
+|---|---|
+| The state encodes the true graph beyond what was shown and beyond the surface (G1) | D_rel: Holm-adjusted p < 0.05 over 9 models and CI > 0; selectivity over the relabelling control > 0 |
+| The state tracks the graph it was shown (G2, G3 shown) | as G1, for the shown label (in PL: beyond true adjacency) |
+| The model uses a graph subspace to answer graph questions (C1) | probe or DAS subspace minus random of equal rank: Holm-adjusted p < 0.05, CI > 0 |
+| The agent's navigation depends on that subspace (C2) | drop(structural) − drop(random) > 0, as above |
+| The agent follows the shown graph (C3) | rewiring effect > 0, as above |
+
+**Not claimed:** that a probe finding is the mechanism (only the causal tests speak to use); behaviour beyond this harness; any scaling law.
+
+## Appendix A: earlier drafts (kept for reference)
+
+### Tool-output design (draft of 2026-10-29)
 **Unit.** One tool response in an own-model trajectory: the residual at the token closing it (`</tool_response>` / `<tool_response|>`) and the mean over its content tokens, at 7 relative depths. Capture is implemented in `code/tooldag_probe.py` (`extract` writes `XR`, `XRS`).
 
 **Labels** (all from the harness log; no annotation needed):

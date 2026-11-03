@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Paper B development pilot (DESIGN_PAPER_B.md 6), on the instance, development set (SWE-bench Verified) only.
+#   bash code/pilot/pilot_paperB.sh WORK [models]     default models: qwen3-1.7b,qwen3-4b,qwen3-32b-fp8,gemma-e4b
+#   env: N_TRAJ (1000) QA_ITEMS (400) NAV_UNITS (300) H6_UNITS (150) REPS (5) PERMS (10) CONTROL_MODEL (qwen3-4b)
+# Steps (each leaves WORK/pilot_b/logs/done_<step>, so a rerun resumes; a failed step is logged and the rest continue):
+#   agent   B1 (G, E, T, ET) and B7 (PL), seed 1, development tasks
+#   per model: extract (entity states) -> analyze (+ probe subspaces) -> qa-run (+ DAS, heads) -> navigate -> stats
+#              P1 extraction -> tool-output probe (H5) -> its erasure test (H6)          [secondary]
+#   control: the untrained network (CONTROL_MODEL, random weights) through extract + analyze
+# Outputs: WORK/pilot_b/analysis/, copied with the logs to results/power_analysis/pilot_paperB/ of this checkout.
+set -uo pipefail
+WORK=${1:?usage: pilot_paperB.sh WORK [models]}; MODELS=${2:-qwen3-1.7b,qwen3-4b,qwen3-32b-fp8,gemma-e4b}
+N_TRAJ=${N_TRAJ:-1000}; QA_ITEMS=${QA_ITEMS:-400}; NAV_UNITS=${NAV_UNITS:-300}; H6_UNITS=${H6_UNITS:-150}
+REPS=${REPS:-5}; PERMS=${PERMS:-10}; CONTROL_MODEL=${CONTROL_MODEL:-qwen3-4b}
+CODE=$(cd "$(dirname "$0")/.." && pwd); PW="$WORK/pilot_b"; OUT="$CODE/../results/power_analysis/pilot_paperB"
+mkdir -p "$PW"/{analysis,logs,probe,graphrep} "$OUT"
+for d in data repos graphs hop; do [ -e "$PW/$d" ] || ln -s "$WORK/$d" "$PW/$d"; done
+LOG="$PW/logs/pilot.log"; G="$PW/graphrep"; A="$PW/analysis"; cd "$CODE"
+stamp() { echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
+step() {   # step NAME cmd...: skipped when done; logs exit code and seconds
+  local name=$1; shift; [ -f "$PW/logs/done_$name" ] && { stamp "$name already done"; return 0; }
+  local t0=$SECONDS; "$@" >> "$PW/logs/$name.log" 2>&1; local rc=$?
+  stamp "$name exit=$rc $((SECONDS - t0))s"; [ $rc -eq 0 ] && touch "$PW/logs/done_$name"; return $rc; }
+hf_of() { python -c "import models; print(models.hf_id('$1'))"; }
+
+stamp "Paper B pilot: models $MODELS, commit $(git rev-parse --short HEAD), n_traj $N_TRAJ, qa $QA_ITEMS, nav $NAV_UNITS, reps $REPS"
+step selftest python graphrep.py selftest
+step synthetic python test/synth_graphrep.py --reps 3 --perms 3
+step agent python runner.py all --work "$PW" --split dev --gpus 0 --only B1,B7 --models "$MODELS" --decodings t07_seed1
+step qa_build python graphrep.py qa-build --data "$PW/data/verified.parquet" --repos "$PW/repos" --graphs "$PW/graphs" --out "$G/qa_items.jsonl" --items "$QA_ITEMS"
+
+for tag in ${MODELS//,/ }; do
+  hf=$(hf_of "$tag"); R1="$PW/results/B1/$tag/t07_seed1"; R7="$PW/results/B7/$tag/t07_seed1"; T="$G/traces_$tag.jsonl"; RS="$G/results_$tag.jsonl"
+  [ -f "$R1/traces.jsonl" ] || { stamp "$tag: no B1 trajectories, skipped"; continue; }
+  cat "$R1/traces.jsonl" $( [ -f "$R7/traces.jsonl" ] && echo "$R7/traces.jsonl" ) > "$T"
+  cat "$R1/results.jsonl" $( [ -f "$R7/results.jsonl" ] && echo "$R7/results.jsonl" ) > "$RS"
+  step "extract_$tag" python graphrep.py extract --model "$hf" --traces "$T" --results "$RS" --graphs "$PW/graphs" --n "$N_TRAJ" --out "$G/E_$tag.npz"
+  step "analyze_$tag" python graphrep.py analyze --inputs "$G/E_$tag.npz" --graphs "$PW/graphs" --out "$A/graphrep_$tag.json" \
+       --subspaces "$G/S_$tag.npz" --reps "$REPS" --perms "$PERMS"
+  step "qa_$tag" python graphrep.py qa-run --model "$hf" --items "$G/qa_items.jsonl" --out "$G/QA_$tag.json" --das --heads \
+    && step "qa_stats_$tag" python graphrep.py stats --qa "$G/QA_$tag.json" --out "$A/qa_$tag.json"
+  [ -f "$G/S_$tag.npz" ] && step "navigate_$tag" python graphrep.py navigate --model "$hf" --traces "$T" --results "$RS" --graphs "$PW/graphs" \
+       --subspaces "$G/S_$tag.npz" --units "$NAV_UNITS" --out "$G/NAV_$tag.json" \
+    && step "nav_stats_$tag" python graphrep.py stats --nav "$G/NAV_$tag.json" --out "$A/nav_$tag.json"
+  # secondary: tool-output probe (H5) and its erasure test (H6) on B1 trajectories
+  step "P1_$tag" python tooldag_probe.py extract --traces "$R1/traces.jsonl" --results "$R1/results.jsonl" --model "$hf" --n "$N_TRAJ" --out "$PW/probe/P1_$tag.npz" \
+    && step "H5_$tag" python tooldag_probe.py analyze-responses --inputs "$PW/probe/P1_$tag.npz" --labels gold,uptake --graphs "$PW/graphs" --core \
+         --reps "$REPS" --perms "$PERMS" --out "$A/probe_resp_$tag.json" \
+    && step "H6_$tag" python tooldag_causal.py h6 --model "$hf" --npz "$PW/probe/P1_$tag.npz" --traces "$R1/traces.jsonl" --results "$R1/results.jsonl" \
+         --graphs "$PW/graphs" --units "$H6_UNITS" --out "$PW/probe/H6_$tag.json" \
+    && step "H6stats_$tag" python tooldag_causal.py h6stats --h6 "$PW/probe/H6_$tag.json" --out "$A/h6_$tag.json"
+done
+
+# control: the untrained network, same trajectories as CONTROL_MODEL
+if [ -f "$G/traces_$CONTROL_MODEL.jsonl" ]; then
+  step "extract_rand_$CONTROL_MODEL" python graphrep.py extract --model "$(hf_of "$CONTROL_MODEL")" --traces "$G/traces_$CONTROL_MODEL.jsonl" \
+       --results "$G/results_$CONTROL_MODEL.jsonl" --graphs "$PW/graphs" --n "$N_TRAJ" --random-init --out "$G/Erand_$CONTROL_MODEL.npz" \
+    && step "analyze_rand_$CONTROL_MODEL" python graphrep.py analyze --inputs "$G/Erand_$CONTROL_MODEL.npz" --graphs "$PW/graphs" --core \
+         --out "$A/graphrep_rand_$CONTROL_MODEL.json" --reps "$REPS" --perms "$PERMS"
+fi
+
+python - "$PW" "$OUT" <<'EOF'
+import glob, json, os, shutil, sys
+PW, OUT = sys.argv[1], sys.argv[2]; A = f"{PW}/analysis"; S = {}
+J = lambda p: json.load(open(p)) if os.path.exists(p) else None
+est = lambda e: None if not isinstance(e, dict) or e.get("est") is None else [round(e["est"], 4)] + [round(c, 4) for c in e.get("ci", [])]
+for p in sorted(glob.glob(f"{A}/graphrep_*.json")):
+    tag = os.path.basename(p)[9:-5]; r = next(iter(J(p).values())); s = S.setdefault(tag, {})
+    for k in ("G1_true_unseen", "G2_shown_graph", "G3_placebo_shown_given_true", "G3_placebo_true_given_shown", "G5_first_mention_true_unseen"):
+        v = r.get(k) or {}; s[k] = {"n_pairs": v.get("n_pairs"), "pos": v.get("pos"), "D_rel": est(v.get("D_rel")), "D_node": est(v.get("D_node")),
+                                    "by_arm": v.get("by_arm"), "error": v.get("error"),
+                                    "iso_selectivity": (v.get("isomorphic_relabelling_control") or {}).get("selectivity")}
+    g4 = r.get("G4_structural_distance") or {}; s["G4_structural_distance"] = {k: est(g4.get(k)) for k in ("DSpr_covariates", "DSpr_probe", "DSpr_covariates_plus_probe", "gain")}
+    s["extraction_check"] = r.get("check"); s["edge_counts"] = r.get("edge_counts")
+for p in sorted(glob.glob(f"{A}/qa_*.json")):
+    tag = os.path.basename(p)[3:-5]; q = J(p); s = S.setdefault(tag, {})
+    s["qa_clean"] = q.get("clean"); s["qa_zero_check"] = q.get("zero_check_max_abs")
+    s["qa_flip_rate"] = {c: est(v) for c, v in (q.get("flip_rate") or {}).items() if c.split("@")[0] in ("full", "probe_dir", "random_r1", "das_r1", "das_r4", "das_r16", "random_r4", "random_r16")}
+    s["qa_minus_random"] = {c: est(v) for c, v in (q.get("minus_random") or {}).items()}
+    if q.get("heads"): s["qa_heads"] = {"accuracy": q["heads"]["accuracy"], "top_minus_random": {k: est(v) for k, v in q["heads"]["top_minus_random_drop"].items()}}
+for p in sorted(glob.glob(f"{A}/nav_*.json")):
+    tag = os.path.basename(p)[4:-5]; n = J(p); s = S.setdefault(tag, {})
+    s["nav"] = {"n_candidates": n.get("n_candidates"), "counts": n.get("counts"), "zero_check": n.get("zero_check_max_abs"),
+                "struct_minus_random": {F: est(v["struct_minus_random"]) for F, v in (n.get("navigate") or {}).items()}, "rewire": est(n.get("rewire"))}
+for p in sorted(glob.glob(f"{A}/h6_*.json")):
+    tag = os.path.basename(p)[3:-5]; h = J(p); s = S.setdefault(tag, {})
+    s["H6"] = {"n_units": h.get("n_units"), "zero_check": h.get("zero_check_max_abs"), "erase_minus_random": {F: est(v) for F, v in (h.get("erase_minus_random") or {}).items()},
+               "content_gold_minus_nongold": est(h.get("content_gold_minus_nongold"))}
+for p in sorted(glob.glob(f"{A}/probe_resp_*.json")):
+    tag = os.path.basename(p)[11:-5]; r = next(iter(J(p).values())); s = S.setdefault(tag, {})
+    s["H5"] = {lab: est((r.get(lab) or {}).get("R")) for lab in ("gold", "uptake")}
+json.dump(S, open(f"{OUT}/summary.json", "w"), indent=1, default=float)
+L = ["# Paper B development pilot", "", "Estimates as [est, CI low, CI high]. Full outputs: summary.json and the per-model JSON files.", ""]
+for tag, s in S.items():
+    L += [f"## {tag}", "```", json.dumps(s, indent=1, default=float)[:6000], "```", ""]
+open(f"{OUT}/summary.md", "w").write("\n".join(L)); print("\n".join(L)[:4000])
+for p in glob.glob(f"{A}/*.json") + glob.glob(f"{PW}/logs/*.log"): shutil.copy(p, OUT)
+EOF
+stamp "pilot done -> $OUT"
