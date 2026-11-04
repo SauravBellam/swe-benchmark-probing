@@ -38,7 +38,7 @@ bash code/test/verify_vm.sh ~/work post                      # checks on the smo
 python code/runner.py budget --work ~/work                    # measured GPU-hour projection of the full study
 ```
 
-Outputs: `~/work/logs/jobs.jsonl` (each job: ok / error / seconds), `~/work/analysis/` (every analysis, `report.json`), `~/work/logs/budget.json`, `~/work/logs/MANIFEST.md5`. After the freeze only: `bash code/setup_instance.sh ~/work test`, then `python code/runner.py all --work ~/work --split test --gpus 0 --only B1,B2,B3,B4,B5,B6,B7,A` (Paper A: behaviour and the placebo arm; Paper B's probe stages and their analysis key `AB` run only after Paper B's freeze).
+Outputs: `~/work/logs/jobs.jsonl` (each job: ok / error / seconds), `~/work/analysis/` (every analysis, `report.json`), `~/work/logs/budget.json`, `~/work/logs/MANIFEST.md5`. After the freeze only: `bash code/setup_instance.sh ~/work test`, then `python code/runner.py all --work ~/work --split test --gpus 0 --only B1,B2,B3,B4,B5,B6,B7,A` (behaviour and the placebo arm).
 
 Cross-hardware part (§12) on the A100: set up the same way (`setup_instance.sh ~/work`, then `setup_instance.sh ~/work test` at the same commit), then `python code/runner.py all --work ~/work --split test --platform a100 --gpus 0 --only X2`. Copy its `results/` into the RTX PRO 6000 work directory as `results_a100/` and rerun `--only A` there for the cross-hardware analysis and the final report.
 
