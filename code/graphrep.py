@@ -691,16 +691,22 @@ def qa_run(a):
                 for h_ in range(nh):
                     imp[l_, h_] = np.mean([(it["clean"] - margin(run(it["ids"], heads={l_: [h_]}), yes, no)) * (1 if it["answer"] == "yes" else -1) for it in scan])
         order = np.dstack(np.unravel_index(np.argsort(-imp.ravel()), imp.shape))[0]
-        exact = []   # check of the estimate: the real zero-ablation effect of the 10 top-ranked heads on the scan items
+        exact = []   # the real zero-ablation effect of the shortlisted heads on the scan items
         for l_, h_ in order[:a.head_verify]:
             exact.append((int(l_), int(h_), float(imp[l_, h_]), float(np.mean([(it["clean"] - margin(run(it["ids"], heads={int(l_): [int(h_)]}), yes, no)) * (1 if it["answer"] == "yes" else -1) for it in scan]))))
+        if a.head_method == "attribution" and exact:   # attribution only shortlists; the shortlist is ranked by exact ablation
+            ranked = sorted(exact, key=lambda x: -x[3]); short = {(l_, h_) for l_, h_, _, _ in exact}
+            order = np.array([(l_, h_) for l_, h_, _, _ in ranked] + [(int(l_), int(h_)) for l_, h_ in order if (int(l_), int(h_)) not in short])
+            from scipy.stats import spearmanr
+            attribution_vs_exact_spearman = float(spearmanr([x[2] for x in exact], [x[3] for x in exact])[0]) if len(exact) > 2 else None
+        else: attribution_vs_exact_spearman = None
         held = [it for it in prepared if not it["train"] and it["type"] != "closed"]
         def ablate(sel):
             hs_ = collections.defaultdict(list)
             for l_, h_ in sel: hs_[int(l_)].append(int(h_))
             return [margin(run(it["ids"], heads=dict(hs_)), yes, no) * (1 if it["answer"] == "yes" else -1) for it in held]
-        res_h = {"importance_top20": [(int(l_), int(h_), float(imp[l_, h_])) for l_, h_ in order[:20]], "n_scan": len(scan), "n_heldout": len(held),
-                 "method": a.head_method, "estimate_vs_exact_top": exact,
+        res_h = {"importance_top20": [(int(l_), int(h_), float(imp[int(l_), int(h_)])) for l_, h_ in order[:20]], "n_scan": len(scan), "n_heldout": len(held),
+                 "method": a.head_method, "estimate_vs_exact_top": exact, "attribution_vs_exact_spearman": attribution_vs_exact_spearman,
                  "clean_signed_margin": [it["clean"] * (1 if it["answer"] == "yes" else -1) for it in held], "ablate": {}}
         g = np.random.default_rng(0)
         for k in a.head_k:
@@ -997,7 +1003,7 @@ if __name__ == "__main__":
     r.add_argument("--head-items", type=int, default=60); r.add_argument("--head-k", type=int, nargs="+", default=[1, 4, 16])
     r.add_argument("--head-random-draws", type=int, default=5); r.add_argument("--eval-train", action="store_true")
     r.add_argument("--head-method", choices=["attribution", "exact"], default="attribution")
-    r.add_argument("--head-verify", type=int, default=10, help="top heads whose exact ablation effect is checked against the estimate")
+    r.add_argument("--head-verify", type=int, default=40, help="attribution shortlist: these top heads are ablated exactly and ranked by that")
     r.add_argument("--das-depths", nargs="+", help="relative depths for DAS, e.g. .44 .64 .78 (default: all probe depths .22-.89)")
     n = sp.add_parser("navigate"); [n.add_argument(f"--{k}", required=True) for k in ("model", "traces", "graphs", "subspaces", "out")]
     n.add_argument("--results"); n.add_argument("--units", type=int, default=300); n.add_argument("--device", default="cuda"); n.add_argument("--dtype")
