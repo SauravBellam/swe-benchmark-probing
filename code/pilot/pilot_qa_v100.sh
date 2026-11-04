@@ -2,7 +2,8 @@
 # Manuscript 2 pilot, part that needs no agent trajectories: controlled graph questions (graphrep qa-build / qa-run) on
 # Qwen3-1.7B and 4B in float32 (GPUs without bf16, e.g. V100): clean accuracy (open-book 1-hop, 2-hop, closed-book),
 # interchange interventions (full state, probe direction, random, DAS ranks 1/4/16) at depths .22-.89, attention-head
-# scan and top-k vs random-k ablation. Development tasks only.
+# importance by attribution patching (checked against exact ablation of the top heads), top-k vs random-k ablation; DAS at
+# depths .44/.64/.78. Development tasks only.
 #   bash code/pilot/pilot_qa_v100.sh WORK [models]     (WORK holds data/verified.parquet, graphs/, repos/)
 # Output: WORK/qa/, copied to results/power_analysis/pilot_representation/qa_v100/ of this checkout.
 set -uo pipefail
@@ -19,7 +20,7 @@ step harness_selftest python loc_agent.py --selftest
 step qa_build python graphrep.py qa-build --data "$WORK/data/verified.parquet" --repos "$WORK/repos" --graphs "$WORK/graphs" --out "$Q/qa_items.jsonl" --items "$ITEMS"
 for m in ${MODELS//,/ }; do
   tag=$(basename "$m" | tr 'A-Z' 'a-z')
-  step "qa_$tag" python graphrep.py qa-run --model "$m" --items "$Q/qa_items.jsonl" --out "$Q/QA_$tag.json" --dtype float32 --das --heads \
+  step "qa_$tag" python graphrep.py qa-run --model "$m" --items "$Q/qa_items.jsonl" --out "$Q/QA_$tag.json" --dtype float32 --das --heads --das-depths .44 .64 .78 \
     && step "stats_$tag" python graphrep.py stats --qa "$Q/QA_$tag.json" --out "$Q/qa_stats_$tag.json"
 done
 python - "$Q" "$OUT" <<'PY'

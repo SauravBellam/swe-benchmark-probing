@@ -18,12 +18,33 @@ set -uo pipefail
 WORK=${1:?usage: pilot_paperB.sh WORK [models]}; MODELS=${2:-qwen3-1.7b,qwen3-4b,qwen3-32b-fp8,gemma-e4b}
 N_TRAJ=${N_TRAJ:-1000}; QA_ITEMS=${QA_ITEMS:-400}; NAV_UNITS=${NAV_UNITS:-300}; H6_UNITS=${H6_UNITS:-150}
 REPS=${REPS:-5}; PERMS=${PERMS:-10}; CONTROL_MODEL=${CONTROL_MODEL:-qwen3-4b}
+if [ "${PHASE:-direction}" = representation ]; then   # manuscript 2 pilot: cheaper defaults (a direction, not the confirmatory run)
+  MODELS=${2:-qwen3-1.7b,qwen3-4b,qwen3-32b-fp8}; N_TRAJ=${N_TRAJ_REP:-400}; NAV_UNITS=${NAV_UNITS_REP:-150}; REPS=${REPS_REP:-3}; PERMS=${PERMS_REP:-5}
+fi
 PHASE=${PHASE:-direction}
 CODE=$(cd "$(dirname "$0")/.." && pwd)
 if [ "$PHASE" = representation ]; then PW="$WORK/pilot_rep"; OUT="$CODE/../results/power_analysis/pilot_representation"   # manuscript 2
 else PW="$WORK/pilot_b"; OUT="$CODE/../results/power_analysis/pilot_paperB"; fi                                         # manuscript 1
 mkdir -p "$PW"/{analysis,logs,probe,graphrep} "$OUT"
-for d in data repos graphs hop; do [ -e "$PW/$d" ] || ln -s "$WORK/$d" "$PW/$d"; done
+for d in repos graphs hop; do [ -e "$PW/$d" ] || ln -s "$WORK/$d" "$PW/$d"; done
+# development tasks, drawn before any run: tasks with a function or class gold (the only ones the canonical metric and the
+# injection can use), then a fixed-seed random sample of PILOT_TASKS (default 300; 0 = all). Other data files are linked.
+PILOT_TASKS=${PILOT_TASKS:-300}; mkdir -p "$PW/data"
+for f in "$WORK"/data/*; do [ "$(basename "$f")" = verified.parquet ] || [ -e "$PW/data/$(basename "$f")" ] || ln -s "$f" "$PW/data/"; done
+[ -f "$PW/data/verified.parquet" ] || (cd "$CODE" && python - "$WORK" "$PW" "$PILOT_TASKS" <<'PY'
+import gzip, os, pickle, sys, pandas as pd, hop_depth as hd
+W, PW, n = sys.argv[1], sys.argv[2], int(sys.argv[3]); df = pd.read_parquet(f"{W}/data/verified.parquet"); keep = []
+for _, r in df.iterrows():
+    p = f"{W}/graphs/{r.instance_id}.pkl.gz"
+    if not os.path.exists(p): continue
+    nodes, _, _, spans = pickle.loads(gzip.decompress(open(p, "rb").read()))
+    if any(nodes[x][0] != "file" for x in hd.patch_targets(r["patch"], nodes, spans) if x in nodes): keep.append(r.instance_id)
+sub = df[df.instance_id.isin(keep)]
+if n and len(sub) > n: sub = sub.sample(n=n, random_state=20261104)
+sub.to_parquet(f"{PW}/data/verified.parquet"); open(f"{PW}/data/pilot_task_ids.txt", "w").write("\n".join(sorted(sub.instance_id)) + "\n")
+print(f"pilot tasks: {len(sub)} of {len(df)} ({len(keep)} with a function or class gold)", file=sys.stderr)
+PY
+)
 LOG="$PW/logs/pilot.log"; G="$PW/graphrep"; A="$PW/analysis"; cd "$CODE"
 stamp() { echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
 step() {   # step NAME cmd...: skipped when done; logs exit code and seconds
@@ -87,7 +108,7 @@ for tag in ${MODELS//,/ }; do
   step "extract_$tag" python graphrep.py extract --model "$hf" --traces "$T" --results "$RS" --graphs "$PW/graphs" --n "$N_TRAJ" --out "$G/E_$tag.npz"
   step "analyze_$tag" python graphrep.py analyze --inputs "$G/E_$tag.npz" --graphs "$PW/graphs" --out "$A/graphrep_$tag.json" \
        --subspaces "$G/S_$tag.npz" --reps "$REPS" --perms "$PERMS"
-  step "qa_$tag" python graphrep.py qa-run --model "$hf" --items "$G/qa_items.jsonl" --out "$G/QA_$tag.json" --das --heads \
+  step "qa_$tag" python graphrep.py qa-run --model "$hf" --items "$G/qa_items.jsonl" --out "$G/QA_$tag.json" --das --heads --das-depths .44 .64 .78 \
     && step "qa_stats_$tag" python graphrep.py stats --qa "$G/QA_$tag.json" --out "$A/qa_$tag.json"
   [ -f "$G/S_$tag.npz" ] && step "navigate_$tag" python graphrep.py navigate --model "$hf" --traces "$T" --results "$RS" --graphs "$PW/graphs" \
        --subspaces "$G/S_$tag.npz" --units "$NAV_UNITS" --out "$G/NAV_$tag.json" \

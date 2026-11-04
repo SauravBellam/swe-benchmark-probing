@@ -657,7 +657,8 @@ def qa_run(a):
     # DAS: a rank-r orthonormal subspace trained so the swap produces the counterfactual answer (train tasks only)
     das = {}
     if a.das:
-        for i in probe_idx:
+        das_idx = [i for i in probe_idx if not a.das_depths or str(tp.DEPTHS[i]) in {str(float(x)) for x in a.das_depths}]
+        for i in das_idx:
             for r in a.das_ranks:
                 try: das[(i, r)] = train_das(run, sw, layers[i], r, yes, no, dev, hid, a)
                 except Exception as e: das[(i, r)] = None; cnt[f"das_failed:{type(e).__name__}"] += 1
@@ -682,17 +683,24 @@ def qa_run(a):
     if a.heads and not head_modules(model): cnt["heads_no_o_proj_modules"] += 1
     elif a.heads and sum(p.numel() for p in model.parameters()) <= a.max_head_params:
         hm = head_modules(model); nh = cfg.num_attention_heads; scan = [it for it in prepared if it["train"] and it["type"] != "closed"][: a.head_items]
-        imp = np.zeros((len(hm), nh))
-        for l_ in range(len(hm)):
-            for h_ in range(nh):
-                imp[l_, h_] = np.mean([(it["clean"] - margin(run(it["ids"], heads={l_: [h_]}), yes, no)) * (1 if it["answer"] == "yes" else -1) for it in scan])
+        if a.head_method == "attribution":   # attribution patching: effect of zeroing head h ~ -(x_h . dm/dx_h), one backward per item
+            imp = head_attribution(model, hm, nh, scan, yes, no, dev)
+        else:                                 # exact: one forward per (item, layer, head)
+            imp = np.zeros((len(hm), nh))
+            for l_ in range(len(hm)):
+                for h_ in range(nh):
+                    imp[l_, h_] = np.mean([(it["clean"] - margin(run(it["ids"], heads={l_: [h_]}), yes, no)) * (1 if it["answer"] == "yes" else -1) for it in scan])
         order = np.dstack(np.unravel_index(np.argsort(-imp.ravel()), imp.shape))[0]
+        exact = []   # check of the estimate: the real zero-ablation effect of the 10 top-ranked heads on the scan items
+        for l_, h_ in order[:a.head_verify]:
+            exact.append((int(l_), int(h_), float(imp[l_, h_]), float(np.mean([(it["clean"] - margin(run(it["ids"], heads={int(l_): [int(h_)]}), yes, no)) * (1 if it["answer"] == "yes" else -1) for it in scan]))))
         held = [it for it in prepared if not it["train"] and it["type"] != "closed"]
         def ablate(sel):
             hs_ = collections.defaultdict(list)
             for l_, h_ in sel: hs_[int(l_)].append(int(h_))
             return [margin(run(it["ids"], heads=dict(hs_)), yes, no) * (1 if it["answer"] == "yes" else -1) for it in held]
         res_h = {"importance_top20": [(int(l_), int(h_), float(imp[l_, h_])) for l_, h_ in order[:20]], "n_scan": len(scan), "n_heldout": len(held),
+                 "method": a.head_method, "estimate_vs_exact_top": exact,
                  "clean_signed_margin": [it["clean"] * (1 if it["answer"] == "yes" else -1) for it in held], "ablate": {}}
         g = np.random.default_rng(0)
         for k in a.head_k:
@@ -702,6 +710,35 @@ def qa_run(a):
         out["heads"] = res_h
     P.remove(); out["counts"] = dict(cnt)
     json.dump(out, open(a.out, "w"), indent=1, default=float); print("wrote", a.out, out["clean"], dict(cnt), flush=True)
+
+
+def head_attribution(model, hm, nh, items, yes, no, dev):
+    """per (layer, head): mean over items of the first-order estimate of the drop in the signed answer margin when the
+    head's output is zeroed, -(x_h . dm/dx_h) summed over positions (attribution patching; exact ablation is checked
+    on the top heads by the caller)"""
+    import numpy as np, torch
+    hd_ = hm[0].in_features // nh; imp = np.zeros((len(hm), nh)); yes_t, no_t = torch.tensor(yes, device=dev), torch.tensor(no, device=dev)
+    emb = tp.decoder(model)[0]
+    for it in items:
+        acts, hooks = {}, []
+        # the embedding output is made a gradient leaf, so every path from a head to the answer (through later attention
+        # layers too) is in the gradient; each head input keeps its gradient (detaching it would cut the later paths)
+        def leaf(m_, i_, o_): (o_[0] if isinstance(o_, tuple) else o_).requires_grad_(True)
+        hooks.append(emb.register_forward_hook(leaf))
+        for l_, mod in enumerate(hm):
+            def pre(_, args, l_=l_):
+                args[0].retain_grad(); acts[l_] = args[0]
+            hooks.append(mod.register_forward_pre_hook(pre))
+        with torch.enable_grad():
+            lg = model(torch.tensor([it["ids"]], device=dev), use_cache=False, logits_to_keep=1).logits[0, -1].float()
+            m = torch.logsumexp(lg[yes_t], 0) - torch.logsumexp(lg[no_t], 0)
+            (m * (1 if it["answer"] == "yes" else -1)).backward()
+        for h in hooks: h.remove()
+        for l_, x in acts.items():
+            c = (x.detach() * x.grad).float().reshape(x.shape[0], x.shape[1], nh, hd_).sum((0, 1, 3)).cpu().numpy()
+            imp[l_] += c / len(items)          # x.g: first-order drop when x_h -> 0 is -(-x.g) = x.g
+        model.zero_grad(set_to_none=True)
+    return imp
 
 
 def train_das(run, items, layer, rank, yes, no, dev, d, a):
@@ -959,6 +996,9 @@ if __name__ == "__main__":
     r.add_argument("--heads", action="store_true"); r.add_argument("--max-head-params", type=float, default=9e9)
     r.add_argument("--head-items", type=int, default=60); r.add_argument("--head-k", type=int, nargs="+", default=[1, 4, 16])
     r.add_argument("--head-random-draws", type=int, default=5); r.add_argument("--eval-train", action="store_true")
+    r.add_argument("--head-method", choices=["attribution", "exact"], default="attribution")
+    r.add_argument("--head-verify", type=int, default=10, help="top heads whose exact ablation effect is checked against the estimate")
+    r.add_argument("--das-depths", nargs="+", help="relative depths for DAS, e.g. .44 .64 .78 (default: all probe depths .22-.89)")
     n = sp.add_parser("navigate"); [n.add_argument(f"--{k}", required=True) for k in ("model", "traces", "graphs", "subspaces", "out")]
     n.add_argument("--results"); n.add_argument("--units", type=int, default=300); n.add_argument("--device", default="cuda"); n.add_argument("--dtype")
     n.add_argument("--max-tok", type=int, default=24000); n.add_argument("--think", action="store_true")
