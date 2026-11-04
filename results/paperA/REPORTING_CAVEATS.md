@@ -108,5 +108,38 @@ These are listed in §17 and should be mentioned in the appendix:
   - In the dev smoke run, B6 reused B1's tasks, so the dev H3 merge was duplicated.
 - **The embedding cache is rebuilt per block and model, and the rebuild is not bit-identical.** In a stress test, the top-10 search results changed in 0.6% of searches.
 
-## 12. Not yet available (amendment 1)
-S1–S4 (blocks B8 and B9 and the secondary analyses) are running on the same instance. Their caveats are added here when the job `SECONDARY` finishes.
+## 12. Error episodes (excluded from scoring, must be reported)
+B1 episodes that ended in a server or harness error (S4 Tier 1, category T1). They are excluded from scoring, and the paired analysis uses only the (task, seed) cells present in both arms.
+
+| Model | Error episodes (of 10,000) |
+|---|---|
+| Gemma 12B | **730** |
+| Qwen3-1.7B | 202 |
+| Qwen3-8B | 80 |
+| Qwen3-4B | 68 |
+| Qwen3-32B-FP8 | 60 |
+| Qwen3-0.6B | 50 |
+| Qwen3-14B | 5 |
+| Gemma E2B | 4 |
+| Gemma E4B | 0 |
+
+Together with §5, about 7% of Gemma 12B's episodes are unscored, and a further ~55% never submit.
+
+## 13. Amendment 1 (secondary; S1–S4, `analysis/secondary/secondary_analysis.json`; job SECONDARY, 2026-11-04 05:10 UTC, 0 failed jobs)
+- **S1 mechanism.** The ET − G gain is mostly **exposure**: the structural tools show the gold code more often.
+  - Exposure terms are +0.031 to +0.086 for every model except Gemma 12B (+0.009), all with CIs above 0.
+  - The **uptake** term (submitting the gold once shown) is positive only for Qwen3-4B (+0.033, CI [0.015, 0.051]) and Qwen3-14B (+0.032, [0.011, 0.053]). Elsewhere it is ≈ 0.
+  - ET − PL shows the same pattern.
+  - PL − G: the placebo *lowers* exposure for Qwen3 1.7B, 4B and 8B and for Gemma E2B. The random entities displace useful exploration.
+  - S1 conditions on a post-treatment variable, so it is descriptive, not a mediation claim.
+- **S2 post-release tasks (300).** ET − G:
+  - Qwen3-4B: +0.114 [0.083, 0.146]. Replicates.
+  - Gemma E4B: +0.051 [0.031, 0.073]. Replicates.
+  - Qwen3-32B-FP8: +0.007 [−0.014, 0.027]. **Does not replicate**; it was already the weakest on the main set (+0.026).
+  - ET − PL is positive for all three models.
+  - **Arm N is high on these tasks:** Qwen3-4B 0.177 vs G 0.187, and Qwen3-32B 0.207 vs 0.328. That is true even though these tasks cannot be in the training data. The post-release issues must therefore often name the target directly, so arm N does not measure memorisation alone. Report this beside the §2 flag.
+- **S3 shell harness.** SET − SG:
+  - Qwen3-4B: +0.128 [0.102, 0.156].
+  - Qwen3-32B-FP8: +0.102 [0.078, 0.126].
+  - Both count as "robust to the harness". For 32B the shell gain is **larger** than the main-harness gain: the difference is +0.076 [0.050, 0.102]. The small 32B gain in H1 is therefore specific to the main harness.
+- **S4.** Tier-1 failure categories are in `secondary_analysis.json` (`S4_tier1`). The Tier-2 coding sheets (`analysis/failure_coding/sheet_A.csv`, `sheet_B.csv`, `key.csv`) are ready for the two human coders; κ is not computed yet.
