@@ -107,7 +107,7 @@ After Holm (27 tests):
 
 ## 11. Implementation and environment notes already logged in DESIGN §17
 These are listed in §17 and should be mentioned in the appendix:
-- **Paper A checks only:** the Paper B probe checks were not run.
+- **Paper A checks only:** the probe checks of `verify_vm.sh` were not run.
 - **`python3.12-dev` was installed on the instance.**
 - **Smoke-run findings:**
   - Some models (Gemma E2B, Qwen3-0.6B) occasionally closed a tool call without the end token; vLLM still parsed those calls. Only the prompt-fidelity part of the render check gates the run.
@@ -131,6 +131,12 @@ B1 episodes that ended in a server or harness error (S4 Tier 1, category T1). Th
 
 Together with §5, about 7% of Gemma 12B's episodes are unscored, and a further ~55% never submit.
 
+## 13a. Exploratory exposure re-detection (not pre-registered; `code/analysis_exposure.py`, orx run ad57e9cf, 2026-11-04)
+One rule for both harnesses: a definition counts as shown when its def/class header line appears with a known file. It is precise against the logged exposure in the main harness (P(logged | re-detected) ≥ 0.998) with recall 0.71–0.78.
+- **S3 (shell) is consistent with exposure headroom.** Qwen3-32B finds the gold half as often with the plain shell as with the main grep tool (base exposure SG 0.116 vs G 0.254). Its shell gain SET − SG +0.102 is carried by exposure (+0.189 [0.166, 0.212]); the main-harness gain ET − G +0.026 by exposure +0.044 [0.030, 0.057].
+- **S2 (post-release) at 32B is not headroom.** The tools still add exposure (+0.042 [0.025, 0.061]); the total +0.007 comes from small negative uptake (−0.013) and unexposed (−0.022) terms.
+- Reported as exploratory, beside S1–S3; no claim rests on it.
+
 ## 13. Amendment 1 (secondary; S1–S4, `analysis/secondary/secondary_analysis.json`; job SECONDARY, 2026-11-04 05:10 UTC, 0 failed jobs)
 - **S1 mechanism.** The ET − G gain is mostly **exposure**: the structural tools show the gold code more often.
   - Exposure terms are +0.031 to +0.086 for every model except Gemma 12B (+0.009), all with CIs above 0.
@@ -148,6 +154,6 @@ Together with §5, about 7% of Gemma 12B's episodes are unscored, and a further 
   - Qwen3-4B: +0.128 [0.102, 0.156].
   - Qwen3-32B-FP8: +0.102 [0.078, 0.126].
   - Both count as "robust to the harness". For 32B the shell gain is **larger** than the main-harness gain: the difference is +0.076 [0.050, 0.102]. The small 32B gain in H1 is therefore specific to the main harness.
-- **Shell exposure is under-measured (found 2026-11-04 by Paper B's I1).** The shell harness detects exposure only from `path:LINE` references and printed entity ids (§6.6 S3, "S1 on B9"). But the models almost always run `grep -r` without `-n`, so `path:def name(...)` lines are not counted. In B9 SG, 1 of 500 Qwen3-32B episodes and 0 of 500 Qwen3-4B episodes register exposure, despite 1,384 and 4,514 grep calls. Any exposure / uptake split on B9 is therefore not reported. SET − SG itself (S3) is unaffected: it uses only Acc@10.
-- **S1's uptake term depends on the exposure definition.** S1 uses the logged exposure: a gold definition shown on any rendered line of its span. Re-detecting exposure from the traces with header lines only (Paper B I1, orx run ad57e9cf) agrees in direction (re-detected ⊂ logged in ≥ 99.8% of cases) but moves the uptake term of ET − G for Qwen3-4B from +0.033 to −0.008 [−0.027, 0.012]; the exposure terms stay positive and dominant. Report S1's uptake terms as definition-sensitive; the "gain is mostly exposure" reading is robust.
+- **Shell exposure is under-measured (found 2026-11-04 by the exploratory exposure re-detection, `code/analysis_exposure.py`).** The shell harness detects exposure only from `path:LINE` references and printed entity ids (§6.6 S3, "S1 on B9"). But the models almost always run `grep -r` without `-n`, so `path:def name(...)` lines are not counted. In B9 SG, 1 of 500 Qwen3-32B episodes and 0 of 500 Qwen3-4B episodes register exposure, despite 1,384 and 4,514 grep calls. Any exposure / uptake split on B9 is therefore not reported. SET − SG itself (S3) is unaffected: it uses only Acc@10.
+- **S1's uptake term depends on the exposure definition.** S1 uses the logged exposure: a gold definition shown on any rendered line of its span. Re-detecting exposure from the traces with header lines only (`code/analysis_exposure.py`, exploratory; orx run ad57e9cf) agrees in direction (re-detected ⊂ logged in ≥ 99.8% of cases) but moves the uptake term of ET − G for Qwen3-4B from +0.033 to −0.008 [−0.027, 0.012]; the exposure terms stay positive and dominant. Report S1's uptake terms as definition-sensitive; the "gain is mostly exposure" reading is robust.
 - **S4.** Tier-1 failure categories are in `secondary_analysis.json` (`S4_tier1`). The Tier-2 coding sheets (`analysis/failure_coding/sheet_A.csv`, `sheet_B.csv`, `key.csv`) are ready for the two human coders; κ is not computed yet.

@@ -2,9 +2,8 @@
 
 A new project: the final, submitted version of Paper 2. No compute has been spent here yet; every confirmatory run is still to come.
 
-**Two papers share this repository and its code:**
+**One paper: Paper A (behaviour).** The companion probing study (Paper B) and manuscript 2 were withdrawn on 2026-11-04 (DESIGN §17); probe code remains only where Paper A's pipeline imports it.
 - **Paper A (behaviour; FROZEN 2026-10-28).** How much structural tools help small coding agents, across model size. Design: `DESIGN.md`; freeze record: `FREEZE.md`.
-- **Paper B (representation; in development).** How a coding agent represents its tools internally, with a causal test. Draft design: `DESIGN_PAPER_B.md`. It reuses Paper A's test-set trajectories and gets its own pilot and freeze. **It is done after Paper A's confirmatory run is complete**, stays in this repository, and is combined with Paper A into one manuscript.
 
 | File | Content |
 |---|---|
@@ -38,10 +37,9 @@ python code/runner.py all --work ~/work --split dev --smoke --gpus 0 --only B1,B
 bash code/test/verify_vm.sh ~/work post                      # checks on the smoke run's outputs
 python code/runner.py budget --work ~/work                    # measured GPU-hour projection of the full study
 ```
-**Paper B pilot (tool-output probe and its causal test; not part of Paper A):** after `verify_vm.sh ~/work pre`, run `bash code/pilot/pilot_h6.sh ~/work` (in tmux; default models Qwen3-0.6B, 4B, 32B-FP8 and Gemma 4 E4B, 150 H6 units each; `UNITS=` and a model list override). It writes `results/power_analysis/pilot_h6/summary.md` in this checkout; commit and push that folder.
 
 Outputs: `~/work/logs/jobs.jsonl` (each job: ok / error / seconds), `~/work/analysis/` (every analysis, `report.json`), `~/work/logs/budget.json`, `~/work/logs/MANIFEST.md5`. After the freeze only: `bash code/setup_instance.sh ~/work test`, then `python code/runner.py all --work ~/work --split test --gpus 0 --only B1,B2,B3,B4,B5,B6,B7,A` (Paper A: behaviour and the placebo arm; Paper B's probe stages and their analysis key `AB` run only after Paper B's freeze).
 
 Cross-hardware part (§12) on the A100: set up the same way (`setup_instance.sh ~/work`, then `setup_instance.sh ~/work test` at the same commit), then `python code/runner.py all --work ~/work --split test --platform a100 --gpus 0 --only X2`. Copy its `results/` into the RTX PRO 6000 work directory as `results_a100/` and rerun `--only A` there for the cross-hardware analysis and the final report.
 
-**Status (2026-10-31): Paper A frozen (v3, `FREEZE.md`).** Next: verify, smoke run, test-set draw, confirmatory runs. Paper B (`DESIGN_PAPER_B.md`) is in development.
+**Status (2026-11-04):** Paper A frozen (v3) with amendment 1 (`FREEZE.md`); B1–B9 and the analyses are complete; reporting caveats in `results/paperA/REPORTING_CAVEATS.md`; exploratory exposure re-detection in `code/analysis_exposure.py`.

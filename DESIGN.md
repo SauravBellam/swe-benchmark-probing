@@ -428,6 +428,8 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 - **Mid December – January:** analysis and writing.
 
 ## 17. Deviations log
+**2026-11-04: companion study withdrawn (author decision, after the Paper A results).** Paper B (probing) and manuscript 2 are withdrawn; Paper A is a standalone manuscript. References to Paper B in this document are kept as the historical record. `DESIGN_PAPER_B.md` and the Paper B-only code (`graphrep.py`, `analysis_mechanism.py`, their pilots and tests) are removed; `tooldag_probe.py`, `tooldag_causal.py` and `label_audit.py` stay because `runner.py` and the verification scripts import them. No hypothesis, test, criterion or run of Paper A changes. An exploratory exposure re-detection (`code/analysis_exposure.py`) is reported beside S1–S3 in `results/paperA/REPORTING_CAVEATS.md`.
+
 **2026-11-04: cross-hardware check (§12, block X2) not run (author decision, after the B1–B7 results).** The A100 equivalence runs will not be done. Consequence: the §9 claim "results do not depend on the GPU" is not made, and every result is reported as from one RTX PRO 6000. No other hypothesis, test or criterion changes.
 
 **2026-11-03: target venue removed (editorial; no test result read).** The internal-planning line naming a target venue (formerly under the title) was removed, and the two references to that venue's checklist now say "reproducibility and ethics statement" (§6.6 S4, §11). No hypothesis, test, criterion, analysis or run changes.
