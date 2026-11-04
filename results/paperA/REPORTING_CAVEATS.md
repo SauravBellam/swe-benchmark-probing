@@ -148,4 +148,5 @@ Together with §5, about 7% of Gemma 12B's episodes are unscored, and a further 
   - Qwen3-4B: +0.128 [0.102, 0.156].
   - Qwen3-32B-FP8: +0.102 [0.078, 0.126].
   - Both count as "robust to the harness". For 32B the shell gain is **larger** than the main-harness gain: the difference is +0.076 [0.050, 0.102]. The small 32B gain in H1 is therefore specific to the main harness.
+- **Shell exposure is under-measured (found 2026-11-04 by Paper B's I1).** The shell harness detects exposure only from `path:LINE` references and printed entity ids (§6.6 S3, "S1 on B9"). But the models almost always run `grep -r` without `-n`, so `path:def name(...)` lines are not counted. In B9 SG, 1 of 500 Qwen3-32B episodes and 0 of 500 Qwen3-4B episodes register exposure, despite 1,384 and 4,514 grep calls. Any exposure / uptake split on B9 is therefore not reported. SET − SG itself (S3) is unaffected: it uses only Acc@10.
 - **S4.** Tier-1 failure categories are in `secondary_analysis.json` (`S4_tier1`). The Tier-2 coding sheets (`analysis/failure_coding/sheet_A.csv`, `sheet_B.csv`, `key.csv`) are ready for the two human coders; κ is not computed yet.
