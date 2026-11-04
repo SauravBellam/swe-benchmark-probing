@@ -428,6 +428,8 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 - **Mid December – January:** analysis and writing.
 
 ## 17. Deviations log
+**2026-11-04: cross-hardware check (§12, block X2) not run (author decision, after the B1–B7 results).** The A100 equivalence runs will not be done. Consequence: the §9 claim "results do not depend on the GPU" is not made, and every result is reported as from one RTX PRO 6000. No other hypothesis, test or criterion changes.
+
 **2026-11-03: target venue removed (editorial; no test result read).** The internal-planning line naming a target venue (formerly under the title) was removed, and the two references to that venue's checklist now say "reproducibility and ethics statement" (§6.6 S4, §11). No hypothesis, test, criterion, analysis or run changes.
 
 **2026-11-02: secondary-analysis code and the B9 sandbox (no test result read).** `code/analysis_secondary.py` implements S1–S4 as fixed in §6.6 and `FAILURE_CODEBOOK.md`: `main` (S1 decomposition with a task bootstrap and the WLS size trend of `report.py`; S2 and S3 estimates with `analysis_behaviour`'s paired bootstrap and sign-flip test; S4 Tier 1 over every block), `sheets` (the Tier-2 sample and blinded sheets; tool names replaced by per-episode random labels) and `kappa`. It runs as runner key `S` (job `SECONDARY`) and does not change the frozen `REPORT` job. On the instance, the sandbox user `locsandbox` was created and checked: commands run as that user, with no network, cannot read the work directory or write the results, and time out after 10 s; the harness selftests pass there with GNU tools.

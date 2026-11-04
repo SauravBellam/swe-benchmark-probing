@@ -25,8 +25,14 @@ Arm N (issue only, no tools) scores more than half of arm G (seeds 1–2), with 
 
 - Not flagged: Qwen3-14B (0.124 vs 0.288) and every Gemma 4 model (N ≤ 0.031).
 - Qwen3-0.6B is not applicable (G = 0.014 < 0.05).
-- §6.4 requires H1 and H2 to be reported **with and without flagged models**. **TODO:** the without-flagged version is not in `report.json` and must be computed with the frozen functions on the same data.
-  - H2's primary contrast uses 1.7B, 4B and 32B, which are all flagged. So H2 without flagged models has no Qwen3 contrast left, and the Gemma replication (no flagged models) becomes the unflagged evidence for H2.
+- §6.4 requires H1 and H2 to be reported **with and without flagged models**. Without them, recomputed from the frozen `report.json` with Holm over the remaining 15 H1 tests (0.6B counts as unflagged, because its flag is "not applicable"):
+  - **H1 without flagged models:** 12 of 15 tests supported, against 11 of the same 15 tests in the full Holm family.
+    - Qwen3-0.6B: E, T and ET all supported.
+    - Qwen3-14B: E and ET supported. **T becomes supported (Holm p 0.049 vs 0.074)**, only because the correction family is smaller. Report it as borderline.
+    - Gemma E2B and E4B: all three arms supported.
+    - Gemma 12B: none supported.
+    - No conclusion changes direction.
+  - **H2 without flagged models:** the pre-registered Qwen3 contrast, mean(1.7B, 4B) − 32B, **cannot be computed**, because 1.7B, 4B and 32B are all flagged. The unflagged Qwen3 models are 0.6B (ET − G +0.058) and 14B (+0.073); they have no small-vs-32B contrast, so this is descriptive only. The **Gemma replication has no flagged models and is supported**: mean(E2B, E4B) − 12B = +0.062, one-sided lower bound +0.041. It is therefore the unflagged evidence for H2.
 
 ## 3. Format validity drives part of the canonical gain (§6.4, mandatory)
 On episodes with at least one valid submitted entry (`H1_canonical_valid_only`), the ET − G gains shrink:
@@ -97,7 +103,7 @@ After Holm (27 tests):
 
 ## 10. Other robustness results to report
 - **FP8 vs BF16 (Qwen3-14B):** no arm differs. Differences range from −0.021 to +0.007, and every CI includes 0.
-- **Cross-hardware equivalence (§12, X2 on an A100): not run yet.** Until it is, the "results do not depend on the GPU" claim (§9) cannot be made. The paper must either run it or state that all results come from one GPU type.
+- **Cross-hardware equivalence (§12, X2 on an A100): will not be run** (author decision, 2026-11-04; DESIGN §17). The "results do not depend on the GPU" claim (§9) is therefore not made. The paper states that all results come from one GPU type (one RTX PRO 6000) and that hardware-dependence is untested.
 
 ## 11. Implementation and environment notes already logged in DESIGN §17
 These are listed in §17 and should be mentioned in the appendix:
