@@ -218,12 +218,12 @@ def exact_turn(turn, ng, gen, end_id):
     return t
 
 
-def load_lm(name, device, random_init=False):
+def load_lm(name, device, random_init=False, dtype=None):
     """Qwen3: AutoModelForCausalLM. Gemma 4 (multimodal checkpoints; the 12B is a different architecture class from
     E2B/E4B): AutoModelForMultimodalLM, falling back to AutoModelForImageTextToText. FP8 checkpoints keep their own
     quantization; on CUDA the model is split over all visible GPUs."""
     import torch, transformers as T
-    dt = torch.bfloat16 if device == "cuda" else torch.float32
+    dt = getattr(torch, dtype) if dtype else torch.bfloat16 if device == "cuda" else torch.float32   # dtype: e.g. float32 on GPUs without bf16 (V100)
     cls = T.AutoModelForCausalLM if family_of(name) == "qwen" else (getattr(T, "AutoModelForMultimodalLM", None) or T.AutoModelForImageTextToText)
     if random_init:   # control: same architecture and tokenizer, untrained weights (seed 0)
         torch.manual_seed(0)

@@ -235,7 +235,7 @@ def extract(a):
     end_id = tok.convert_tokens_to_ids(tp.FAMILY[fam]["call_end"])
     res = {(r["instance_id"], r["arm"]): r for r in map(json.loads, open(a.results))} if a.results else {}
     pick = tp.select_trajectories(a.traces, a.n, None)
-    model = tp.load_lm(a.model, a.device, a.random_init); emb, blocks = tp.decoder(model); layers = tp.layer_ids(len(blocks))
+    model = tp.load_lm(a.model, a.device, a.random_init, a.dtype); emb, blocks = tp.decoder(model); layers = tp.layer_ids(len(blocks))
     cap, POS = {}, {"p": None}
     def hook(l):
         def f(_, __, out):
@@ -594,7 +594,7 @@ def qa_run(a):
     fam = tp.family_of(a.model); tok = AutoTokenizer.from_pretrained(a.model); yes, no = answer_ids(tok)
     items = [json.loads(l) for l in open(a.items)]
     tools = [tool_schema(x) for x in ARMS["T"] + ["submit"]]
-    model = tp.load_lm(a.model, a.device); model.requires_grad_(False); dev = model.device   # DAS trains its subspace only
+    model = tp.load_lm(a.model, a.device, dtype=a.dtype); model.requires_grad_(False); dev = model.device   # DAS trains its subspace only
     cfg = getattr(model.config, "text_config", None) or model.config; hid = cfg.hidden_size
     emb, blocks = tp.decoder(model); L = len(blocks); layers = tp.layer_ids(L); probe_idx = list(range(1, 6))   # depths .22-.89
     tasks = sorted({it["instance_id"] for it in items}); random.Random(0).shuffle(tasks); train_t = set(tasks[: len(tasks) // 2])
@@ -760,7 +760,7 @@ def navigate(a):
         ev = follow_events(t["messages"], g[0])
         if ev: cand.append((t, ev[0]))
     units = random.Random(0).sample(cand, min(a.units, len(cand)))
-    model = tp.load_lm(a.model, a.device); dev = model.device; L = len(tp.decoder(model)[1]); layers = tp.layer_ids(L)
+    model = tp.load_lm(a.model, a.device, dtype=a.dtype); dev = model.device; L = len(tp.decoder(model)[1]); layers = tp.layer_ids(L)
     if list(S["layers"]) != layers: raise SystemExit("subspace file was fitted on another model")
     Pt = SeqPatcher(model); sets = {".44": (2,), ".64": (3,), ".78": (4,), "all": (1, 2, 3, 4, 5)}
     rows = []
@@ -946,21 +946,21 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(); sp = ap.add_subparsers(dest="cmd", required=True)
     e = sp.add_parser("extract"); [e.add_argument(f"--{k}", required=True) for k in ("model", "traces", "graphs", "out")]
     e.add_argument("--results"); e.add_argument("--n", type=int, default=1000); e.add_argument("--max-tok", type=int, default=24000)
-    e.add_argument("--device", default="cuda"); e.add_argument("--random-init", action="store_true"); e.add_argument("--think", action="store_true")
+    e.add_argument("--device", default="cuda"); e.add_argument("--dtype", help="torch dtype, e.g. float32 (default: bf16 on GPU)"); e.add_argument("--random-init", action="store_true"); e.add_argument("--think", action="store_true")
     z = sp.add_parser("analyze"); z.add_argument("--inputs", nargs="+", required=True); z.add_argument("--graphs", required=True)
     z.add_argument("--out", required=True); z.add_argument("--subspaces"); z.add_argument("--reps", type=int, default=10)
     z.add_argument("--perms", type=int, default=20); z.add_argument("--boot", type=int, default=2000); z.add_argument("--struct-epochs", type=int, default=300)
     z.add_argument("--core", action="store_true", help="primary estimands only (no per-depth, no all-edge-type variant)")
     q = sp.add_parser("qa-build"); [q.add_argument(f"--{k}", required=True) for k in ("data", "repos", "graphs", "out")]; q.add_argument("--items", type=int, default=400)
     r = sp.add_parser("qa-run"); [r.add_argument(f"--{k}", required=True) for k in ("model", "items", "out")]
-    r.add_argument("--device", default="cuda"); r.add_argument("--max-tok", type=int, default=12000)
+    r.add_argument("--device", default="cuda"); r.add_argument("--dtype", help="torch dtype, e.g. float32 (default: bf16 on GPU)"); r.add_argument("--max-tok", type=int, default=12000)
     r.add_argument("--das", action="store_true"); r.add_argument("--das-ranks", type=int, nargs="+", default=[1, 4, 16])
     r.add_argument("--das-epochs", type=int, default=3); r.add_argument("--das-lr", type=float, default=1e-3)
     r.add_argument("--heads", action="store_true"); r.add_argument("--max-head-params", type=float, default=9e9)
     r.add_argument("--head-items", type=int, default=60); r.add_argument("--head-k", type=int, nargs="+", default=[1, 4, 16])
     r.add_argument("--head-random-draws", type=int, default=5); r.add_argument("--eval-train", action="store_true")
     n = sp.add_parser("navigate"); [n.add_argument(f"--{k}", required=True) for k in ("model", "traces", "graphs", "subspaces", "out")]
-    n.add_argument("--results"); n.add_argument("--units", type=int, default=300); n.add_argument("--device", default="cuda")
+    n.add_argument("--results"); n.add_argument("--units", type=int, default=300); n.add_argument("--device", default="cuda"); n.add_argument("--dtype")
     n.add_argument("--max-tok", type=int, default=24000); n.add_argument("--think", action="store_true")
     s = sp.add_parser("stats"); s.add_argument("--qa"); s.add_argument("--nav"); s.add_argument("--out", required=True); s.add_argument("--boot", type=int, default=2000)
     sp.add_parser("selftest")
