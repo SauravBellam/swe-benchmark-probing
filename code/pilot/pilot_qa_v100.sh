@@ -9,7 +9,7 @@
 set -uo pipefail
 WORK=${1:?usage: pilot_qa_v100.sh WORK [models]}; MODELS=${2:-Qwen/Qwen3-1.7B,Qwen/Qwen3-4B}; ITEMS=${ITEMS:-400}
 CODE=$(cd "$(dirname "$0")/.." && pwd); Q="$WORK/qa"; OUT="$CODE/../results/power_analysis/pilot_representation/qa_v100"; mkdir -p "$Q" "$OUT"
-cd "$CODE"; LOG="$Q/pilot.log"
+cd "$CODE"; LOG="$Q/pilot.log"; export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 stamp() { echo "$(date '+%F %T') $*" | tee -a "$LOG"; }
 step() { local name=$1; shift; [ -f "$Q/done_$name" ] && { stamp "$name already done"; return 0; }
          local t0=$SECONDS; "$@" >> "$Q/$name.log" 2>&1; local rc=$?; stamp "$name exit=$rc $((SECONDS - t0))s"; [ $rc -eq 0 ] && touch "$Q/done_$name"; return $rc; }

@@ -628,6 +628,7 @@ def qa_run(a):
         P.fns = {}
         return o.logits[0, -1].float()
 
+    run.model = model
     out = {"model": a.model, "counts": dict(cnt), "n_items": len(prepared), "layers": layers, "depths": {str(tp.DEPTHS[i]): layers[i] for i in probe_idx}}
     # clean accuracy by type (closed-book = prior knowledge of the graph; open-book = reading it from context)
     for it in prepared:
@@ -679,10 +680,12 @@ def qa_run(a):
             for c, fn in conds.items(): rec["y"][f"{c}@{f}"] = margin(run(it["ids"], {li: fn}), yes, no)
         rows.append(rec)
     out["interchange"] = rows
+    out["counts"] = dict(cnt); json.dump(out, open(a.out, "w"), indent=1, default=float)   # saved before the head stage
     # attention heads: zero-ablation scan on training items, then top-k vs random-k ablation on held-out items
     if a.heads and not head_modules(model): cnt["heads_no_o_proj_modules"] += 1
     elif a.heads and sum(p.numel() for p in model.parameters()) <= a.max_head_params:
-        hm = head_modules(model); nh = cfg.num_attention_heads; scan = [it for it in prepared if it["train"] and it["type"] != "closed"][: a.head_items]
+      try:
+        hm = head_modules(model); nh = cfg.num_attention_heads; scan = [it for it in prepared if it["train"] and it["type"] != "closed" and len(it["ids"]) <= a.grad_max_tok][: a.head_items]
         if a.head_method == "attribution":   # attribution patching: effect of zeroing head h ~ -(x_h . dm/dx_h), one backward per item
             imp = head_attribution(model, hm, nh, scan, yes, no, dev)
         else:                                 # exact: one forward per (item, layer, head)
@@ -714,8 +717,22 @@ def qa_run(a):
             res_h["ablate"][f"random{k}"] = [ablate([divmod(int(x), nh) for x in g.choice(len(hm) * nh, k, replace=False)]) for _ in range(a.head_random_draws)]
         res_h["held_instance_ids"] = [it["instance_id"] for it in held]
         out["heads"] = res_h
+      except torch.OutOfMemoryError as e:
+        out["heads"] = {"error": f"out of memory: {str(e)[:200]}"}; torch.cuda.empty_cache()
     P.remove(); out["counts"] = dict(cnt)
     json.dump(out, open(a.out, "w"), indent=1, default=float); print("wrote", a.out, out["clean"], dict(cnt), flush=True)
+
+
+class grad_mode:
+    """gradient passes through a frozen model: gradient checkpointing (each layer recomputed in the backward pass, so the
+    attention matrices of long prompts are not all stored at once), train mode only for the duration (Qwen3 has no
+    dropout), back to eval and no checkpointing afterwards"""
+    def __init__(self, model): self.m = model
+    def __enter__(self):
+        self.m.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False}); self.m.train(); return self.m
+    def __exit__(self, *_):
+        import torch
+        self.m.gradient_checkpointing_disable(); self.m.eval(); self.m.zero_grad(set_to_none=True); torch.cuda.empty_cache()
 
 
 def head_attribution(model, hm, nh, items, yes, no, dev):
@@ -732,10 +749,10 @@ def head_attribution(model, hm, nh, items, yes, no, dev):
         def leaf(m_, i_, o_): (o_[0] if isinstance(o_, tuple) else o_).requires_grad_(True)
         hooks.append(emb.register_forward_hook(leaf))
         for l_, mod in enumerate(hm):
-            def pre(_, args, l_=l_):
-                args[0].retain_grad(); acts[l_] = args[0]
+            def pre(_, args, l_=l_):   # first call only: checkpointing re-runs the forward during backward
+                if l_ not in acts: args[0].retain_grad(); acts[l_] = args[0]
             hooks.append(mod.register_forward_pre_hook(pre))
-        with torch.enable_grad():
+        with torch.enable_grad(), grad_mode(model):
             lg = model(torch.tensor([it["ids"]], device=dev), use_cache=False, logits_to_keep=1).logits[0, -1].float()
             m = torch.logsumexp(lg[yes_t], 0) - torch.logsumexp(lg[no_t], 0)
             (m * (1 if it["answer"] == "yes" else -1)).backward()
@@ -752,13 +769,13 @@ def train_das(run, items, layer, rank, yes, no, dev, d, a):
     the counterfactual answer on training items -> projector W^T W"""
     import torch
     lin = torch.nn.utils.parametrizations.orthogonal(torch.nn.Linear(d, rank, bias=False)).to(dev)
-    opt = torch.optim.Adam(lin.parameters(), lr=a.das_lr); tr = [it for it in items if it["train"]]
+    opt = torch.optim.Adam(lin.parameters(), lr=a.das_lr); tr = [it for it in items if it["train"] and len(it["ids"]) <= a.grad_max_tok]
     yes_t, no_t = torch.tensor(yes, device=dev), torch.tensor(no, device=dev)
     for ep in range(a.das_epochs):
         random.Random(ep).shuffle(tr)
         for it in tr:
             W = lin.weight; Pm = W.T @ W
-            lg = run(it["ids"], {layer: swap_fn(Pm, it["pa"], it["pb"])}, grad=True)
+            with grad_mode(run.model): lg = run(it["ids"], {layer: swap_fn(Pm, it["pa"], it["pb"])}, grad=True)
             m = torch.logsumexp(lg[yes_t], 0) - torch.logsumexp(lg[no_t], 0)
             loss = torch.nn.functional.softplus(-m * (1 if it["cf_answer"] == "yes" else -1))
             opt.zero_grad(); loss.backward(); opt.step()
@@ -1003,6 +1020,7 @@ if __name__ == "__main__":
     r.add_argument("--head-items", type=int, default=60); r.add_argument("--head-k", type=int, nargs="+", default=[1, 4, 16])
     r.add_argument("--head-random-draws", type=int, default=5); r.add_argument("--eval-train", action="store_true")
     r.add_argument("--head-method", choices=["attribution", "exact"], default="attribution")
+    r.add_argument("--grad-max-tok", type=int, default=2500, help="questions longer than this are left out of the gradient passes (DAS, attribution)")
     r.add_argument("--head-verify", type=int, default=40, help="attribution shortlist: these top heads are ablated exactly and ranked by that")
     r.add_argument("--das-depths", nargs="+", help="relative depths for DAS, e.g. .44 .64 .78 (default: all probe depths .22-.89)")
     n = sp.add_parser("navigate"); [n.add_argument(f"--{k}", required=True) for k in ("model", "traces", "graphs", "subspaces", "out")]
