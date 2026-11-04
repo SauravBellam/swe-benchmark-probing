@@ -12,6 +12,8 @@
 #   mechanism  Part 1: exposure effect, conversion (headroom) contrast, masking, substitution, termination
 #   per model: extract (entity states) -> analyze (+ probe subspaces) -> qa-run (+ DAS, heads) -> navigate -> stats
 #              P1 extraction -> tool-output probe (H5) -> its erasure test (H6)          [secondary]
+#              U1 recognition vs selection on the P1 extraction (analysis_uptake.py)             [Part 2b]
+#   interface  I1 on Paper A's own results (WORK/results, B1 + B9 + B8), descriptive          [Part 2b]
 #   control: the untrained network (CONTROL_MODEL, random weights) through extract + analyze
 # Outputs: WORK/pilot_b/analysis/, copied with the logs to results/power_analysis/pilot_paperB/ of this checkout.
 set -uo pipefail
@@ -95,6 +97,9 @@ fi
 # ---- PHASE=uptake (manuscript 1, Paper B Part 2, first instance) / PHASE=representation (manuscript 2, its own instance)
 REP=$([ "$PHASE" != uptake ] && echo 1); UPT=$([ "$PHASE" != representation ] && echo 1)
 [ -n "$REP" ] && step selftest python graphrep.py selftest
+[ -n "$UPT" ] && step selftest_uptake python analysis_uptake.py selftest
+# I1 (Part 2b): Paper A's test-set results, descriptive (exposure / uptake split of SET - SG vs ET - G, and post-release)
+[ -n "$UPT" ] && [ -d "$WORK/results/B9" ] && step interface python analysis_uptake.py interface --results "$WORK/results" --graphs "$WORK/graphs" --out "$A/interface.json"
 [ -n "$REP" ] && step synthetic python test/synth_graphrep.py --reps 3 --perms 3
 step agent python runner.py all --work "$PW" --split dev --gpus 0 --only B1,B7 --models "$MODELS" --decodings t07_seed1
 [ -n "$REP" ] && step qa_build python graphrep.py qa-build --data "$PW/data/verified.parquet" --repos "$PW/repos" --graphs "$PW/graphs" --out "$G/qa_items.jsonl" --items "$QA_ITEMS"
@@ -122,6 +127,8 @@ for tag in ${MODELS//,/ }; do
     && step "H6_$tag" python tooldag_causal.py h6 --model "$hf" --npz "$PW/probe/P1_$tag.npz" --traces "$R1/traces.jsonl" --results "$R1/results.jsonl" \
          --graphs "$PW/graphs" --units "$H6_UNITS" --out "$PW/probe/H6_$tag.json" \
     && step "H6stats_$tag" python tooldag_causal.py h6stats --h6 "$PW/probe/H6_$tag.json" --out "$A/h6_$tag.json"
+  # Part 2b: recognition vs selection (U1) on the P1 extraction
+  [ -f "$PW/probe/P1_$tag.npz" ] && step "U1_$tag" python analysis_uptake.py recognition --npz "$PW/probe/P1_$tag.npz" --graphs "$PW/graphs" --out "$A/U1_$tag.json"
 done
 
 # control: the untrained network, same trajectories as CONTROL_MODEL
@@ -172,6 +179,11 @@ for p in sorted(glob.glob(f"{A}/h6_*.json")):
 for p in sorted(glob.glob(f"{A}/probe_resp_*.json")):
     tag = os.path.basename(p)[11:-5]; r = next(iter(J(p).values())); s = S.setdefault(tag, {})
     s["H5"] = {lab: est((r.get(lab) or {}).get("R")) for lab in ("gold", "uptake")}
+for p in sorted(glob.glob(f"{A}/U1_*.json")):
+    tag = os.path.basename(p)[3:-5]; u = J(p); s = S.setdefault(tag, {})
+    s["U1"] = {k: {kk: (u.get(k) or {}).get(kk) for kk in ("n_exposed_episodes", "r_success", "r_failure", "gap", "gap_ci", "r_failure_ci")}
+               for k in ("state", "surface")} | {"reading": u.get("reading"), "error": u.get("error")}
+if os.path.exists(f"{A}/interface.json"): S["I1_interface"] = J(f"{A}/interface.json")
 json.dump(S, open(f"{OUT}/summary.json", "w"), indent=1, default=float)
 L = ["# Paper B development pilot", "", "Estimates as [est, CI low, CI high]. Full outputs: summary.json and the per-model JSON files.", ""]
 for tag, s in S.items():

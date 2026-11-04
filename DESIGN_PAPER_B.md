@@ -7,9 +7,14 @@
 4. **Termination.** Or do they fail to finish (Gemma 4 12B: 55% of episodes never submit, 51% hit the step cap)?
 5. **How the tools are internalised.** What the state holds of the code graph the tools show, and whether the agent's actions depend on it.
 
-**Status.** In development; combined with Paper A into one manuscript. The development pilot (`code/pilot/pilot_paperB.sh`, SWE-bench Verified, on the current instance) is a direction check first: is the size gap there on the development set, and is it causally exposure headroom? Its verdict (`results/power_analysis/pilot_paperB/DIRECTION.md`, decision rule written into the script before the data) decides whether Paper B is about the gap (Parts 1–2) or pivots to how the tools are represented (Part 3). Then the open choices (§6) are fixed, the design is frozen and registered, and the confirmatory Paper B run happens on a separate instance. Code: `code/analysis_mechanism.py` and the exposure arms in `code/loc_agent.py` (part 1), `code/tooldag_probe.py` and `code/tooldag_causal.py` (part 2), `code/graphrep.py` (parts 2 and 3).
+**Status.** In development; combined with Paper A into one manuscript. The development pilot (`code/pilot/pilot_paperB.sh`, SWE-bench Verified, on the current instance) is a direction check first: is the size gap there on the development set, and is it causally exposure headroom? Its verdict (`results/power_analysis/pilot_paperB/DIRECTION.md`, decision rule written into the script before the data) decides whether Paper B is about the gap (Parts 1–2) or pivots to how the tools are represented (Part 3). Then the open choices (§6) are fixed, the design is frozen and registered, and the confirmatory Paper B run happens on a separate instance. Code: `code/analysis_mechanism.py` and the exposure arms in `code/loc_agent.py` (part 1), `code/tooldag_probe.py`, `code/tooldag_causal.py` and `code/analysis_uptake.py` (part 2), `code/graphrep.py` (parts 2 and 3).
 
 **What Paper A's data suggest.** Paper A's tool effects are causal: the arms are assigned within task, so ET − G is the causal effect of the tools for each model, and H2 compares those causal effects across sizes. Two things Paper A does not establish: that size itself (rather than other differences between the models) causes the difference, and why the effect differs. The split below is descriptive only, because it conditions on whether the gold was shown, which the tools themselves change (episodes that show the gold are a selected, easier subset). Part 1 replaces it with interventions on exposure. A two-factor split of ET − G into an exposure part (the gold is shown more often) and an uptake part (a shown gold is submitted more often): Qwen3-0.6B 0.056 + 0.002; 4B 0.070 + 0.030; 8B 0.048 + 0.020; 14B 0.028 + 0.044; 32B 0.022 + 0.003; Gemma E2B 0.054 + 0.026; E4B 0.033 + 0.033; 12B 0.001 + 0.010. Large models have little exposure headroom left, and their uptake (P(correct | shown) 0.41 for Qwen3-32B, 0.25 for Gemma 12B) is not improved by the tools.
+
+**What any account must also explain (Paper A amendment 1, `analysis/secondary/secondary_analysis.json`).**
+- **The shell harness reverses the size pattern at 32B (S3).** SET − SG is +0.102 [0.078, 0.126] for Qwen3-32B-FP8, against ET − G +0.026 in the main harness; Qwen3-4B gains +0.128 and +0.101. The headroom account predicts this only if 32B's base exposure is much lower with the shell (SG) than with the main grep tools (G). I1 checks this.
+- **The gain does not replicate at 32B on post-release tasks (S2):** ET − G +0.007 [−0.014, 0.027], against +0.114 for 4B. Headroom predicts high base exposure for 32B on those tasks too.
+- **Uptake is ≈ 0 for most models (S1):** the uptake term of ET − G has a CI covering 0 for 7 of 9 models; it is positive only for Qwen3-4B (+0.033) and 14B (+0.032). U1 asks why a shown answer is not used.
 
 **Prior work on the internal parts.** Structural probes (Hewitt and Manning 2019; reasoning graphs: Zhong et al., arXiv 2601.17593); causally editable static-analysis structure in code models (Rajput et al., arXiv 2610.39489); in-context graph representations (Park et al., arXiv 2501.00070; Kowalyshyn et al., arXiv 2605.08405).
 
@@ -32,6 +37,17 @@
 - **Use:** its erasure test (H6): remove the "gold shown" direction across that response vs a random direction; outcome the log-probability of submitting the gold.
 - **Reading a tool output at all:** the controlled graph questions with interchange interventions, DAS and attention-head ablation (§5.1). A model that answers these well but has low uptake in episodes fails at deciding, not at reading.
 - **Per size:** each estimate per model, then the size contrasts as in Part 1. The question for H2: does registration, use or reading decline with size where uptake does?
+
+## Part 2b: why a shown answer is not used, and the interface check (`code/analysis_uptake.py`)
+**U1, recognition vs selection (per model; P1 extraction of Part 2, no new replay).** The gold probe of H5a (state + surface, fitted out of fold over all captured tool responses, grouped by task) scores every response. A gold-showing response is **registered** if its out-of-fold score is above the 95th percentile of the non-gold responses of the same tool family (a 5% false-positive rate, fixed now). An exposed episode is registered if any of its gold-showing responses is.
+- **Estimands:** among exposed episodes, r_failure = P(registered | not correct) and r_success = P(registered | correct); the gap r_success − r_failure (task-cluster bootstrap CI and p); the same with the surface-only probe as the baseline; the AUROC of the episode's best gold score for predicting success.
+- **Reading, fixed now:** r_failure ≥ 0.5 with a gap CI covering 0: **selection failures** (the answer was registered and not submitted). A gap CI > 0 with r_failure < 0.5: **recognition failures** (the state never registered it). Otherwise mixed. H6 then tests whether the registered information is used at all.
+- **Per size:** r_failure and the gap per model, then the size contrast mean(1.7B, 4B) − 32B as in Part 1, descriptive. The question for H2 and S1: is the near-zero uptake of most models a reading problem or a deciding problem, and does that change with size?
+- **Validated** on planted worlds (`analysis_uptake.py selftest`): selection world r_failure 0.99, gap CI [−0.02, 0.03]; recognition world r_failure 0.05, gap CI [0.83, 0.93]; the surface-only probe stays at the false-positive rate.
+
+**I1, the interface check (Paper A's test data, descriptive; no new runs).** For the B9 models (Qwen3-4B, 32B-FP8): the S1 exposure / uptake / unexposed split of SET − SG next to that of ET − G; base exposure in G and SG; and the split of ET − G on the post-release tasks (B8).
+- **The headroom account predicts:** exposure(SG) well below exposure(G) at 32B, and the shell gain carried by its exposure term. If instead 32B's shell gain is carried by uptake, or its base exposure is as high in SG as in G, the size gap of H2 is specific to the main harness's grep output and not headroom. The account is then revised before the freeze.
+- **Validated** on synthetic Paper A results (base exposure .8 in G, .3 in SG): shell exposure term +0.30 vs main +0.05, uptake ≈ 0.
 
 ## Part 3: how the graph tools are internalised (§§2–5 below)
 **Moving to manuscript 2** (a standalone paper on how agents internalise tool outputs, on its own instance; pilot: `PHASE=representation bash code/pilot/pilot_paperB.sh WORK`). It stays specified here until its own design document exists; manuscript 1 then cites it and does not report its estimands.
@@ -86,7 +102,9 @@ All estimands for the 9 models, reported per size with CIs; a WLS summary slope 
 3. The primary depth set for C1 and C2, and the DAS rank.
 4. Which controlled item types enter the confirmatory test: a type whose clean accuracy is near chance cannot show a causal effect and is reported descriptively only.
 5. Whether G5 and the per-depth breakdown stay in the confirmatory set.
-6. Exploratory additions to consider after the pilot: sparse-autoencoder features where public ones exist for these checkpoints, and Patchscope-style decoding of entity states.
+6. U1 feasibility per model: exposed episodes in the P1 sample, failed ones among them, and the minimum detectable gap; the registration threshold stays at a 5% false-positive rate.
+7. I1 is computed once on Paper A's data before the freeze (`PHASE=uptake` runs it when `WORK/results/B9` exists); its outcome decides whether Part 1's headroom account needs revising.
+8. Exploratory additions to consider after the pilot: sparse-autoencoder features where public ones exist for these checkpoints, and Patchscope-style decoding of entity states.
 
 ## 7. Claims (draft; fixed at the freeze)
 | Claim | Criterion |
@@ -97,6 +115,8 @@ All estimands for the 9 models, reported per size with CIs; a WLS summary slope 
 | The tool gain passes through showing the gold (M2) | ET − ETM: Holm-adjusted p < 0.05, CI > 0 |
 | The state encodes the true graph beyond what was shown and beyond the surface (G1) | D_rel: Holm-adjusted p < 0.05 over 9 models and CI > 0; selectivity over the relabelling control > 0 |
 | The state tracks the graph it was shown (G2, G3 shown) | as G1, for the shown label (in PL: beyond true adjacency) |
+| Uptake failures are selection failures: the shown answer is registered but not submitted (U1) | per model: r_failure ≥ 0.5 and the gap r_success − r_failure has a CI covering 0; reported with the surface-only baseline |
+| Uptake failures are recognition failures (U1) | per model: gap CI > 0 and r_failure < 0.5 |
 | The model uses a graph subspace to answer graph questions (C1) | probe or DAS subspace minus random of equal rank: Holm-adjusted p < 0.05, CI > 0 |
 | The agent's navigation depends on that subspace (C2) | drop(structural) − drop(random) > 0, as above |
 | The agent follows the shown graph (C3) | rewiring effect > 0, as above |
