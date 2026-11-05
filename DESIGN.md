@@ -281,6 +281,38 @@ Pre-specified, reported with CIs, and outside the Holm families of §10. None of
   - A second, independent coder codes all 300 episodes. Cohen's κ is reported per code family; disagreements are resolved by discussion, and the pre-discussion κ is the one reported.
   - The annotation protocol and coder status are reported in the paper's reproducibility and ethics statement (§11).
 
+### 6.7 Why the tool gain shrinks with size: exposure headroom (amendment 2, 2026-11-05; confirmatory; before any block M test data)
+**Status at registration.** Registered after the B1–B9 test results and the S1–S4 analyses were read; block M has not been run on the test set. The question and the estimands come from a development pilot on SWE-bench Verified (300 tasks with a function or class gold; Qwen3-1.7B, 4B, 32B-FP8; seeds 1–3; `analysis_mechanism.py`, unchanged), whose only role was to decide whether this test is run:
+- tool-gain contrast mean(1.7B, 4B) − 32B +0.127 [0.086, 0.168];
+- GI − GIP +0.052 / +0.177 / +0.191, every CI above 0;
+- conversion 0.081 / 0.241 / 0.377, contrast −0.216 [−0.290, −0.143];
+- ET − ETM +0.107 / +0.063 / +0.011.
+
+**Question.** H2 found that the tool gain is larger for small models. The question is whether that is because large models already find the gold location without the structural tools (**exposure headroom**), or because small models make better use of a shown answer.
+
+**Arms** (`code/loc_agent.py`; block M of `code/runner.py`; already implemented and self-tested):
+- **GI:** the G tools, and before the agent's first turn one scripted grep whose output is the definition lines of every gold definition (up to 3) plus random distractor definitions (unique short names in the repository), 10 lines in grep's own format.
+- **GIP:** identical, with the gold lines replaced by further distractors from the same seeded draw (same line count, other lines and slot order).
+- **ETM:** the ET tools, with every semantic_search / find_entity / graph_neighbors line that shows a gold definition replaced by a random definition of the same repository; grep and read_file unchanged.
+
+**Runs:** all 9 models; the 500 main test tasks; T = 0.7, seeds 1–3; GI, GIP and ETM (40,500 episodes). Paper A's B1 (G, ET), B2 (N) and B7 (PL) runs are reused.
+
+**Estimands** (`analysis_mechanism.py`, unchanged; paired within task over the shared seeds; percentile bootstrap, 10,000 task resamples, seed 0; two-sided sign-flip p, 10,000 flips):
+- **M1, exposure effect:** GI − GIP per model.
+- **M1h, conversion:** per model, the slope through the origin of the task-level M1 on the task's unexposed share, where the unexposed share is 1 − the model's own exposure rate in G (B1, seeds 1–5) and GIP. Size contrast: mean(Qwen3-1.7B, 4B) − Qwen3-32B-FP8, with tasks resampled jointly across the models (2,000 resamples). Gemma replication: mean(E2B, E4B) − 12B.
+- **M2, masking:** ET − ETM per model, and its share of ET − G.
+
+**Hypotheses:**
+- **H5 (being shown the gold causes correct localisation).** M1 > 0 per model. Holm over the 9 models; supported if the Holm-adjusted p < 0.05 and the CI lower bound > 0.
+- **H6 (the size gap is exposure headroom, not better conversion by small models; primary for the "why").** The one-sided 95% upper bound of the Qwen3 conversion contrast is < 0, i.e. the large model converts a shown answer at least as well as the small ones. If it is supported, H2's larger gain for small models is attributed to their larger exposure headroom. The Gemma contrast is reported as a replication with the same criterion.
+- **H7 (the tool gain passes through showing the gold).** M2 > 0 per model. Holm over the 9 models; supported as H5.
+- **Not tested, reported:** M1 by stratum of the model's own exposure in G (never / sometimes / always found); M3 (tasks answered without tools vs not); M4 (submit rates); the two-factor split of ET − G.
+
+**Interpretation limits.**
+- GI is an artificial grep output, so M1 measures conversion of a standard shown answer, not of every way a tool shows code.
+- H6 compares models of different sizes, which differ in more than size; the attribution is to headroom, not to size as such.
+- Gemma 4 12B's low submission rate (REPORTING_CAVEATS §5) limits its M1.
+
 ## 7. (moved to Paper B, `DESIGN_PAPER_B.md`)
 
 ## 8. (moved to Paper B)
@@ -363,6 +395,7 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 | B7 | placebo tools (arm PL; 9 models; seeds 1–5) | 22,500 episodes |
 | B8 | post-release tasks, S2 (Qwen3-4B, 32B, Gemma 4 E4B; G, ET, PL, seeds 1–5; N, seeds 1–2; 300 tasks) | 13,500 episodes + 1,800 single-turn calls |
 | B9 | shell harness, S3 (Qwen3-4B, 32B; SG, SET; seeds 1–5) | 10,000 episodes |
+| M | exposure arms, §6.7 (all 9 models; GI, GIP, ETM; seeds 1–3; 500 tasks) | 40,500 episodes |
 | X2 | cross-hardware behavioural check (A100) | 2,000 episodes |
 | A | frozen analysis (`runner.py` job REPORT: `analysis_behaviour.py`, cross-hardware behavioural TOST, `report.py`); S1, S4 Tier 1 and the S2/S3 estimates | CPU |
 
@@ -428,6 +461,8 @@ A claim is made only if its criterion holds; otherwise the outcome is reported a
 - **Mid December – January:** analysis and writing.
 
 ## 17. Deviations log
+**2026-11-05: amendment 2, the exposure-headroom causal test (§6.7, H5–H7), before any block M test data.** Added after the B1–B9 results were read. A development direction check on Verified was run first and gated this test; it is not reported as a finding. H1–H4 and S1–S4 are unchanged.
+
 **2026-11-04: companion study withdrawn (author decision, after the Paper A results).** Paper B (probing) and manuscript 2 are withdrawn; Paper A is a standalone manuscript. References to Paper B in this document are kept as the historical record. `DESIGN_PAPER_B.md` and the Paper B-only code (`graphrep.py`, its pilots and tests) is removed; `analysis_mechanism.py` and block M are kept for the exposure-headroom causal test, which runs as a registered amendment only if the development direction check supports it; `tooldag_probe.py`, `tooldag_causal.py` and `label_audit.py` stay because `runner.py` and the verification scripts import them. No hypothesis, test, criterion or run of Paper A changes. An exploratory exposure re-detection (`code/analysis_exposure.py`) is reported beside S1–S3 in `results/paperA/REPORTING_CAVEATS.md`.
 
 **2026-11-04: cross-hardware check (§12, block X2) not run (author decision, after the B1–B7 results).** The A100 equivalence runs will not be done. Consequence: the §9 claim "results do not depend on the GPU" is not made, and every result is reported as from one RTX PRO 6000. No other hypothesis, test or criterion changes.
