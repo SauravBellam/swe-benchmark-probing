@@ -41,7 +41,10 @@ class Hooks:
 
     def __init__(self, model):
         self.layers = decoder_layers(model); cfg = text_config(model)
-        self.H = cfg.num_attention_heads; self.hd = getattr(cfg, "head_dim", None) or cfg.hidden_size // self.H
+        # per layer: Gemma 4 mixes head sizes across layers (local / global attention), so read them from each layer
+        nh = cfg.num_attention_heads
+        self.hd = [getattr(L.self_attn, "head_dim", None) or L.self_attn.o_proj.in_features // nh for L in self.layers]
+        self.H = [L.self_attn.o_proj.in_features // d for L, d in zip(self.layers, self.hd)]
         self.mode, self.store, self.patch, self.hs = None, {}, {}, []
         for i, L in enumerate(self.layers):
             self.hs.append(L.register_forward_pre_hook(self._hook(("resid", i)), with_kwargs=True))
@@ -81,18 +84,18 @@ def atp_and_patch(model, hk, clean, corr, g_tok, d_tok, groups, k=10, seed=0):
     with torch.enable_grad():
         m = metric(model, corr, g_tok, d_tok); m.backward()
     m_corr = m.item(); X = hk.store; hk.mode = None
-    nL = len(hk.layers); resid = [[0.0] * len(GROUPS) for _ in range(nL)]; heads = [[0.0] * hk.H for _ in range(nL)]
+    nL = len(hk.layers); resid = [[0.0] * len(GROUPS) for _ in range(nL)]; heads = [[0.0] * hk.H[i] for i in range(nL)]
     with torch.no_grad():
         for i in range(nL):
             x = X[("resid", i)]; d = (C[("resid", i)] - x.detach()).float() * x.grad.float()
             per_pos = d.sum(-1).reshape(-1, d.shape[-2]).sum(0)
             for j, gname in enumerate(GROUPS): resid[i][j] = per_pos[groups[gname]].sum().item() if len(groups[gname]) else 0.0
             x = X[("head", i)]; d = ((C[("head", i)] - x.detach()).float() * x.grad.float()).sum(-2)
-            d = d.reshape(-1, hk.H, hk.hd).sum(-1).sum(0)
+            d = d.reshape(-1, hk.H[i], hk.hd[i]).sum(-1).sum(0)
             heads[i] = d.tolist()
     del X; model.zero_grad(set_to_none=True)
     comps = [("resid", i, j) for i in range(nL) for j in range(len(GROUPS)) if len(groups[GROUPS[j]])] + \
-            [("head", i, h) for i in range(nL) for h in range(hk.H)]
+            [("head", i, h) for i in range(nL) for h in range(hk.H[i])]
     est = lambda c: resid[c[1]][c[2]] if c[0] == "resid" else heads[c[1]][c[2]]
     rng = random.Random(seed)
     top = sorted(comps, key=lambda c: -abs(est(c)))
@@ -105,7 +108,7 @@ def atp_and_patch(model, hk, clean, corr, g_tok, d_tok, groups, k=10, seed=0):
             if c[0] == "resid":
                 hk.patch = {("resid", c[1]): (groups[GROUPS[c[2]]], C[("resid", c[1])], None)}
             else:
-                hk.patch = {("head", c[1]): (allpos, C[("head", c[1])], slice(c[2] * hk.hd, (c[2] + 1) * hk.hd))}
+                hk.patch = {("head", c[1]): (allpos, C[("head", c[1])], slice(c[2] * hk.hd[c[1]], (c[2] + 1) * hk.hd[c[1]]))}
             mp = metric(model, corr, g_tok, d_tok).item()
             real.append({"comp": list(c), "atp": est(c), "patched": mp, "restored": (mp - m_corr) / gap if gap else None})
         hk.patch = {}
@@ -318,7 +321,7 @@ def selftest():
                       num_key_value_heads=2, head_dim=16, max_position_embeddings=128)
     model = Qwen3ForCausalLM(cfg).eval()
     for p in model.parameters(): p.requires_grad_(False)
-    hk = Hooks(model); assert len(hk.layers) == 3 and hk.H == 4 and hk.hd == 16
+    hk = Hooks(model); assert len(hk.layers) == 3 and hk.H == [4] * 3 and hk.hd == [16] * 3
     clean = torch.randint(0, 97, (20,)); corr = clean.clone(); corr[5:8] = torch.randint(0, 97, (3,))
     groups = {k: torch.tensor([], dtype=torch.long) for k in GROUPS}
     groups["gold_line"] = torch.arange(5, 8); groups["other"] = torch.tensor([i for i in range(20) if not 5 <= i < 8])
