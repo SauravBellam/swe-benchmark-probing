@@ -13,6 +13,8 @@ clean - corrupted gap restored.
   python patching.py run --model Qwen/Qwen3-4B --data verified.parquet --repos REPOS [--graphs DIR] --n 50 --out OUT.jsonl
   python patching.py summary --inputs A.jsonl B.jsonl --out S.json    (prints TIGHT if a pass statistic is near its threshold)
   python patching.py power --inputs A.jsonl B.jsonl --out P.json      (tasks needed for the pass criteria and the size contrast)
+  python patching.py ablate --model M --patch-file full_M.jsonl --data test.parquet --repos R --n 100 --k 10 --out A.jsonl
+  python patching.py ablate-summary --inputs A.jsonl ... --out S.json
   python patching.py --selftest"""
 import argparse, hashlib, json, os, random, sys, time
 
@@ -310,6 +312,110 @@ def power(a, grid=(100, 200, 300, 400, 500, 750, 1000)):
     return out
 
 
+class Ablate:
+    """mean-ablation of attention heads: each chosen head's slice of the o_proj input is replaced, at every position,
+    by its mean over the positions of the task's clean prompt (captured first with capture=True)"""
+
+    def __init__(self, hk):
+        self.hk, self.heads, self.mean, self.capture = hk, set(), {}, False
+        self.hs = [L.self_attn.o_proj.register_forward_pre_hook(self._f(i)) for i, L in enumerate(hk.layers)]
+
+    def _f(self, i):
+        def f(mod, args):
+            x = args[0]
+            if self.capture: self.mean[i] = x.detach().reshape(-1, x.shape[-1]).float().mean(0); return None
+            hs = [h for (l, h) in self.heads if l == i]
+            if not hs: return None
+            x = x.clone(); d = self.hk.hd[i]
+            for h in hs: x[..., h * d:(h + 1) * d] = self.mean[i][h * d:(h + 1) * d].to(x.dtype)
+            return (x,) + tuple(args[1:])
+        return f
+
+    def close(self):
+        for h in self.hs: h.remove()
+
+
+def top_heads(patch_file, k, min_n=20):
+    """heads ranked by mean real restored fraction in the full patching records (tasks with gap > 1 logit)"""
+    import numpy as np
+    by = {}
+    for r in map(json.loads, open(patch_file)):
+        if r["m_clean"] - r["m_corr"] <= 1: continue
+        for x in r["real"]:
+            if x["comp"][0] == "head" and x["restored"] is not None: by.setdefault(tuple(x["comp"][1:]), []).append(x["restored"])
+    ranked = sorted(((float(np.mean(v)), k_) for k_, v in by.items() if len(v) >= min_n), reverse=True)
+    return [k_ for _, k_ in ranked[:k]]
+
+
+def ablate(a):
+    """PART2 2.2: ablate the top-k heads from full patching (and k random heads from the same layers, 3 draws) on the GI
+    first turn; outcomes: the gold - swap logit metric, and whether the greedy first action names the gold file or definition"""
+    import torch, pandas as pd
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    import loc_agent as la
+    la.GRAPH_CACHE = a.graphs
+    tok = AutoTokenizer.from_pretrained(a.model)
+    model = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.bfloat16, device_map="cuda").eval()
+    for p in model.parameters(): p.requires_grad_(False)
+    hk = Hooks(model); ab = Ablate(hk)
+    top = top_heads(a.patch_file, a.k); rng = random.Random(0)
+    pool = [(l, h) for l in sorted({l for l, _ in top}) for h in range(hk.H[l]) if (l, h) not in top]
+    conds = {"none": [], "top": top, **{f"rand{j}": [pool[i] for i in rng.sample(range(len(pool)), min(len(top), len(pool)))] for j in range(3)}}
+    print("top heads", top, flush=True)
+    insts = pd.read_parquet(a.data).to_dict("records"); random.Random(0).shuffle(insts)
+    n_ok, rng2, dev = 0, random.Random(1), model.device
+    with open(a.out, "w") as f:
+        for inst in insts:
+            if n_ok >= a.n: break
+            try: x, why = build(tok, inst, a.repos, rng2)
+            except Exception: x = None
+            if x is None: continue
+            import hop_depth as hd
+            files = hd.load_files(os.path.join(a.repos, inst["repo"].replace("/", "__")), inst["base_commit"])
+            repo = la.Repo(files, None, la.graph_for(inst["instance_id"], files))
+            gold = set(hd.patch_targets(inst["patch"], repo.nodes, repo.spans))
+            msgs, _, _ = gi_messages(repo, inst["problem_statement"], gold)
+            tools = [la.tool_schema(t) for t in la.ARMS["GI"]] + [la.tool_schema("submit")]
+            gen_ids = tok.apply_chat_template(msgs, tools=tools, add_generation_prompt=True, enable_thinking=False, return_tensors="pt", return_dict=True)["input_ids"].to(dev)
+            g = x["gold"]; gpath = repo.nodes[g][2]
+            names = [q for q in g.split(":", 1)[1].split(".") if not q.startswith("__")]   # Class.method -> Class, method
+            clean = torch.tensor(x["clean"], device=dev)
+            ab.heads, ab.capture = set(), True
+            with torch.no_grad(): model(input_ids=clean[None])
+            ab.capture = False
+            rec = {"task": x["task"], "model": a.model, "gold": g, "top_heads": top}
+            for c, hs in conds.items():
+                ab.heads = set(hs)
+                with torch.no_grad():
+                    mval = metric(model, clean, x["g_tok"], x["d_tok"]).item()
+                    out = model.generate(gen_ids, max_new_tokens=a.max_new, do_sample=False)
+                txt = tok.decode(out[0, gen_ids.shape[1]:], skip_special_tokens=False)
+                rec[c] = {"metric": mval, "hit": gpath in txt or any(q in txt for q in names), "text": txt[:400]}
+            ab.heads = set()
+            f.write(json.dumps(rec) + "\n"); f.flush(); n_ok += 1
+            print(f"[{n_ok}/{a.n}] {x['task']} " + " ".join(f"{c}={rec[c]['metric']:+.2f}/{int(rec[c]['hit'])}" for c in conds), flush=True)
+    ab.close()
+
+
+def ablate_summary(a):
+    """per model: metric and first-action gold rate by condition; paired bootstrap of the top - random drop"""
+    import numpy as np
+    out, rng = {}, np.random.default_rng(0)
+    for p in a.inputs:
+        R = [json.loads(l) for l in open(p)]
+        if not R: continue
+        rand = lambda r, k: np.mean([r[f"rand{j}"][k] for j in range(3)])
+        d_m = np.array([(r["none"]["metric"] - r["top"]["metric"]) - (r["none"]["metric"] - rand(r, "metric")) for r in R])
+        d_h = np.array([(r["none"]["hit"] - r["top"]["hit"]) - (r["none"]["hit"] - rand(r, "hit")) for r in R], float)
+        ci = lambda d: [float(np.percentile([d[rng.integers(0, len(d), len(d))].mean() for _ in range(a.reps)], q)) for q in (2.5, 97.5)]
+        out[R[0]["model"]] = {"n_tasks": len(R), "top_heads": R[0]["top_heads"],
+                              "hit_rate": {c: float(np.mean([r[c]["hit"] for r in R])) for c in ("none", "top", "rand0", "rand1", "rand2")},
+                              "metric_mean": {c: float(np.mean([r[c]["metric"] for r in R])) for c in ("none", "top", "rand0", "rand1", "rand2")},
+                              "extra_metric_drop_top_vs_random": float(d_m.mean()), "ci95_metric": ci(d_m),
+                              "extra_hit_drop_top_vs_random": float(d_h.mean()), "ci95_hit": ci(d_h)}
+    json.dump(out, open(a.out, "w"), indent=1); print(json.dumps(out, indent=1))
+
+
 def selftest():
     """a small random Qwen3: patching the residual stream entering layer 0 at every position restores the clean metric
     exactly; patching nothing restores nothing; AtP is exact for the embedding-level patch of a linear readout direction
@@ -333,17 +439,23 @@ def selftest():
     if other in by: assert abs(by[other]["restored"]) < 1e-4, by[other]               # unchanged positions: nothing to restore
     signs = [np.sign(x["atp"]) == np.sign(x["patched"] - r["m_corr"]) for x in r["real"] if abs(x["patched"] - r["m_corr"]) > 1e-3]
     assert sum(signs) >= 0.6 * len(signs), signs
-    hk.close(); print("patching selftest OK")
+    ab = Ablate(hk); ab.capture = True
+    with torch.no_grad(): model(input_ids=clean[None])
+    ab.capture = False; base = metric(model, clean, 3, 4).item()
+    ab.heads = set(); assert abs(metric(model, clean, 3, 4).item() - base) < 1e-5
+    ab.heads = {(l, h) for l in range(3) for h in range(4)}; assert abs(metric(model, clean, 3, 4).item() - base) > 1e-4
+    ab.close(); hk.close(); print("patching selftest OK")
 
 
 if __name__ == "__main__":
     import numpy as np
     if "--selftest" in sys.argv: selftest(); sys.exit()
-    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["run", "summary", "power"])
+    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["run", "summary", "power", "ablate", "ablate-summary"])
     ap.add_argument("--model"); ap.add_argument("--data"); ap.add_argument("--repos"); ap.add_argument("--graphs")
     ap.add_argument("--n", type=int, default=50); ap.add_argument("--k", type=int, default=10); ap.add_argument("--out", required=True)
     ap.add_argument("--inputs", nargs="+"); ap.add_argument("--min-gap", type=float, default=1.0)
     ap.add_argument("--min-share", type=float, default=0.6); ap.add_argument("--min-rho", type=float, default=0.5)
     ap.add_argument("--reps", type=int, default=2000)
+    ap.add_argument("--patch-file"); ap.add_argument("--max-new", type=int, default=96)
     a = ap.parse_args()
-    {"run": run, "summary": summary, "power": power}[a.cmd](a)
+    {"run": run, "summary": summary, "power": power, "ablate": ablate, "ablate-summary": ablate_summary}[a.cmd](a)
