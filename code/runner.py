@@ -39,7 +39,7 @@ BLOCKS = {"B1": (MD.STUDY, "G,E,T,ET", SEEDS5, ["main"], False),
           # amendment 1 (2026-11-01, before any test result): S2 post-release tasks (B8, B8N), S3 shell harness (B9)
           "B8": (["qwen3-4b", "qwen3-32b-fp8", "gemma-e4b"], "G,ET,PL", SEEDS5, ["main"], False),
           "B8N": (["qwen3-4b", "qwen3-32b-fp8", "gemma-e4b"], "N", SEEDS2, ["main"], False),
-          # amendment 2 (DESIGN 6.7): exposure arms with ET re-run, on the A100 80 GB (--platform a100)
+          # Part 2 (PART2.md, not pre-registered): exposure arms with ET re-run, on 3 x RTX 4090 (--platform rtx4090)
           "M": (["qwen3-1.7b", "qwen3-4b", "qwen3-32b-fp8", "gemma-e2b", "gemma-e4b"], "GI,GIP,ETM,ET", SEEDS3, ["main"], False),
           "B9": (["qwen3-4b", "qwen3-32b-fp8"], "SG,SET", SEEDS5, ["main"], False),
           "X2": (["qwen3-4b"], "G,ET", ["t07_seed1", "t07_seed2"], ["main"], False)}
@@ -262,7 +262,6 @@ def jobs_for(W, P, a):
         for t in [x for x in tags if x in MD.STUDY]:
             if want("X1"): J.append((f"X1_{t}", gp(t), [], probe_job(W, P, a, "X1", t)))
         if want("X2"): J.append(("X2_qwen3-4b", 1, [], behaviour_job(W, P, a, "X2", "qwen3-4b")))
-        for t in [x for x in BLOCKS["M"][0] if x in tags and want("M")]: J.append((f"M_{t}", gp(t), [], behaviour_job(W, P, a, "M", t)))
         return J
     for b in ("B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8N", "B9", "M"):
         for t in BLOCKS[b][0]:
@@ -378,7 +377,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["all", "plan", "budget", "selftest"]); ap.add_argument("--work")
     ap.add_argument("--split", choices=["dev", "test"], default="dev"); ap.add_argument("--gpus", default="0")
     ap.add_argument("--only", help="comma list of blocks: B1..B9, B8N, S, P1..P5, H6, FIT, A, AB, X1, X2"); ap.add_argument("--models")
-    ap.add_argument("--platform", choices=["rtxpro6000", "a100"], default="rtxpro6000"); ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--platform", choices=["rtxpro6000", "a100", "rtx4090"], default="rtxpro6000"); ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--limit", type=int, help="tasks per run (smoke: 3)")
     ap.add_argument("--decodings", help="comma list, e.g. t07_seed1: run only these decodings of each block (pilots)")
     ap.add_argument("--arms", help="comma list, e.g. G,ET: run only these arms of each block (pilots)")
@@ -387,6 +386,8 @@ def main():
     if a.cmd == "budget": return budget(a.work, paths(a.work, a.split))
     if a.smoke and a.split != "dev": raise SystemExit("the smoke run uses the development set only")
     if a.smoke and not a.limit: a.limit = 3
+    if a.platform == "rtx4090":   # 24 GB cards: Qwen3-32B-FP8 needs tensor parallel 2 (8 KV heads: 3 does not divide)
+        m = MD.MODELS["qwen3-32b-fp8"]; MD.MODELS["qwen3-32b-fp8"] = (*m[:4], 2, m[5])
     P = paths(a.work, a.split)
     for k in ("results", "probe", "analysis", "logs"): os.makedirs(P[k], exist_ok=True)
     J = jobs_for(a.work, P, a)

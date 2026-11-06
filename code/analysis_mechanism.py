@@ -77,7 +77,7 @@ def main(a):
     import numpy as np, pandas as pd
     D = load(a.results, a.graphs)
     D = D[(D.block.isin(["B1", "B2", "B7", "M"])) & (D.variant == "main") & (~D.think)]
-    if ((D.block == "M") & (D.arm == "ET")).any():   # amendment 2: ET re-run in block M (same platform as ETM) replaces B1's ET
+    if ((D.block == "M") & (D.arm == "ET")).any():   # Part 2: ET re-run in block M (same platform as ETM) replaces B1's ET
         D = D[~((D.block == "B1") & (D.arm == "ET"))]
     models = [m for m in MD.STUDY if m in set(D.model)]
     R = {"n_episodes": int(len(D)), "episodes": {f"{b}/{arm}": int(n) for (b, arm), n in D.groupby(["block", "arm"]).size().items()}, "models": models}
