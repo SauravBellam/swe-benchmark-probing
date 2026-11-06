@@ -1,0 +1,70 @@
+{
+ "models": [
+  "Qwen/Qwen3-4B",
+  "Qwen/Qwen3-32B"
+ ],
+ "grid": {
+  "100": {
+   "p_pass[Qwen/Qwen3-4B]": 1.0,
+   "p_pass[Qwen/Qwen3-32B]": 0.97,
+   "power_contrast_final": 0.985,
+   "observed_diff_final": 0.06557037840870703,
+   "power_contrast_gold_line": 0.92,
+   "observed_diff_gold_line": -0.11354534843612608
+  },
+  "200": {
+   "p_pass[Qwen/Qwen3-4B]": 1.0,
+   "p_pass[Qwen/Qwen3-32B]": 1.0,
+   "power_contrast_final": 1.0,
+   "observed_diff_final": 0.06557037840870703,
+   "power_contrast_gold_line": 1.0,
+   "observed_diff_gold_line": -0.11354534843612608
+  },
+  "300": {
+   "p_pass[Qwen/Qwen3-4B]": 1.0,
+   "p_pass[Qwen/Qwen3-32B]": 1.0,
+   "power_contrast_final": 1.0,
+   "observed_diff_final": 0.06557037840870703,
+   "power_contrast_gold_line": 1.0,
+   "observed_diff_gold_line": -0.11354534843612608
+  },
+  "400": {
+   "p_pass[Qwen/Qwen3-4B]": 1.0,
+   "p_pass[Qwen/Qwen3-32B]": 1.0,
+   "power_contrast_final": 1.0,
+   "observed_diff_final": 0.06557037840870703,
+   "power_contrast_gold_line": 1.0,
+   "observed_diff_gold_line": -0.11354534843612608
+  },
+  "500": {
+   "p_pass[Qwen/Qwen3-4B]": 1.0,
+   "p_pass[Qwen/Qwen3-32B]": 1.0,
+   "power_contrast_final": 1.0,
+   "observed_diff_final": 0.06557037840870703,
+   "power_contrast_gold_line": 1.0,
+   "observed_diff_gold_line": -0.11354534843612608
+  },
+  "750": {
+   "p_pass[Qwen/Qwen3-4B]": 1.0,
+   "p_pass[Qwen/Qwen3-32B]": 1.0,
+   "power_contrast_final": 1.0,
+   "observed_diff_final": 0.06557037840870703,
+   "power_contrast_gold_line": 1.0,
+   "observed_diff_gold_line": -0.11354534843612608
+  },
+  "1000": {
+   "p_pass[Qwen/Qwen3-4B]": 1.0,
+   "p_pass[Qwen/Qwen3-32B]": 1.0,
+   "power_contrast_final": 1.0,
+   "observed_diff_final": 0.06557037840870703,
+   "power_contrast_gold_line": 1.0,
+   "observed_diff_gold_line": -0.11354534843612608
+  }
+ },
+ "n_for_80pct": {
+  "p_pass[Qwen/Qwen3-4B]": 100,
+  "p_pass[Qwen/Qwen3-32B]": 100,
+  "power_contrast_final": 100,
+  "power_contrast_gold_line": 100
+ }
+}

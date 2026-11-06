@@ -1,0 +1,72 @@
+{
+ "stamp": "20261103_122958",
+ "name": "B7_gemma-12b",
+ "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+ "nvidia_smi": "Tue Nov  3 12:29:59 2026       \n+-----------------------------------------------------------------------------------------+\n| NVIDIA-SMI 580.159.03             Driver Version: 580.159.03     CUDA Version: 13.0     |\n+-----------------------------------------+------------------------+----------------------+\n| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n|                                         |                        |               MIG M. |\n|=========================================+========================+======================|\n|   0  NVIDIA RTX PRO 6000 Blac...    Off |   00000000:00:10.0 Off |                  Off |\n| 52%   75C    P0             96W /  600W |       0MiB /  97887MiB |      2%      Default |\n|                                         |                        |                  N/A |\n+-----------------------------------------+------------------------+----------------------+\n\n+-----------------------------------------------------------------------------------------+\n| Processes:                                                                              |\n|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n|        ID   ID                                                               Usage      |\n|=========================================================================================|\n|  No running processes found                                                             |\n+-----------------------------------------------------------------------------------------+\n",
+ "pip_freeze": "FileNotFoundError(2, 'No such file or directory')",
+ "scripts_md5": {
+  "analysis_behaviour.py": "698b5f124371565631883996fda95415",
+  "hop_depth.py": "954787bf00a91e02b53ee770cd23e448",
+  "label_audit.py": "e96af0f5250caea147310aa7a097623d",
+  "loc_agent.py": "cf8f534bce4fb7898668e746bcb682a7",
+  "models.py": "416b5af4a82f021acff9d534ae05fa0a",
+  "power_analysis.py": "1b1b29de02d9ff180005cfb89daecff7",
+  "precompute.py": "5b30f0f1ffca0b11818f0dce02af8946",
+  "report.py": "6f3693a124b34ddf7a5b828be5a1c450",
+  "runner.py": "b1922a2c501ebf62dbd409c540871ae3",
+  "testset.py": "444ccd53f39efd468867ebb646b8399d",
+  "tooldag_causal.py": "6d85e124670f2672c3736a4d7c643d6a",
+  "tooldag_probe.py": "67136c2e85d5e51408dc7e94232c988e"
+ },
+ "inputs_md5": {
+  "swebench_test.parquet": "fd7344d89c5424fbd2ddd67277913d08",
+  "test.parquet": "2aef02c5e6a6e188d12f9c77f6e97438",
+  "test_draw.json": "a5ed808eace51e3a3b958c38db146bc7",
+  "test_ext.parquet": "dc7b79891ce224659f2063f195c5f926",
+  "test_ext_ids.txt": "ab9f5ea3b67a3cfa441f3e11278a1b90",
+  "test_ids.txt": "07b275042cd69140867688388bcfe4d8",
+  "test_replacements.json": "64331de62e9270b8345fcebd8598bbff",
+  "verified.parquet": "20e8e6d0e5d878bb8bab09c225dfefd7"
+ },
+ "model_revisions": {},
+ "gpus": [
+  0
+ ],
+ "vllm_serve": [
+  "serve",
+  "google/gemma-4-12B-it",
+  "--served-model-name",
+  "google/gemma-4-12B-it",
+  "--port",
+  "8133",
+  "--max-model-len",
+  "32768",
+  "--seed",
+  "0",
+  "--gpu-memory-utilization",
+  "0.85",
+  "--enable-prefix-caching",
+  "--max-num-seqs",
+  "32",
+  "--enable-auto-tool-choice",
+  "--tool-call-parser",
+  "gemma4",
+  "--reasoning-parser",
+  "gemma4",
+  "--limit-mm-per-prompt",
+  "{\"image\": 0, \"audio\": 0}"
+ ],
+ "platform": "rtxpro6000",
+ "hf_model_sha": {
+  "qwen3-0.6b": "c1899de289a04d12100db370d81485cdf75e47ca",
+  "qwen3-1.7b": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "qwen3-4b": "1cfa9a7208912126459214e8b04321603b3df60c",
+  "qwen3-8b": "b968826d9c46dd6066d109eabc6255188de91218",
+  "qwen3-14b": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+  "qwen3-32b-fp8": "aa55da1ecc13d006e8b8e4f54579b1ea8c3db2df",
+  "qwen3-14b-fp8": "9a283b4a5efbc09ce247e0ae5b02b744739e525a",
+  "gemma-e2b": "3e22461f65e89153144f8adb70e3b8c2cc9845a7",
+  "gemma-e4b": "ee0ef6023621cff504d758262d4e04895a5af4a2",
+  "gemma-12b": "43c9d014b231474fa7212dbb48a762566c2b255d"
+ }
+}

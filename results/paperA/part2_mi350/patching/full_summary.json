@@ -1,0 +1,107 @@
+{
+ "Qwen/Qwen3-1.7B": {
+  "share_gap_gt_min": 0.8781512605042017,
+  "spearman_atp_vs_real": 0.5553953004599982,
+  "n_tasks": 238,
+  "median_gap": 8.4375,
+  "share_clean_prefers_gold": 0.7226890756302521,
+  "peak_gb": 12.2,
+  "secs_per_task": 1.4298319327731093,
+  "ci95": {
+   "share_gap_gt_min": [
+    0.8361344537815126,
+    0.9201680672268907
+   ],
+   "spearman_atp_vs_real": [
+    0.5165146711855059,
+    0.591514216963011
+   ]
+  },
+  "pass": true,
+  "tight": true
+ },
+ "Qwen/Qwen3-4B": {
+  "share_gap_gt_min": 0.9537815126050421,
+  "spearman_atp_vs_real": 0.6054781470807263,
+  "n_tasks": 238,
+  "median_gap": 10.9375,
+  "share_clean_prefers_gold": 0.9285714285714286,
+  "peak_gb": 23.6,
+  "secs_per_task": 1.988235294117647,
+  "ci95": {
+   "share_gap_gt_min": [
+    0.9243697478991597,
+    0.9789915966386554
+   ],
+   "spearman_atp_vs_real": [
+    0.5630181295964425,
+    0.6470232024158857
+   ]
+  },
+  "pass": true,
+  "tight": false
+ },
+ "Qwen/Qwen3-32B": {
+  "share_gap_gt_min": 0.9411764705882353,
+  "spearman_atp_vs_real": 0.612829922177724,
+  "n_tasks": 238,
+  "median_gap": 6.125,
+  "share_clean_prefers_gold": 0.9957983193277311,
+  "peak_gb": 121.1,
+  "secs_per_task": 6.472268907563025,
+  "ci95": {
+   "share_gap_gt_min": [
+    0.907563025210084,
+    0.9705882352941176
+   ],
+   "spearman_atp_vs_real": [
+    0.5628015154424371,
+    0.6594137792960865
+   ]
+  },
+  "pass": true,
+  "tight": false
+ },
+ "google/gemma-4-E2B-it": {
+  "share_gap_gt_min": 0.7966101694915254,
+  "spearman_atp_vs_real": 0.4305041026540031,
+  "n_tasks": 236,
+  "median_gap": 7.0390625,
+  "share_clean_prefers_gold": 0.9279661016949152,
+  "peak_gb": 29.2,
+  "secs_per_task": 2.4072033898305083,
+  "ci95": {
+   "share_gap_gt_min": [
+    0.7457627118644068,
+    0.847457627118644
+   ],
+   "spearman_atp_vs_real": [
+    0.3839283618313487,
+    0.47859473737016667
+   ]
+  },
+  "pass": false,
+  "tight": true
+ },
+ "google/gemma-4-E4B-it": {
+  "share_gap_gt_min": 0.8728813559322034,
+  "spearman_atp_vs_real": 0.44493306964414975,
+  "n_tasks": 236,
+  "median_gap": 6.3828125,
+  "share_clean_prefers_gold": 0.9872881355932204,
+  "peak_gb": 42.5,
+  "secs_per_task": 3.066101694915254,
+  "ci95": {
+   "share_gap_gt_min": [
+    0.8305084745762712,
+    0.9152542372881356
+   ],
+   "spearman_atp_vs_real": [
+    0.3979755170681329,
+    0.49215652995653975
+   ]
+  },
+  "pass": false,
+  "tight": true
+ }
+}

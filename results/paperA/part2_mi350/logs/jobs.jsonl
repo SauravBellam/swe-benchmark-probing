@@ -1,0 +1,5 @@
+{"job": "M_qwen3-1.7b", "gpus": [0], "ok": true, "error": null, "seconds": 7529.8, "end": "2026-11-06 11:13:18"}
+{"job": "M_qwen3-4b", "gpus": [0], "ok": true, "error": null, "seconds": 5384.8, "end": "2026-11-06 12:43:04"}
+{"job": "M_qwen3-32b-fp8", "gpus": [0], "ok": true, "error": null, "seconds": 11270.3, "end": "2026-11-06 15:50:56"}
+{"job": "M_gemma-e2b", "gpus": [0], "ok": true, "error": null, "seconds": 1963.5, "end": "2026-11-06 16:23:40"}
+{"job": "M_gemma-e4b", "gpus": [0], "ok": true, "error": null, "seconds": 3182.6, "end": "2026-11-06 17:16:43"}

@@ -1,0 +1,44 @@
+{
+ "Qwen/Qwen3-4B": {
+  "share_gap_gt_min": 0.9,
+  "spearman_atp_vs_real": 0.5967605786328763,
+  "n_tasks": 50,
+  "median_gap": 10.375,
+  "share_clean_prefers_gold": 0.86,
+  "peak_gb": 21.4,
+  "secs_per_task": 2.1220000000000003,
+  "ci95": {
+   "share_gap_gt_min": [
+    0.82,
+    0.98
+   ],
+   "spearman_atp_vs_real": [
+    0.5137798053437808,
+    0.6761026456179846
+   ]
+  },
+  "pass": true,
+  "tight": true
+ },
+ "Qwen/Qwen3-32B": {
+  "share_gap_gt_min": 0.96,
+  "spearman_atp_vs_real": 0.5733415004734133,
+  "n_tasks": 50,
+  "median_gap": 5.125,
+  "share_clean_prefers_gold": 0.96,
+  "peak_gb": 113.1,
+  "secs_per_task": 6.438,
+  "ci95": {
+   "share_gap_gt_min": [
+    0.9,
+    1.0
+   ],
+   "spearman_atp_vs_real": [
+    0.4581965479305591,
+    0.6812754195266768
+   ]
+  },
+  "pass": true,
+  "tight": true
+ }
+}

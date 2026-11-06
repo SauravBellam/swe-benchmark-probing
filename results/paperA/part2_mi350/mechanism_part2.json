@@ -1,0 +1,898 @@
+{
+ "n_episodes": 85000,
+ "episodes": {
+  "B1/E": 12500,
+  "B1/G": 12500,
+  "B1/T": 12500,
+  "B2/N": 5000,
+  "B7/PL": 12500,
+  "M/ET": 7500,
+  "M/ETM": 7500,
+  "M/GI": 7500,
+  "M/GIP": 7500
+ },
+ "models": [
+  "qwen3-1.7b",
+  "qwen3-4b",
+  "qwen3-32b-fp8",
+  "gemma-e2b",
+  "gemma-e4b"
+ ],
+ "tasks_injectable": 500,
+ "tasks_with_GI": 500,
+ "per_model": {
+  "qwen3-1.7b": {
+   "M1_exposure_effect": {
+    "n_tasks": 500,
+    "delta": 0.0693,
+    "ci95": [
+     0.0473,
+     0.0913
+    ],
+    "p_signflip": 9.999000099990002e-05,
+    "p_holm": 0.0004999500049995,
+    "supported": true
+   },
+   "M1_by_own_exposure": {
+    "never": {
+     "n_tasks": 261,
+     "delta": 0.0766,
+     "ci95": [
+      0.0498,
+      0.1034
+     ],
+     "p_signflip": 9.999000099990002e-05,
+     "n_tasks_in_stratum": 261
+    },
+    "sometimes": {
+     "n_tasks": 189,
+     "delta": 0.0582,
+     "ci95": [
+      0.0176,
+      0.1005
+     ],
+     "p_signflip": 0.008899110088991101,
+     "n_tasks_in_stratum": 189
+    },
+    "always": {
+     "n_tasks": 50,
+     "delta": 0.0733,
+     "ci95": [
+      0.0067,
+      0.14
+     ],
+     "p_signflip": 0.06509349065093491,
+     "n_tasks_in_stratum": 50
+    }
+   },
+   "M1_conversion": 0.08586738976047517,
+   "tool_gain_ET_minus_G": {
+    "n_tasks": 500,
+    "delta": 0.062,
+    "ci95": [
+     0.0373,
+     0.0867
+    ],
+    "p_signflip": 9.999000099990002e-05
+   },
+   "exposure_change_ET_minus_G": {
+    "n_tasks": 500,
+    "delta": 0.2353,
+    "ci95": [
+     0.2007,
+     0.27
+    ],
+    "p_signflip": 9.999000099990002e-05
+   },
+   "M2_masking_ET_minus_ETM": {
+    "n_tasks": 500,
+    "delta": 0.0747,
+    "ci95": [
+     0.0533,
+     0.096
+    ],
+    "p_signflip": 9.999000099990002e-05,
+    "p_holm": 0.0004999500049995,
+    "supported": true
+   },
+   "M2_share_of_tool_gain": {
+    "est": 1.204301075268817,
+    "ci95": [
+     0.8978102189781023,
+     1.7457627118644066
+    ],
+    "note": "uninformative where ET - G is near 0"
+   },
+   "M3_substitution": {
+    "share_tasks_known_without_tools": 0.062,
+    "M1_known": {
+     "n_tasks": 31,
+     "delta": 0.0108,
+     "ci95": [
+      -0.1398,
+      0.1613
+     ],
+     "p_signflip": 1.0
+    },
+    "M1_unknown": {
+     "n_tasks": 469,
+     "delta": 0.0732,
+     "ci95": [
+      0.0519,
+      0.0945
+     ],
+     "p_signflip": 9.999000099990002e-05
+    },
+    "gain_known": {
+     "n_tasks": 31,
+     "delta": 0.0323,
+     "ci95": [
+      -0.129,
+      0.1935
+     ],
+     "p_signflip": 0.7945205479452054
+    },
+    "gain_unknown": {
+     "n_tasks": 469,
+     "delta": 0.064,
+     "ci95": [
+      0.0405,
+      0.0874
+     ],
+     "p_signflip": 9.999000099990002e-05
+    }
+   },
+   "M4_termination": {
+    "submit_rate": {
+     "G": 0.8644,
+     "ET": 0.9233333333333333,
+     "PL": 0.8928,
+     "GI": 0.9173333333333333,
+     "GIP": 0.906,
+     "ETM": 0.9026666666666666
+    },
+    "GI_minus_GIP_submit": {
+     "n_tasks": 500,
+     "delta": 0.0113,
+     "ci95": [
+      -0.01,
+      0.0327
+     ],
+     "p_signflip": 0.32426757324267574
+    },
+    "uptake_among_submitting": {
+     "G": 0.2986798679867987,
+     "ET": 0.28991596638655465,
+     "GI": 0.15770348837209303
+    }
+   },
+   "D_decomposition": {
+    "exposure_G": 0.2716,
+    "exposure_ET": 0.5093333333333333,
+    "uptake_G": 0.2665684830633284,
+    "uptake_ET": 0.2709424083769634,
+    "exposure_part": 0.05669373143729505,
+    "uptake_part": 0.011172935229371612,
+    "observed_gain": 0.06786666666666667,
+    "predicted_gain_exposure_only": 0.01821037333333333,
+    "note": "two-factor split of acc = e*u + (1-e)*n; descriptive (exposure is post-treatment). The prediction uses M1 in the never-found stratum as the effect of one exposure"
+   }
+  },
+  "qwen3-4b": {
+   "M1_exposure_effect": {
+    "n_tasks": 500,
+    "delta": 0.164,
+    "ci95": [
+     0.1333,
+     0.1953
+    ],
+    "p_signflip": 9.999000099990002e-05,
+    "p_holm": 0.0004999500049995,
+    "supported": true
+   },
+   "M1_by_own_exposure": {
+    "never": {
+     "n_tasks": 210,
+     "delta": 0.2032,
+     "ci95": [
+      0.1587,
+      0.2492
+     ],
+     "p_signflip": 9.999000099990002e-05,
+     "n_tasks_in_stratum": 210
+    },
+    "sometimes": {
+     "n_tasks": 181,
+     "delta": 0.1621,
+     "ci95": [
+      0.1105,
+      0.2173
+     ],
+     "p_signflip": 9.999000099990002e-05,
+     "n_tasks_in_stratum": 181
+    },
+    "always": {
+     "n_tasks": 109,
+     "delta": 0.0917,
+     "ci95": [
+      0.0275,
+      0.156
+     ],
+     "p_signflip": 0.0071992800719928,
+     "n_tasks_in_stratum": 109
+    }
+   },
+   "M1_conversion": 0.24312804991043302,
+   "tool_gain_ET_minus_G": {
+    "n_tasks": 500,
+    "delta": 0.1107,
+    "ci95": [
+     0.0847,
+     0.1373
+    ],
+    "p_signflip": 9.999000099990002e-05
+   },
+   "exposure_change_ET_minus_G": {
+    "n_tasks": 500,
+    "delta": 0.232,
+    "ci95": [
+     0.1953,
+     0.2693
+    ],
+    "p_signflip": 9.999000099990002e-05
+   },
+   "M2_masking_ET_minus_ETM": {
+    "n_tasks": 500,
+    "delta": 0.084,
+    "ci95": [
+     0.0613,
+     0.1073
+    ],
+    "p_signflip": 9.999000099990002e-05,
+    "p_holm": 0.0004999500049995,
+    "supported": true
+   },
+   "M2_share_of_tool_gain": {
+    "est": 0.7590361445783134,
+    "ci95": [
+     0.5939393939393939,
+     0.9555555555555555
+    ],
+    "note": "uninformative where ET - G is near 0"
+   },
+   "M3_substitution": {
+    "share_tasks_known_without_tools": 0.076,
+    "M1_known": {
+     "n_tasks": 38,
+     "delta": 0.0614,
+     "ci95": [
+      -0.0877,
+      0.2018
+     ],
+     "p_signflip": 0.48475152484751527
+    },
+    "M1_unknown": {
+     "n_tasks": 462,
+     "delta": 0.1724,
+     "ci95": [
+      0.1421,
+      0.2035
+     ],
+     "p_signflip": 9.999000099990002e-05
+    },
+    "gain_known": {
+     "n_tasks": 38,
+     "delta": 0.2982,
+     "ci95": [
+      0.1754,
+      0.4211
+     ],
+     "p_signflip": 0.00019998000199980003
+    },
+    "gain_unknown": {
+     "n_tasks": 462,
+     "delta": 0.0952,
+     "ci95": [
+      0.07,
+      0.1219
+     ],
+     "p_signflip": 9.999000099990002e-05
+    }
+   },
+   "M4_termination": {
+    "submit_rate": {
+     "G": 0.7028,
+     "ET": 0.9213333333333333,
+     "PL": 0.8852,
+     "GI": 0.8546666666666667,
+     "GIP": 0.8706666666666667,
+     "ETM": 0.9126666666666666
+    },
+    "GI_minus_GIP_submit": {
+     "n_tasks": 500,
+     "delta": -0.016,
+     "ci95": [
+      -0.0393,
+      0.0073
+     ],
+     "p_signflip": 0.1850814918508149
+    },
+    "uptake_among_submitting": {
+     "G": 0.31126596980255516,
+     "ET": 0.3712035995500562,
+     "GI": 0.35101404056162244
+    }
+   },
+   "D_decomposition": {
+    "exposure_G": 0.3748,
+    "exposure_ET": 0.6113333333333333,
+    "uptake_G": 0.28601921024546423,
+    "uptake_ET": 0.35986913849509267,
+    "exposure_part": 0.07274209347263375,
+    "uptake_part": 0.04165790652736623,
+    "observed_gain": 0.1144,
+    "predicted_gain_exposure_only": 0.04806357333333332,
+    "note": "two-factor split of acc = e*u + (1-e)*n; descriptive (exposure is post-treatment). The prediction uses M1 in the never-found stratum as the effect of one exposure"
+   }
+  },
+  "qwen3-32b-fp8": {
+   "M1_exposure_effect": {
+    "n_tasks": 500,
+    "delta": 0.214,
+    "ci95": [
+     0.1827,
+     0.2467
+    ],
+    "p_signflip": 9.999000099990002e-05,
+    "p_holm": 0.0004999500049995,
+    "supported": true
+   },
+   "M1_by_own_exposure": {
+    "never": {
+     "n_tasks": 101,
+     "delta": 0.2772,
+     "ci95": [
+      0.2079,
+      0.3498
+     ],
+     "p_signflip": 9.999000099990002e-05,
+     "n_tasks_in_stratum": 101
+    },
+    "sometimes": {
+     "n_tasks": 174,
+     "delta": 0.2452,
+     "ci95": [
+      0.1858,
+      0.3027
+     ],
+     "p_signflip": 9.999000099990002e-05,
+     "n_tasks_in_stratum": 174
+    },
+    "always": {
+     "n_tasks": 225,
+     "delta": 0.1615,
+     "ci95": [
+      0.12,
+      0.203
+     ],
+     "p_signflip": 9.999000099990002e-05,
+     "n_tasks_in_stratum": 225
+    }
+   },
+   "M1_conversion": 0.3974644994511137,
+   "tool_gain_ET_minus_G": {
+    "n_tasks": 500,
+    "delta": 0.0207,
+    "ci95": [
+     -0.0013,
+     0.0427
+    ],
+    "p_signflip": 0.07029297070292971
+   },
+   "exposure_change_ET_minus_G": {
+    "n_tasks": 500,
+    "delta": 0.0533,
+    "ci95": [
+     0.028,
+     0.0787
+    ],
+    "p_signflip": 0.00029997000299970003
+   },
+   "M2_masking_ET_minus_ETM": {
+    "n_tasks": 500,
+    "delta": 0.0293,
+    "ci95": [
+     0.012,
+     0.0473
+    ],
+    "p_signflip": 0.0012998700129987,
+    "p_holm": 0.0012998700129987,
+    "supported": true
+   },
+   "M2_share_of_tool_gain": {
+    "est": 1.4193548387096773,
+    "ci95": [
+     -2.2727272727272734,
+     7.199999999999998
+    ],
+    "note": "uninformative where ET - G is near 0"
+   },
+   "M3_substitution": {
+    "share_tasks_known_without_tools": 0.186,
+    "M1_known": {
+     "n_tasks": 93,
+     "delta": 0.1362,
+     "ci95": [
+      0.0645,
+      0.2079
+     ],
+     "p_signflip": 0.0004999500049995
+    },
+    "M1_unknown": {
+     "n_tasks": 407,
+     "delta": 0.2318,
+     "ci95": [
+      0.1974,
+      0.267
+     ],
+     "p_signflip": 9.999000099990002e-05
+    },
+    "gain_known": {
+     "n_tasks": 93,
+     "delta": -0.0072,
+     "ci95": [
+      -0.0538,
+      0.0394
+     ],
+     "p_signflip": 0.881011898810119
+    },
+    "gain_unknown": {
+     "n_tasks": 407,
+     "delta": 0.027,
+     "ci95": [
+      0.0033,
+      0.0508
+     ],
+     "p_signflip": 0.033996600339966
+    }
+   },
+   "M4_termination": {
+    "submit_rate": {
+     "G": 0.9964,
+     "ET": 0.986,
+     "PL": 0.9932,
+     "GI": 0.996,
+     "GIP": 0.9953333333333333,
+     "ETM": 0.9926666666666667
+    },
+    "GI_minus_GIP_submit": {
+     "n_tasks": 500,
+     "delta": 0.0007,
+     "ci95": [
+      -0.0047,
+      0.0053
+     ],
+     "p_signflip": 1.0
+    },
+    "uptake_among_submitting": {
+     "G": 0.4148195060164661,
+     "ET": 0.41342412451361865,
+     "GI": 0.46987951807228917
+    }
+   },
+   "D_decomposition": {
+    "exposure_G": 0.6336,
+    "exposure_ET": 0.696,
+    "uptake_G": 0.413510101010101,
+    "uptake_ET": 0.407088122605364,
+    "exposure_part": 0.020788989559565058,
+    "uptake_part": -0.0015889895595650864,
+    "observed_gain": 0.019199999999999995,
+    "predicted_gain_exposure_only": 0.017297279999999974,
+    "note": "two-factor split of acc = e*u + (1-e)*n; descriptive (exposure is post-treatment). The prediction uses M1 in the never-found stratum as the effect of one exposure"
+   }
+  },
+  "gemma-e2b": {
+   "M1_exposure_effect": {
+    "n_tasks": 500,
+    "delta": 0.108,
+    "ci95": [
+     0.0833,
+     0.1333
+    ],
+    "p_signflip": 9.999000099990002e-05,
+    "p_holm": 0.0004999500049995,
+    "supported": true
+   },
+   "M1_by_own_exposure": {
+    "never": {
+     "n_tasks": 167,
+     "delta": 0.1098,
+     "ci95": [
+      0.0719,
+      0.1497
+     ],
+     "p_signflip": 9.999000099990002e-05,
+     "n_tasks_in_stratum": 167
+    },
+    "sometimes": {
+     "n_tasks": 193,
+     "delta": 0.1244,
+     "ci95": [
+      0.0812,
+      0.1675
+     ],
+     "p_signflip": 9.999000099990002e-05,
+     "n_tasks_in_stratum": 193
+    },
+    "always": {
+     "n_tasks": 140,
+     "delta": 0.0833,
+     "ci95": [
+      0.0405,
+      0.1286
+     ],
+     "p_signflip": 0.00029997000299970003,
+     "n_tasks_in_stratum": 140
+    }
+   },
+   "M1_conversion": 0.1529895908980876,
+   "tool_gain_ET_minus_G": {
+    "n_tasks": 500,
+    "delta": 0.0807,
+    "ci95": [
+     0.0547,
+     0.1073
+    ],
+    "p_signflip": 9.999000099990002e-05
+   },
+   "exposure_change_ET_minus_G": {
+    "n_tasks": 500,
+    "delta": 0.198,
+    "ci95": [
+     0.1587,
+     0.238
+    ],
+    "p_signflip": 9.999000099990002e-05
+   },
+   "M2_masking_ET_minus_ETM": {
+    "n_tasks": 500,
+    "delta": 0.0987,
+    "ci95": [
+     0.0747,
+     0.124
+    ],
+    "p_signflip": 9.999000099990002e-05,
+    "p_holm": 0.0004999500049995,
+    "supported": true
+   },
+   "M2_share_of_tool_gain": {
+    "est": 1.2231404958677687,
+    "ci95": [
+     0.9565217391304347,
+     1.637254901960784
+    ],
+    "note": "uninformative where ET - G is near 0"
+   },
+   "M3_substitution": {
+    "share_tasks_known_without_tools": 0.036,
+    "M1_known": {
+     "n_tasks": 18,
+     "delta": 0.1111,
+     "ci95": [
+      -0.0185,
+      0.2407
+     ],
+     "p_signflip": 0.18918108189181082
+    },
+    "M1_unknown": {
+     "n_tasks": 482,
+     "delta": 0.1079,
+     "ci95": [
+      0.0823,
+      0.1335
+     ],
+     "p_signflip": 9.999000099990002e-05
+    },
+    "gain_known": {
+     "n_tasks": 18,
+     "delta": 0.0926,
+     "ci95": [
+      -0.0185,
+      0.2222
+     ],
+     "p_signflip": 0.25807419258074193
+    },
+    "gain_unknown": {
+     "n_tasks": 482,
+     "delta": 0.0802,
+     "ci95": [
+      0.0533,
+      0.1072
+     ],
+     "p_signflip": 9.999000099990002e-05
+    }
+   },
+   "M4_termination": {
+    "submit_rate": {
+     "G": 0.982,
+     "ET": 0.9826666666666667,
+     "PL": 0.9796,
+     "GI": 0.9826666666666667,
+     "GIP": 0.9793333333333333,
+     "ETM": 0.9853333333333333
+    },
+    "GI_minus_GIP_submit": {
+     "n_tasks": 500,
+     "delta": 0.0033,
+     "ci95": [
+      -0.0067,
+      0.014
+     ],
+     "p_signflip": 0.616938306169383
+    },
+    "uptake_among_submitting": {
+     "G": 0.2706766917293233,
+     "ET": 0.33798604187437686,
+     "GI": 0.2462686567164179
+    }
+   },
+   "D_decomposition": {
+    "exposure_G": 0.4844,
+    "exposure_ET": 0.6826666666666666,
+    "uptake_G": 0.2675474814203138,
+    "uptake_ET": 0.3310546875,
+    "exposure_part": 0.055015561986677466,
+    "uptake_part": 0.02938443801332252,
+    "observed_gain": 0.0844,
+    "predicted_gain_exposure_only": 0.021769679999999996,
+    "note": "two-factor split of acc = e*u + (1-e)*n; descriptive (exposure is post-treatment). The prediction uses M1 in the never-found stratum as the effect of one exposure"
+   }
+  },
+  "gemma-e4b": {
+   "M1_exposure_effect": {
+    "n_tasks": 500,
+    "delta": 0.0987,
+    "ci95": [
+     0.074,
+     0.124
+    ],
+    "p_signflip": 9.999000099990002e-05,
+    "p_holm": 0.0004999500049995,
+    "supported": true
+   },
+   "M1_by_own_exposure": {
+    "never": {
+     "n_tasks": 104,
+     "delta": 0.1122,
+     "ci95": [
+      0.0609,
+      0.1667
+     ],
+     "p_signflip": 9.999000099990002e-05,
+     "n_tasks_in_stratum": 104
+    },
+    "sometimes": {
+     "n_tasks": 169,
+     "delta": 0.1243,
+     "ci95": [
+      0.0789,
+      0.1696
+     ],
+     "p_signflip": 9.999000099990002e-05,
+     "n_tasks_in_stratum": 169
+    },
+    "always": {
+     "n_tasks": 227,
+     "delta": 0.0734,
+     "ci95": [
+      0.0382,
+      0.1101
+     ],
+     "p_signflip": 0.00019998000199980003,
+     "n_tasks_in_stratum": 227
+    }
+   },
+   "M1_conversion": 0.17208713792277966,
+   "tool_gain_ET_minus_G": {
+    "n_tasks": 500,
+    "delta": 0.0647,
+    "ci95": [
+     0.0427,
+     0.0873
+    ],
+    "p_signflip": 9.999000099990002e-05
+   },
+   "exposure_change_ET_minus_G": {
+    "n_tasks": 500,
+    "delta": 0.1233,
+    "ci95": [
+     0.0927,
+     0.154
+    ],
+    "p_signflip": 9.999000099990002e-05
+   },
+   "M2_masking_ET_minus_ETM": {
+    "n_tasks": 500,
+    "delta": 0.0573,
+    "ci95": [
+     0.0353,
+     0.0793
+    ],
+    "p_signflip": 9.999000099990002e-05,
+    "p_holm": 0.0004999500049995,
+    "supported": true
+   },
+   "M2_share_of_tool_gain": {
+    "est": 0.8865979381443299,
+    "ci95": [
+     0.6000000000000001,
+     1.25
+    ],
+    "note": "uninformative where ET - G is near 0"
+   },
+   "M3_substitution": {
+    "share_tasks_known_without_tools": 0.032,
+    "M1_known": {
+     "n_tasks": 16,
+     "delta": 0.0,
+     "ci95": [
+      -0.125,
+      0.125
+     ],
+     "p_signflip": 1.0
+    },
+    "M1_unknown": {
+     "n_tasks": 484,
+     "delta": 0.1019,
+     "ci95": [
+      0.0764,
+      0.1274
+     ],
+     "p_signflip": 9.999000099990002e-05
+    },
+    "gain_known": {
+     "n_tasks": 16,
+     "delta": 0.125,
+     "ci95": [
+      0.0208,
+      0.25
+     ],
+     "p_signflip": 0.11158884111588842
+    },
+    "gain_unknown": {
+     "n_tasks": 484,
+     "delta": 0.0627,
+     "ci95": [
+      0.0399,
+      0.0861
+     ],
+     "p_signflip": 9.999000099990002e-05
+    }
+   },
+   "M4_termination": {
+    "submit_rate": {
+     "G": 0.9988,
+     "ET": 0.9986666666666667,
+     "PL": 0.9948,
+     "GI": 0.9993333333333333,
+     "GIP": 1.0,
+     "ETM": 0.9946666666666667
+    },
+    "GI_minus_GIP_submit": {
+     "n_tasks": 500,
+     "delta": -0.0007,
+     "ci95": [
+      -0.002,
+      0.0
+     ],
+     "p_signflip": 1.0
+    },
+    "uptake_among_submitting": {
+     "G": 0.28195247270391777,
+     "ET": 0.33213644524236985,
+     "GI": 0.28819212808539024
+    }
+   },
+   "D_decomposition": {
+    "exposure_G": 0.6236,
+    "exposure_ET": 0.744,
+    "uptake_G": 0.281590763309814,
+    "uptake_ET": 0.33154121863799285,
+    "exposure_part": 0.032575773461504504,
+    "uptake_part": 0.03609089320516217,
+    "observed_gain": 0.06866666666666665,
+    "predicted_gain_exposure_only": 0.013508879999999994,
+    "note": "two-factor split of acc = e*u + (1-e)*n; descriptive (exposure is post-treatment). The prediction uses M1 in the never-found stratum as the effect of one exposure"
+   }
+  }
+ },
+ "size_contrasts": {
+  "qwen": {
+   "M1_exposure_effect": {
+    "n_tasks": 500,
+    "delta": -0.0973,
+    "ci95": [
+     -0.129,
+     -0.0667
+    ],
+    "p_signflip": 9.999000099990002e-05,
+    "contrast": "mean(qwen3-1.7b, qwen3-4b) - qwen3-32b-fp8"
+   },
+   "M1h_conversion_headroom_check": {
+    "contrast": "conversion mean(qwen3-1.7b, qwen3-4b) - qwen3-32b-fp8",
+    "n_tasks": 500,
+    "delta": -0.2329667796156596,
+    "ci95": [
+     -0.2948557307586352,
+     -0.17037216408209863
+    ],
+    "conversion": {
+     "qwen3-1.7b": 0.08586738976047517,
+     "qwen3-4b": 0.24312804991043302,
+     "qwen3-32b-fp8": 0.3974644994511137
+    }
+   },
+   "M1_never_found_common_tasks": {
+    "n_tasks": 71,
+    "delta": -0.1972,
+    "ci95": [
+     -0.2723,
+     -0.1221
+    ],
+    "p_signflip": 9.999000099990002e-05,
+    "contrast": "mean(qwen3-1.7b, qwen3-4b) - qwen3-32b-fp8"
+   },
+   "tool_gain": {
+    "n_tasks": 500,
+    "delta": 0.0657,
+    "ci95": [
+     0.0377,
+     0.0943
+    ],
+    "p_signflip": 9.999000099990002e-05,
+    "contrast": "mean(qwen3-1.7b, qwen3-4b) - qwen3-32b-fp8"
+   },
+   "exposure_change": {
+    "n_tasks": 500,
+    "delta": 0.1803,
+    "ci95": [
+     0.1453,
+     0.2153
+    ],
+    "p_signflip": 9.999000099990002e-05,
+    "contrast": "mean(qwen3-1.7b, qwen3-4b) - qwen3-32b-fp8"
+   },
+   "M2_masking": {
+    "n_tasks": 500,
+    "delta": 0.05,
+    "ci95": [
+     0.026,
+     0.0737
+    ],
+    "p_signflip": 9.999000099990002e-05,
+    "contrast": "mean(qwen3-1.7b, qwen3-4b) - qwen3-32b-fp8"
+   }
+  },
+  "gemma": {
+   "M1_exposure_effect": {
+    "error": "models missing"
+   },
+   "M1h_conversion_headroom_check": {
+    "error": "models missing"
+   },
+   "M1_never_found_common_tasks": {
+    "error": "models missing"
+   },
+   "tool_gain": {
+    "error": "models missing"
+   },
+   "exposure_change": {
+    "error": "models missing"
+   },
+   "M2_masking": {
+    "error": "models missing"
+   }
+  }
+ }
+}

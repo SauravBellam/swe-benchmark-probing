@@ -1,0 +1,210 @@
+{
+ "jobs": [
+  {
+   "job": "B1_qwen3-0.6b",
+   "measured_n": 60,
+   "seconds": 242.7,
+   "projected_gpu_hours": 11.24
+  },
+  {
+   "job": "B1_qwen3-1.7b",
+   "measured_n": 60,
+   "seconds": 201.3,
+   "projected_gpu_hours": 9.32
+  },
+  {
+   "job": "B1_qwen3-4b",
+   "measured_n": 60,
+   "seconds": 187.1,
+   "projected_gpu_hours": 8.66
+  },
+  {
+   "job": "B1_qwen3-8b",
+   "measured_n": 60,
+   "seconds": 353.7,
+   "projected_gpu_hours": 16.37
+  },
+  {
+   "job": "B1_qwen3-14b",
+   "measured_n": 60,
+   "seconds": 309.1,
+   "projected_gpu_hours": 14.31
+  },
+  {
+   "job": "B1_qwen3-32b-fp8",
+   "measured_n": 60,
+   "seconds": 331.4,
+   "projected_gpu_hours": 15.34
+  },
+  {
+   "job": "B1_gemma-e2b",
+   "measured_n": 60,
+   "seconds": 283.3,
+   "projected_gpu_hours": 13.12
+  },
+  {
+   "job": "B1_gemma-e4b",
+   "measured_n": 60,
+   "seconds": 429.2,
+   "projected_gpu_hours": 19.87
+  },
+  {
+   "job": "B1_gemma-12b",
+   "measured_n": 60,
+   "seconds": 720.3,
+   "projected_gpu_hours": 33.35
+  },
+  {
+   "job": "B2_qwen3-0.6b",
+   "measured_n": 6,
+   "seconds": 38.9,
+   "projected_gpu_hours": 1.8
+  },
+  {
+   "job": "B2_qwen3-1.7b",
+   "measured_n": 6,
+   "seconds": 45.1,
+   "projected_gpu_hours": 2.09
+  },
+  {
+   "job": "B2_qwen3-4b",
+   "measured_n": 6,
+   "seconds": 45.3,
+   "projected_gpu_hours": 2.1
+  },
+  {
+   "job": "B2_qwen3-8b",
+   "measured_n": 6,
+   "seconds": 46.1,
+   "projected_gpu_hours": 2.13
+  },
+  {
+   "job": "B2_qwen3-14b",
+   "measured_n": 6,
+   "seconds": 66.2,
+   "projected_gpu_hours": 3.06
+  },
+  {
+   "job": "B2_qwen3-32b-fp8",
+   "measured_n": 6,
+   "seconds": 67.6,
+   "projected_gpu_hours": 3.13
+  },
+  {
+   "job": "B2_gemma-e2b",
+   "measured_n": 6,
+   "seconds": 75.2,
+   "projected_gpu_hours": 3.48
+  },
+  {
+   "job": "B2_gemma-e4b",
+   "measured_n": 6,
+   "seconds": 80.3,
+   "projected_gpu_hours": 3.72
+  },
+  {
+   "job": "B2_gemma-12b",
+   "measured_n": 6,
+   "seconds": 87.9,
+   "projected_gpu_hours": 4.07
+  },
+  {
+   "job": "B3_qwen3-14b-fp8",
+   "measured_n": 24,
+   "seconds": 194.2,
+   "projected_gpu_hours": 8.99
+  },
+  {
+   "job": "B4_qwen3-4b",
+   "measured_n": 60,
+   "seconds": 223.5,
+   "projected_gpu_hours": 10.35
+  },
+  {
+   "job": "B4_qwen3-32b-fp8",
+   "measured_n": 60,
+   "seconds": 262.8,
+   "projected_gpu_hours": 12.17
+  },
+  {
+   "job": "B5_qwen3-4b",
+   "measured_n": 30,
+   "seconds": 267.8,
+   "projected_gpu_hours": 12.4
+  },
+  {
+   "job": "B5_qwen3-14b",
+   "measured_n": 30,
+   "seconds": 993.3,
+   "projected_gpu_hours": 45.99
+  },
+  {
+   "job": "B6_qwen3-4b",
+   "measured_n": 30,
+   "seconds": 160.8,
+   "projected_gpu_hours": 11.17
+  },
+  {
+   "job": "B6_qwen3-32b-fp8",
+   "measured_n": 30,
+   "seconds": 182.1,
+   "projected_gpu_hours": 12.65
+  },
+  {
+   "job": "B7_qwen3-0.6b",
+   "measured_n": 15,
+   "seconds": 109.9,
+   "projected_gpu_hours": 5.09
+  },
+  {
+   "job": "B7_qwen3-1.7b",
+   "measured_n": 15,
+   "seconds": 263.9,
+   "projected_gpu_hours": 12.22
+  },
+  {
+   "job": "B7_qwen3-4b",
+   "measured_n": 15,
+   "seconds": 125.7,
+   "projected_gpu_hours": 5.82
+  },
+  {
+   "job": "B7_qwen3-8b",
+   "measured_n": 15,
+   "seconds": 157.0,
+   "projected_gpu_hours": 7.27
+  },
+  {
+   "job": "B7_qwen3-14b",
+   "measured_n": 15,
+   "seconds": 165.6,
+   "projected_gpu_hours": 7.67
+  },
+  {
+   "job": "B7_qwen3-32b-fp8",
+   "measured_n": 15,
+   "seconds": 170.9,
+   "projected_gpu_hours": 7.91
+  },
+  {
+   "job": "B7_gemma-e2b",
+   "measured_n": 15,
+   "seconds": 156.2,
+   "projected_gpu_hours": 7.23
+  },
+  {
+   "job": "B7_gemma-e4b",
+   "measured_n": 15,
+   "seconds": 216.0,
+   "projected_gpu_hours": 10.0
+  },
+  {
+   "job": "B7_gemma-12b",
+   "measured_n": 15,
+   "seconds": 376.6,
+   "projected_gpu_hours": 17.44
+  }
+ ],
+ "projected_total_gpu_hours": 361.5,
+ "note": "behaviour projections are upper bounds (low parallelism in the smoke run)"
+}
