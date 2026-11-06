@@ -77,3 +77,4 @@ Results are reported per model, with the size comparison done descriptively.
 - 2026-11-06: platform: the RTX 4090 instances were taken; Part 2 runs on one MI350X (above).
 - 2026-11-06: patching pilot inputs and pass thresholds fixed (§2.4) before the pilot ran; Qwen3-32B is patched in BF16.
 - 2026-11-06: power-analysis rule for a tight pilot added (§2.4), before the pilot ran (author request).
+- 2026-11-06: pilot passed for both models (Qwen3-4B: gap > 1 logit on 90 % of tasks, Spearman 0.60; Qwen3-32B: 96 %, 0.57), flagged tight (ρ near 0.5); power analysis: 100 tasks already give P(pass) ≈ 1 and full power for the 4B − 32B contrasts. Full patching runs unchanged on every eligible test task.
