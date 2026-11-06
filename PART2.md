@@ -63,6 +63,7 @@ Results are reported per model, with the size comparison done descriptively.
   1. the clean − corrupted gap is > 1 logit on at least 60 % of tasks;
   2. Spearman ρ ≥ 0.5 between AtP estimates (as a fraction of the gap) and real restored fractions over the patched components;
   3. 32B runs on the GPU (peak memory reported).
+- **If it is tight** (a pass statistic within 0.10 of its threshold, or its 95 % task-bootstrap CI crossing it): a resampling power analysis (`patching.py power`) on the pilot records gives, for 100–1,000 tasks, the probability of passing and the power of the 4B − 32B contrast in the final-position and gold-line AtP fractions. The full run's task count (and GI draws per task) is then set from it.
 - **If it fails:** activation patching is dropped and Part 2 is block M only.
 
 ## 3. Interpretation limits
@@ -75,3 +76,4 @@ Results are reported per model, with the size comparison done descriptively.
 - 2026-11-06: plan written; supersedes the unregistered amendment 2 (`d8e4498`, `cf198c5`).
 - 2026-11-06: platform: the RTX 4090 instances were taken; Part 2 runs on one MI350X (above).
 - 2026-11-06: patching pilot inputs and pass thresholds fixed (§2.4) before the pilot ran; Qwen3-32B is patched in BF16.
+- 2026-11-06: power-analysis rule for a tight pilot added (§2.4), before the pilot ran (author request).

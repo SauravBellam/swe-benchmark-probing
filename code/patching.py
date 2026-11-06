@@ -11,7 +11,8 @@ attention head (sum over positions of (clean - corrupted activation) . d metric 
 then real patching (clean -> corrupted, forward only) of the top-k and k random components; effect = fraction of the
 clean - corrupted gap restored.
   python patching.py run --model Qwen/Qwen3-4B --data verified.parquet --repos REPOS [--graphs DIR] --n 50 --out OUT.jsonl
-  python patching.py summary --inputs A.jsonl B.jsonl --out S.json
+  python patching.py summary --inputs A.jsonl B.jsonl --out S.json    (prints TIGHT if a pass statistic is near its threshold)
+  python patching.py power --inputs A.jsonl B.jsonl --out P.json      (tasks needed for the pass criteria and the size contrast)
   python patching.py --selftest"""
 import argparse, hashlib, json, os, random, sys, time
 
@@ -232,29 +233,76 @@ def run(a):
     print("skipped:", json.dumps(skips))
 
 
-def summary(a):
+def per_task(r, min_gap):
+    """-> (AtP / gap and real restored fractions of the patched components, final-position and gold-line AtP fractions)"""
+    gap = r["m_clean"] - r["m_corr"]
+    if gap <= min_gap: return None
+    est = [x["atp"] / gap for x in r["real"]]; real = [x["restored"] for x in r["real"]]
+    col = lambda g: sum(row[GROUPS.index(g)] for row in r["atp_resid"]) / gap / len(r["atp_resid"])
+    return est, real, col("final"), col("gold_line")
+
+
+def stats(R, a):
+    """pilot pass statistics of one model on the task records R"""
     import numpy as np
     from scipy.stats import spearmanr
-    out = {}
+    gap = np.array([r["m_clean"] - r["m_corr"] for r in R]); T = [t for t in (per_task(r, a.min_gap) for r in R) if t]
+    est = [e for t in T for e in t[0]]; real = [x for t in T for x in t[1]]
+    rho = spearmanr(est, real).statistic if len(est) > 2 else float("nan")
+    return {"share_gap_gt_min": float((gap > a.min_gap).mean()), "spearman_atp_vs_real": float(rho)}
+
+
+def summary(a):
+    """pass table; 95% task-bootstrap CIs; 'tight' = a statistic within 0.10 of its threshold or its CI crossing it"""
+    import numpy as np
+    out, rng = {}, np.random.default_rng(0)
     for p in a.inputs:
         R = [json.loads(l) for l in open(p)]
         if not R: continue
-        gap = np.array([r["m_clean"] - r["m_corr"] for r in R]); clean = np.array([r["m_clean"] for r in R])
-        ok = [r for r in R if r["m_clean"] - r["m_corr"] > a.min_gap]
-        est = [x["atp"] / (r["m_clean"] - r["m_corr"]) for r in ok for x in r["real"]]
-        real = [x["restored"] for r in ok for x in r["real"]]
-        rho = spearmanr(est, real).statistic if len(est) > 2 else float("nan")
-        overlap = []
-        for r in ok:   # of the k largest |AtP| components patched, how many are among the k largest real effects
-            tested = sorted(r["real"], key=lambda x: -abs(x["atp"]))[: len(r["real"]) // 2]
-            by_real = sorted(r["real"], key=lambda x: -abs(x["restored"] or 0))[: len(tested)]
-            overlap.append(len({tuple(x["comp"]) for x in tested} & {tuple(x["comp"]) for x in by_real}) / max(len(tested), 1))
-        out[R[0]["model"]] = {"n_tasks": len(R), "median_gap": float(np.median(gap)), "share_gap_gt_min": float((gap > a.min_gap).mean()),
-                              "share_clean_prefers_gold": float((clean > 0).mean()), "spearman_atp_vs_real": float(rho),
-                              "top_k_overlap": float(np.mean(overlap)) if overlap else float("nan"),
-                              "peak_gb": max(r["peak_gb"] for r in R), "secs_per_task": float(np.mean([r["secs"] for r in R]))}
-        s = out[R[0]["model"]]
-        s["pass"] = s["share_gap_gt_min"] >= a.min_share and s["spearman_atp_vs_real"] >= a.min_rho
+        s = stats(R, a); thr = {"share_gap_gt_min": a.min_share, "spearman_atp_vs_real": a.min_rho}
+        boots = [stats([R[i] for i in rng.integers(0, len(R), len(R))], a) for _ in range(a.reps)]
+        clean = np.array([r["m_clean"] for r in R])
+        s.update({"n_tasks": len(R), "median_gap": float(np.median([r["m_clean"] - r["m_corr"] for r in R])),
+                  "share_clean_prefers_gold": float((clean > 0).mean()), "peak_gb": max(r["peak_gb"] for r in R),
+                  "secs_per_task": float(np.mean([r["secs"] for r in R]))})
+        s["ci95"] = {k: [float(np.nanpercentile([b[k] for b in boots], q)) for q in (2.5, 97.5)] for k in thr}
+        s["pass"] = all(s[k] >= v for k, v in thr.items())
+        s["tight"] = any(abs(s[k] - v) < 0.10 or s["ci95"][k][0] < v <= s["ci95"][k][1] for k, v in thr.items())
+        out[R[0]["model"]] = s
+    json.dump(out, open(a.out, "w"), indent=1); print(json.dumps(out, indent=1))
+    print("TIGHT" if any(s["tight"] for s in out.values()) else "NOT_TIGHT")
+    return out
+
+
+def power(a, grid=(100, 200, 300, 400, 500, 750, 1000)):
+    """resampling power analysis from the pilot records: for n tasks per model, (1) the probability that each model passes
+    the pilot criteria, (2) the power of the small - large model contrast (Welch t, alpha 0.05) of the final-position and
+    gold-line AtP fractions. Eligible test tasks: about 60% of the 500 (one function/class gold), x the GI draws (seeds) used."""
+    import numpy as np
+    from scipy.stats import ttest_ind
+    rng = np.random.default_rng(0)
+    M = {}
+    for p in a.inputs:
+        R = [json.loads(l) for l in open(p)]
+        if R: M[R[0]["model"]] = R
+    names = list(M); out = {"models": names, "grid": {}}
+    for n in grid:
+        row = {}
+        for m, R in M.items():
+            ok = [all(v >= t for v, t in zip(stats([R[i] for i in rng.integers(0, len(R), n)], a).values(), (a.min_share, a.min_rho)))
+                  for _ in range(a.reps // 10)]
+            row[f"p_pass[{m}]"] = float(np.mean(ok))
+        if len(names) >= 2:
+            T = {m: [t for t in (per_task(r, a.min_gap) for r in M[m]) if t] for m in names[:2]}
+            for k, nm in ((2, "final"), (3, "gold_line")):
+                x0 = np.array([t[k] for t in T[names[0]]]); x1 = np.array([t[k] for t in T[names[1]]])
+                if len(x0) > 2 and len(x1) > 2:
+                    hits = [ttest_ind(rng.choice(x0, n), rng.choice(x1, n), equal_var=False).pvalue < 0.05 for _ in range(a.reps // 10)]
+                    row[f"power_contrast_{nm}"] = float(np.mean(hits)); row[f"observed_diff_{nm}"] = float(x0.mean() - x1.mean())
+        out["grid"][n] = row
+    need = {k: next((n for n in grid if out["grid"][n].get(k, 0) >= 0.8), None) for k in out["grid"][grid[0]]
+            if k.startswith(("p_pass", "power_"))}
+    out["n_for_80pct"] = need
     json.dump(out, open(a.out, "w"), indent=1); print(json.dumps(out, indent=1))
     return out
 
@@ -288,10 +336,11 @@ def selftest():
 if __name__ == "__main__":
     import numpy as np
     if "--selftest" in sys.argv: selftest(); sys.exit()
-    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["run", "summary"])
+    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["run", "summary", "power"])
     ap.add_argument("--model"); ap.add_argument("--data"); ap.add_argument("--repos"); ap.add_argument("--graphs")
     ap.add_argument("--n", type=int, default=50); ap.add_argument("--k", type=int, default=10); ap.add_argument("--out", required=True)
     ap.add_argument("--inputs", nargs="+"); ap.add_argument("--min-gap", type=float, default=1.0)
     ap.add_argument("--min-share", type=float, default=0.6); ap.add_argument("--min-rho", type=float, default=0.5)
+    ap.add_argument("--reps", type=int, default=2000)
     a = ap.parse_args()
-    run(a) if a.cmd == "run" else summary(a)
+    {"run": run, "summary": summary, "power": power}[a.cmd](a)
