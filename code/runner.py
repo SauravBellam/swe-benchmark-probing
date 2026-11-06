@@ -377,7 +377,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["all", "plan", "budget", "selftest"]); ap.add_argument("--work")
     ap.add_argument("--split", choices=["dev", "test"], default="dev"); ap.add_argument("--gpus", default="0")
     ap.add_argument("--only", help="comma list of blocks: B1..B9, B8N, S, P1..P5, H6, FIT, A, AB, X1, X2"); ap.add_argument("--models")
-    ap.add_argument("--platform", choices=["rtxpro6000", "a100", "rtx4090"], default="rtxpro6000"); ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--platform", choices=["rtxpro6000", "a100", "rtx4090", "mi350x"], default="rtxpro6000"); ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--limit", type=int, help="tasks per run (smoke: 3)")
     ap.add_argument("--decodings", help="comma list, e.g. t07_seed1: run only these decodings of each block (pilots)")
     ap.add_argument("--arms", help="comma list, e.g. G,ET: run only these arms of each block (pilots)")

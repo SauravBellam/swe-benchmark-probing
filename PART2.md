@@ -23,7 +23,7 @@ Part 1 is the pre-registered study (`DESIGN.md`, H1–H4, S1–S4). This part ex
 - The 500 main test tasks; T = 0.7, seeds 1–3; arms GI, GIP, ETM and ET (30,000 episodes).
 - Gemma 4 12B is not run (compute cost, and ~55 % no-submit in B1).
 
-**Platform.** 3 × RTX 4090 (CloudRift), one job per GPU; Qwen3-32B-FP8 uses tensor parallel 2 (W8A8 FP8, as on the RTX PRO 6000). The harness, prompts, vLLM settings and tasks are the same as Part 1. Part 2 estimates are not combined with Part 1's. Two inputs come from Part 1:
+**Platform.** One AMD Instinct MI350X (288 GB, CloudRift), ROCm 7.2 host; the official `vllm/vllm-openai-rocm:v0.32.0` image (vLLM 0.32.0, torch 2.13, transformers 5.19, the versions pinned in Part 1) plus the analysis packages. Every model runs whole on the one GPU, one at a time (`runner.py --platform mi350x`); Qwen3-32B-FP8 runs FP8 (W8A8). The harness, prompts, vLLM settings and tasks are the same as Part 1. Part 2 estimates are not combined with Part 1's. Two inputs come from Part 1:
 - the model's own exposure rate in G (B1), a covariate of E2;
 - G in the share E3 / (ET − G), which is descriptive.
 
@@ -72,3 +72,4 @@ Results are reported per model, with the size comparison done descriptively.
 
 ## Change log
 - 2026-11-06: plan written; supersedes the unregistered amendment 2 (`d8e4498`, `cf198c5`).
+- 2026-11-06: platform: the RTX 4090 instances were taken; Part 2 runs on one MI350X (above).
