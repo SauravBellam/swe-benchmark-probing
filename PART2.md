@@ -57,11 +57,12 @@ GI's first turn is deterministic (the same on every seed), so each task needs a 
 Results are reported per model, with the size comparison done descriptively.
 
 ### 2.4 Pilot (development set)
-- **Scope:** 50 Verified tasks; Qwen3-4B and Qwen3-32B-FP8.
-- **Pass if:**
-  1. the clean–corrupted gap is clearly non-zero on most retained tasks;
-  2. attribution patching ranks components consistently with real patching (Spearman ρ reported; top-k overlap);
-  3. 32B runs within the GPUs' memory.
+- **Scope:** 50 Verified tasks (shuffled with seed 0; tasks with exactly one function or class gold); Qwen3-4B and Qwen3-32B. Patching loads the BF16 checkpoints with Hugging Face transformers (the agent served Qwen3-32B-FP8 with vLLM). Code: `code/patching.py`.
+- **Inputs as built:** seed 1's GI draw. The swap distractor is a repository definition with a unique name, neither shown nor gold, whose substituted prompt has the same token count. The metric position is the first token at which the submitted gold and swap locations differ, inside the submit call. The positions of the gold's grep line, the gold name in the grep pattern, the other 9 lines, the issue, the tokens after the tool output (final) and the rest form the six position groups. k = 10 top-|AtP| residual components and 10 heads, plus 20 random components, are patched for real.
+- **Pass if (per model):**
+  1. the clean − corrupted gap is > 1 logit on at least 60 % of tasks;
+  2. Spearman ρ ≥ 0.5 between AtP estimates (as a fraction of the gap) and real restored fractions over the patched components;
+  3. 32B runs on the GPU (peak memory reported).
 - **If it fails:** activation patching is dropped and Part 2 is block M only.
 
 ## 3. Interpretation limits
@@ -73,3 +74,4 @@ Results are reported per model, with the size comparison done descriptively.
 ## Change log
 - 2026-11-06: plan written; supersedes the unregistered amendment 2 (`d8e4498`, `cf198c5`).
 - 2026-11-06: platform: the RTX 4090 instances were taken; Part 2 runs on one MI350X (above).
+- 2026-11-06: patching pilot inputs and pass thresholds fixed (§2.4) before the pilot ran; Qwen3-32B is patched in BF16.
