@@ -35,7 +35,8 @@ def simulate(out, conv):
                 rows += [ep(t, "G", eg, rnd, conv[tag]), ep(t, "ET", ee, rnd, conv[tag])]
             write(root, "B1", tag, dec, rows)
             if s <= 3:
-                write(root, "M", tag, dec, [ep(t, arm, True if arm == "GI" else rnd.random() < p_find[t], rnd, conv[tag]) for t in tasks for arm in ("GI", "GIP", "ETM")])
+                fnd = lambda arm, t: True if arm == "GI" else (rnd.random() < p_find[t] or arm == "ET" and rnd.random() < .40)
+                write(root, "M", tag, dec, [ep(t, arm, fnd(arm, t), rnd, conv[tag]) for t in tasks for arm in ("GI", "GIP", "ETM", "ET")])
             if s <= 2: write(root, "B2", tag, dec, [ep(t, "N", False, rnd) for t in tasks])
     r = subprocess.run([sys.executable, os.path.join(HERE, "..", "analysis_mechanism.py"), "--results", root, "--graphs", os.path.join(out, "nographs"),
                         "--out", os.path.join(out, "mech.json"), "--reps", "2000"], capture_output=True, text=True)
@@ -60,5 +61,6 @@ if __name__ == "__main__":
     assert S["tool_gain"]["ci95"][0] > 0 and S["M1_exposure_effect"]["ci95"][0] > 0, (S["tool_gain"], S["M1_exposure_effect"])
     for m in OWN:
         assert P[m]["M2_masking_ET_minus_ETM"]["ci95"][0] > 0 or m == "qwen3-32b-fp8", (m, P[m]["M2_masking_ET_minus_ETM"])
+    assert "B1/ET" not in R["episodes"] and R["episodes"]["M/ET"] == 3 * N_TASKS * len(OWN), R["episodes"]   # ET from block M only
     print("M1", m1, "conversion", nev, "headroom contrast", h["delta"], h["ci95"])
     print("synthetic mechanism check OK")
