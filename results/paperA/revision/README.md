@@ -37,14 +37,42 @@ None of this is a registered confirmatory test. Tier-2 failure coding (S4) will 
 - Gemma 4 12B does not submit in 53–57 % of B1 episodes, and 91–94 % of those hit the 30-step cap.
 - In the other models, no-submit episodes are mostly cap hits too, but no-submit is rare.
 
-## Ready, waiting for GPU time
-Run either `notebooks/revision_a100.ipynb` (one Colab A100 80 GB, about 10–12 h in total: D, then G's generation, then F; it resumes from Drive), or graphComp `scripts/paperA/revision_gpu.sh` on any one-GPU host with docker (it also runs G's scoring).
-- **D. Fixed head ablation:** heads in the first quarter of layers are excluded and the well-formed-call outcome is recorded. Qwen3-1.7B/4B/32B, 100 test tasks each; about 2 GPU-hours.
-- **F. Gemma 12B step-cap sensitivity:** runner block F1 (G and ET, seeds 1–2, 60 steps), then `analysis_revision.py capsens`; about 3 GPU-hours.
-- **G. Repair check:**
-  - `code/repair_check.py`, with tasks in `repair/tasks_qwen3-4b.json`: 100 test tasks, Qwen3-4B's B1 seed-1 localisations. In 30 of them, G and ET submitted the same files.
-  - Qwen3-32B-FP8 writes SEARCH/REPLACE edits under four conditions: none, G, ET and oracle. Scoring with the SWE-bench harness needs docker on an x86 machine, so on Colab it runs afterwards elsewhere: `python code/repair_check.py eval --preds DIR` then `summary`.
-  - The SWE-bench harness then scores each patch. About 1 GPU-hour plus about 3 CPU-hours for the harness.
-- **To run:**
-  1. Run `bash scripts/paperA/revision_prepare_host.sh HOST` on the Mac.
-  2. Launch the graphComp experiment `3034a821`. Any single GPU with at least 96 GB works, NVIDIA or AMD.
+## Done on one Colab A100 80 GB (`notebooks/revision_a100.ipynb`, checkout `4c588b8`; outputs in `a100/`)
+Exploratory. Hardware differs from Part 1 (RTX PRO 6000) and Part 2 (MI350X). Each comparison below is within one platform unless stated.
+
+**D. Fixed head ablation** (`a100/ablate2_summary.json`)
+- **Setup:** the top 10 heads by real-patching restore, excluding the first quarter of layers, against 3 draws of 10 random heads from the same layers. 100 test tasks per model.
+- **Qwen3-32B: specific effect.**
+  - Well-formed tool calls are unaffected (0.98 vs 0.99 with nothing ablated).
+  - The gold first-action rate falls 0.65 → 0.49. Among well-formed calls, that is a drop of +0.167 [0.092, 0.245] beyond random heads.
+  - The gold-vs-swap logit falls by +1.94 [1.73, 2.14] beyond random heads.
+- **Qwen3-4B: logit change only.** The logit falls by +2.69 [1.88, 3.49] beyond random heads, but the first action is unchanged (−0.012 [−0.099, +0.074], conditional on a well-formed call).
+- **Qwen3-1.7B: not separable.**
+  - Even with early layers excluded, its top heads (layers 15–25 of 28) are needed to produce any tool call. Ablating them leaves 0 of 100 well-formed calls, against 75–99 % with random heads.
+  - So a specific effect cannot be told apart from generic breakage. Report it as such.
+- **Defensible mechanistic claim:**
+  - the graded clean preference for the gold token: 72 % (1.7B), 93 % (4B), 99.6 % (32B);
+  - a specific, moderate head-level effect at 32B.
+
+**F. Gemma 4 12B, 60-step cap** (`a100/capsens.json`, `a100/episodes_F1.csv.gz`; block F1, G and ET, seeds 1–2, 2,000 episodes, 0 harness errors)
+- **No-submit falls only modestly:** 0.57 → 0.51 (G) and 0.53 → 0.46 (ET).
+- **How the 2,000 episodes end:**
+  - 1,024 submit (51 %);
+  - 280 hit the 60-step cap (14 %);
+  - 696 (35 %) end on an HTTP 400 from vLLM, most likely the 32,768-token context limit. The harness's overflow pattern does not match this bare 400 message.
+- **Reading:** 12B's failure to submit is not mainly a step-cap artefact. Given more steps it keeps exploring until the context is full.
+- **ET − G at 60 steps:** strict Acc@10 +0.026 [+0.003, +0.049], file Acc@5 +0.024 [−0.004, +0.052]. At 30 steps (B1, RTX PRO 6000, same seeds): +0.012 [−0.009, +0.035] and +0.039 [+0.011, +0.067].
+- **Bottom line:** the small 12B tool gain is not hidden by the cap.
+
+**G. Repair check, generation half** (`a100/repair/*.jsonl.gz`)
+- **Setup:** Qwen3-32B-FP8 on 100 test tasks, with Qwen3-4B's B1 seed-1 localisation.
+- **Non-empty patches (edits that applied):**
+  - none: 0 (by construction: with no files shown there is nothing to edit, so this condition is a floor of 0, not a measured baseline);
+  - G: 42;
+  - ET: 63;
+  - oracle (gold files): 64.
+- **Not yet scored:** the SWE-bench harness needs docker on an x86 machine. Run `python code/repair_check.py eval --preds DIR --workers 8`, then `summary`, with DIR holding the four `.jsonl` files (gunzipped). Until then, "more applicable patches" is the only measured difference. It is not a resolved-rate result.
+
+## Still open
+- **G scoring:** about 3 CPU-hours on any x86 machine with docker; see above.
+- **A third model family:** waits for a GPU instance and for the OSF update.
