@@ -266,6 +266,7 @@ def jobs_for(W, P, a):
         for t in [x for x in tags if x in MD.STUDY]:
             if want("X1"): J.append((f"X1_{t}", gp(t), [], probe_job(W, P, a, "X1", t)))
         if want("X2"): J.append(("X2_qwen3-4b", 1, [], behaviour_job(W, P, a, "X2", "qwen3-4b")))
+        if want("F1"): J.append(("F1_gemma-12b", 1, [], behaviour_job(W, P, a, "F1", "gemma-12b")))   # revision F on the A100
         return J
     for b in ("B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8N", "B9", "M", "F1"):
         for t in BLOCKS[b][0]:
