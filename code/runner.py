@@ -42,7 +42,11 @@ BLOCKS = {"B1": (MD.STUDY, "G,E,T,ET", SEEDS5, ["main"], False),
           # Part 2 (PART2.md, not pre-registered): exposure arms with ET re-run, on 3 x RTX 4090 (--platform rtx4090)
           "M": (["qwen3-1.7b", "qwen3-4b", "qwen3-32b-fp8", "gemma-e2b", "gemma-e4b"], "GI,GIP,ETM,ET", SEEDS3, ["main"], False),
           "B9": (["qwen3-4b", "qwen3-32b-fp8"], "SG,SET", SEEDS5, ["main"], False),
-          "X2": (["qwen3-4b"], "G,ET", ["t07_seed1", "t07_seed2"], ["main"], False)}
+          "X2": (["qwen3-4b"], "G,ET", ["t07_seed1", "t07_seed2"], ["main"], False),
+          # revision F (exploratory): Gemma 4 12B step-cap sensitivity, 60 steps instead of 30 (92% of its no-submit
+          # episodes hit the cap in B1)
+          "F1": (["gemma-12b"], "G,ET", SEEDS2, ["main"], False)}
+BLOCK_ARGS = {"F1": ["--max-steps", "60"]}   # extra loc_agent arguments per block
 GPU_MEM, THINK_MAX_TOKENS = 0.85, 8192
 H6_UNITS = "400"   # Paper B H6 units per model: provisional, set from its pilot
 
@@ -133,7 +137,7 @@ def behaviour_job(W, P, a, block, tag):
                            "--per-bucket", "0", "--arms", arms_run, "--workers", str(MD.MODELS[tag][5]), "--prompt-variant", v, "--out", out]
                     cmd += [] if think else ["--no-think"]
                     cmd += ["--max-tokens", str(THINK_MAX_TOKENS)] if think else []
-                    cmd += ["--temperature", "0.7", "--seed", dec.split("seed")[1]]
+                    cmd += ["--temperature", "0.7", "--seed", dec.split("seed")[1]] + BLOCK_ARGS.get(block, [])
                     if a.limit: cmd += ["--limit", str(a.limit)]
                     sh(cmd, log, {**os.environ, "CUDA_VISIBLE_DEVICES": ",".join(map(str, gpus))})
     return fn
@@ -263,7 +267,7 @@ def jobs_for(W, P, a):
             if want("X1"): J.append((f"X1_{t}", gp(t), [], probe_job(W, P, a, "X1", t)))
         if want("X2"): J.append(("X2_qwen3-4b", 1, [], behaviour_job(W, P, a, "X2", "qwen3-4b")))
         return J
-    for b in ("B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8N", "B9", "M"):
+    for b in ("B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8N", "B9", "M", "F1"):
         for t in BLOCKS[b][0]:
             if t in tags and want(b): J.append((f"{b}_{t}", gp(t), [], behaviour_job(W, P, a, b, t)))
     study = [t for t in tags if t in MD.STUDY]
@@ -326,7 +330,7 @@ def schedule(J, gpus, log_path):
     return done, failed
 
 
-PLANNED = {"M": 500 * 4 * 3, "B7": 500 * 5, "B1": 500 * 4 * 5, "B2": 500 * 2, "B3": 500 * 4 * 2, "B4": 500 * 2 * 5 * 2, "B5": 500 * 2 * 5, "B6": 750 * 2 * 5,
+PLANNED = {"F1": 500 * 2 * 2, "M": 500 * 4 * 3, "B7": 500 * 5, "B1": 500 * 4 * 5, "B2": 500 * 2, "B3": 500 * 4 * 2, "B4": 500 * 2 * 5 * 2, "B5": 500 * 2 * 5, "B6": 750 * 2 * 5,
            "X2": 500 * 2 * 2, "P1": 1000, "H6": int(H6_UNITS), "P2": 900, "P3": 2000, "P4": 2000, "P5": 600, "X1": 1000}   # per model: episodes or trajectories / units
 
 

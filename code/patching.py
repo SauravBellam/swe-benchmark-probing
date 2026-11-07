@@ -16,7 +16,7 @@ clean - corrupted gap restored.
   python patching.py ablate --model M --patch-file full_M.jsonl --data test.parquet --repos R --n 100 --k 10 --out A.jsonl
   python patching.py ablate-summary --inputs A.jsonl ... --out S.json
   python patching.py --selftest"""
-import argparse, hashlib, json, os, random, sys, time
+import argparse, gzip, hashlib, json, os, random, sys, time
 
 CODE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, CODE)
 GROUPS = ["gold_line", "gold_in_call", "other_lines", "issue", "final", "other"]
@@ -335,14 +335,16 @@ class Ablate:
         for h in self.hs: h.remove()
 
 
-def top_heads(patch_file, k, min_n=20):
-    """heads ranked by mean real restored fraction in the full patching records (tasks with gap > 1 logit)"""
+def top_heads(patch_file, k, min_n=20, min_layer=0):
+    """heads ranked by mean real restored fraction in the full patching records (tasks with gap > 1 logit); layers below
+    min_layer are excluded (early heads break generation generically rather than the use of the shown answer)"""
     import numpy as np
     by = {}
-    for r in map(json.loads, open(patch_file)):
+    for r in map(json.loads, (gzip.open(patch_file, "rt") if patch_file.endswith(".gz") else open(patch_file))):
         if r["m_clean"] - r["m_corr"] <= 1: continue
         for x in r["real"]:
-            if x["comp"][0] == "head" and x["restored"] is not None: by.setdefault(tuple(x["comp"][1:]), []).append(x["restored"])
+            if x["comp"][0] == "head" and x["restored"] is not None and x["comp"][1] >= min_layer:
+                by.setdefault(tuple(x["comp"][1:]), []).append(x["restored"])
     ranked = sorted(((float(np.mean(v)), k_) for k_, v in by.items() if len(v) >= min_n), reverse=True)
     return [k_ for _, k_ in ranked[:k]]
 
@@ -358,7 +360,7 @@ def ablate(a):
     model = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.bfloat16, device_map="cuda").eval()
     for p in model.parameters(): p.requires_grad_(False)
     hk = Hooks(model); ab = Ablate(hk)
-    top = top_heads(a.patch_file, a.k); rng = random.Random(0)
+    top = top_heads(a.patch_file, a.k, min_layer=int(a.min_layer_frac * len(hk.layers) + 0.999)); rng = random.Random(0)
     pool = [(l, h) for l in sorted({l for l, _ in top}) for h in range(hk.H[l]) if (l, h) not in top]
     conds = {"none": [], "top": top, **{f"rand{j}": [pool[i] for i in rng.sample(range(len(pool)), min(len(top), len(pool)))] for j in range(3)}}
     print("top heads", top, flush=True)
@@ -390,29 +392,52 @@ def ablate(a):
                     mval = metric(model, clean, x["g_tok"], x["d_tok"]).item()
                     out = model.generate(gen_ids, max_new_tokens=a.max_new, do_sample=False)
                 txt = tok.decode(out[0, gen_ids.shape[1]:], skip_special_tokens=False)
-                rec[c] = {"metric": mval, "hit": gpath in txt or any(q in txt for q in names), "text": txt[:400]}
+                rec[c] = {"metric": mval, "hit": gpath in txt or any(q in txt for q in names), "call": wellformed(txt), "text": txt[:400]}
             ab.heads = set()
             f.write(json.dumps(rec) + "\n"); f.flush(); n_ok += 1
             print(f"[{n_ok}/{a.n}] {x['task']} " + " ".join(f"{c}={rec[c]['metric']:+.2f}/{int(rec[c]['hit'])}" for c in conds), flush=True)
     ab.close()
 
 
+def wellformed(txt):
+    """a complete tool call with a JSON object naming the tool (Qwen3 hermes format: <tool_call>{...}</tool_call>)"""
+    import re
+    m = re.search(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", txt, re.S)
+    try: return bool(m) and "name" in json.loads(m.group(1))
+    except ValueError: return False
+
+
 def ablate_summary(a):
-    """per model: metric and first-action gold rate by condition; paired bootstrap of the top - random drop"""
+    """per model: well-formed-call rate, gold-vs-swap metric and first-action gold rate by condition; paired bootstrap of the
+    top - random drop, for the hit rate both unconditional and conditional on a well-formed call (generic breakage shows
+    up as a call-rate drop, not as a conditional hit-rate drop)"""
     import numpy as np
     out, rng = {}, np.random.default_rng(0)
+    conds = ("none", "top", "rand0", "rand1", "rand2")
+    ci = lambda d: [float(np.percentile([d[rng.integers(0, len(d), len(d))].mean() for _ in range(a.reps)], q)) for q in (2.5, 97.5)] if len(d) else None
     for p in a.inputs:
-        R = [json.loads(l) for l in open(p)]
+        R = [json.loads(l) for l in (gzip.open(p, "rt") if p.endswith(".gz") else open(p))]
         if not R: continue
-        rand = lambda r, k: np.mean([r[f"rand{j}"][k] for j in range(3)])
-        d_m = np.array([(r["none"]["metric"] - r["top"]["metric"]) - (r["none"]["metric"] - rand(r, "metric")) for r in R])
-        d_h = np.array([(r["none"]["hit"] - r["top"]["hit"]) - (r["none"]["hit"] - rand(r, "hit")) for r in R], float)
-        ci = lambda d: [float(np.percentile([d[rng.integers(0, len(d), len(d))].mean() for _ in range(a.reps)], q)) for q in (2.5, 97.5)]
+        for r in R:
+            for c in conds: r[c].setdefault("call", wellformed(r[c].get("text", "")))
+        rand = lambda r, k: np.mean([float(r[f"rand{j}"][k]) for j in range(3)])
+        d_m = np.array([rand(r, "metric") - r["top"]["metric"] for r in R])
+        d_h = np.array([rand(r, "hit") - float(r["top"]["hit"]) for r in R])
+        d_c = np.array([rand(r, "call") - float(r["top"]["call"]) for r in R])
+        cond = []
+        for r in R:   # tasks where the top condition and at least one random draw gave a well-formed call
+            rc = [float(r[f"rand{j}"]["hit"]) for j in range(3) if r[f"rand{j}"]["call"]]
+            if r["top"]["call"] and rc: cond.append(np.mean(rc) - float(r["top"]["hit"]))
+        cond = np.array(cond)
         out[R[0]["model"]] = {"n_tasks": len(R), "top_heads": R[0]["top_heads"],
-                              "hit_rate": {c: float(np.mean([r[c]["hit"] for r in R])) for c in ("none", "top", "rand0", "rand1", "rand2")},
-                              "metric_mean": {c: float(np.mean([r[c]["metric"] for r in R])) for c in ("none", "top", "rand0", "rand1", "rand2")},
+                              "call_rate": {c: float(np.mean([r[c]["call"] for r in R])) for c in conds},
+                              "hit_rate": {c: float(np.mean([r[c]["hit"] for r in R])) for c in conds},
+                              "hit_rate_given_call": {c: (float(np.mean([r[c]["hit"] for r in R if r[c]["call"]])) if any(r[c]["call"] for r in R) else None) for c in conds},
+                              "metric_mean": {c: float(np.mean([r[c]["metric"] for r in R])) for c in conds},
                               "extra_metric_drop_top_vs_random": float(d_m.mean()), "ci95_metric": ci(d_m),
-                              "extra_hit_drop_top_vs_random": float(d_h.mean()), "ci95_hit": ci(d_h)}
+                              "extra_call_drop_top_vs_random": float(d_c.mean()), "ci95_call": ci(d_c),
+                              "extra_hit_drop_top_vs_random": float(d_h.mean()), "ci95_hit": ci(d_h),
+                              "extra_hit_drop_given_call": float(cond.mean()) if len(cond) else None, "n_given_call": len(cond), "ci95_hit_given_call": ci(cond)}
     json.dump(out, open(a.out, "w"), indent=1); print(json.dumps(out, indent=1))
 
 
@@ -456,6 +481,7 @@ if __name__ == "__main__":
     ap.add_argument("--inputs", nargs="+"); ap.add_argument("--min-gap", type=float, default=1.0)
     ap.add_argument("--min-share", type=float, default=0.6); ap.add_argument("--min-rho", type=float, default=0.5)
     ap.add_argument("--reps", type=int, default=2000)
-    ap.add_argument("--patch-file"); ap.add_argument("--max-new", type=int, default=96)
+    ap.add_argument("--patch-file"); ap.add_argument("--max-new", type=int, default=160)
+    ap.add_argument("--min-layer-frac", type=float, default=0.25, help="ablate: exclude heads in the first quarter of layers")
     a = ap.parse_args()
     {"run": run, "summary": summary, "power": power, "ablate": ablate, "ablate-summary": ablate_summary}[a.cmd](a)

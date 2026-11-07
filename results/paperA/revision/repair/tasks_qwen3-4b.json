@@ -1,0 +1,1544 @@
+{
+ "localiser_results": "/Users/sauravbellam/.local/share/openresearch/files/graphcomp/paperA_run_rtxpro6000/results/B1/qwen3-4b/t07_seed1/results.jsonl",
+ "tasks": [
+  {
+   "instance_id": "sympy__sympy-12301",
+   "files": {
+    "none": [],
+    "G": [
+     "sympy/matrices/expressions/matmul.py",
+     "sympy/assumptions/handlers/matrices.py",
+     "sympy/matrices/expressions/matexpr.py"
+    ],
+    "ET": [
+     "sympy/simplify/tests/test_cse.py"
+    ],
+    "oracle": [
+     "sympy/simplify/cse_main.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-16988",
+   "files": {
+    "none": [],
+    "G": [
+     "sympy/calculus/util.py",
+     "sympy/core/operations.py",
+     "sympy/geometry/line.py"
+    ],
+    "ET": [
+     "sympy/sets/sets.py"
+    ],
+    "oracle": [
+     "sympy/sets/sets.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-14785",
+   "files": {
+    "none": [],
+    "G": [
+     "django/db/models/fields/__init__.py",
+     "django/db/backends/sqlite3/operations.py"
+    ],
+    "ET": [
+     "django/contrib/gis/geos/prototypes/io.py"
+    ],
+    "oracle": [
+     "django/db/models/fields/__init__.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-13581",
+   "files": {
+    "none": [],
+    "G": [
+     "sympy/core/mod.py",
+     "sympy/core/expr.py"
+    ],
+    "ET": [
+     "sympy/core/mod.py",
+     "sympy/simplify/hyperexpand.py"
+    ],
+    "oracle": [
+     "sympy/core/mod.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "scikit-learn__scikit-learn-26400",
+   "files": {
+    "none": [],
+    "G": [
+     "sklearn/preprocessing/_data.py"
+    ],
+    "ET": [
+     "sklearn/preprocessing/_data.py"
+    ],
+    "oracle": [
+     "sklearn/preprocessing/_data.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-10737",
+   "files": {
+    "none": [],
+    "G": [
+     "django/db/models/sql/compiler.py"
+    ],
+    "ET": [
+     "django/db/models/sql/compiler.py"
+    ],
+    "oracle": [
+     "django/db/models/sql/compiler.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "matplotlib__matplotlib-23140",
+   "files": {
+    "none": [],
+    "G": [
+     "examples/axes_grid1/demo_axes_grid2.py",
+     "examples/axisartist/demo_parasite_axes.py",
+     "examples/axisartist/demo_parasite_axes2.py"
+    ],
+    "ET": [
+     "lib/matplotlib/legend.py"
+    ],
+    "oracle": [
+     "lib/matplotlib/legend.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-11891",
+   "files": {
+    "none": [],
+    "G": [
+     "django/middleware/http.py",
+     "tests/middleware/tests.py"
+    ],
+    "ET": [
+     "django/middleware/http.py"
+    ],
+    "oracle": [
+     "django/utils/cache.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "scikit-learn__scikit-learn-25697",
+   "files": {
+    "none": [],
+    "G": [
+     "benchmarks/bench_plot_nmf.py"
+    ],
+    "ET": [
+     "sklearn/linear_model/_bayes.py"
+    ],
+    "oracle": [
+     "sklearn/linear_model/_bayes.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-13995",
+   "files": {
+    "none": [],
+    "G": [
+     "django/contrib/gis/db/backends/base/operations.py",
+     "django/contrib/gis/db/backends/mysql/operations.py",
+     "django/contrib/gis/db/backends/postgis/operations.py"
+    ],
+    "ET": [
+     "django/contrib/admindocs/views.py"
+    ],
+    "oracle": [
+     "django/contrib/admindocs/views.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "matplotlib__matplotlib-26472",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [],
+    "oracle": [
+     "lib/matplotlib/backend_bases.py",
+     "lib/matplotlib/pyplot.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "scikit-learn__scikit-learn-10774",
+   "files": {
+    "none": [],
+    "G": [
+     "sklearn/datasets/kddcup99.py"
+    ],
+    "ET": [
+     "sklearn/datasets/kddcup99.py"
+    ],
+    "oracle": [
+     "sklearn/datasets/california_housing.py",
+     "sklearn/datasets/covtype.py",
+     "sklearn/datasets/kddcup99.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-14336",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "django/db/models/sql/compiler.py"
+    ],
+    "oracle": [
+     "django/db/models/sql/compiler.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-15747",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "django/contrib/admin/options.py",
+     "django/contrib/admin/views/main.py",
+     "django/contrib/gis/db/models/functions.py"
+    ],
+    "oracle": [
+     "django/db/backends/mysql/features.py",
+     "django/db/models/query.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-22402",
+   "files": {
+    "none": [],
+    "G": [
+     "sympy/assumptions/assume.py",
+     "sympy/assumptions/cnf.py",
+     "sympy/core/logic.py"
+    ],
+    "ET": [
+     "sympy/simplify/sqrtdenest.py",
+     "sympy/simplify/cse_main.py",
+     "sympy/core/logic.py"
+    ],
+    "oracle": [
+     "sympy/functions/elementary/complexes.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pytest-dev__pytest-8365",
+   "files": {
+    "none": [],
+    "G": [
+     "src/_pytest/tmpdir.py",
+     "src/_pytest/pytester.py"
+    ],
+    "ET": [
+     "src/_pytest/tmpdir.py"
+    ],
+    "oracle": [
+     "src/_pytest/tmpdir.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "scikit-learn__scikit-learn-11585",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "sklearn/decomposition/sparse_pca.py"
+    ],
+    "oracle": [
+     "examples/decomposition/plot_faces_decomposition.py",
+     "sklearn/decomposition/sparse_pca.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-10390",
+   "files": {
+    "none": [],
+    "G": [
+     "django/db/models/functions/datetime.py"
+    ],
+    "ET": [
+     "django/db/models/functions/datetime.py"
+    ],
+    "oracle": [
+     "django/db/models/functions/datetime.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "scikit-learn__scikit-learn-25733",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [],
+    "oracle": [
+     "sklearn/utils/deprecation.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "astropy__astropy-14907",
+   "files": {
+    "none": [],
+    "G": [
+     "astropy/table/tests/test_groups.py"
+    ],
+    "ET": [
+     "astropy/table/column.py",
+     "astropy/table/table.py"
+    ],
+    "oracle": [
+     "astropy/table/index.py",
+     "astropy/time/core.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-15576",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "django/db/models/query.py"
+    ],
+    "oracle": [
+     "django/db/models/sql/query.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pytest-dev__pytest-11217",
+   "files": {
+    "none": [],
+    "G": [
+     "src/_pytest/fixtures.py"
+    ],
+    "ET": [
+     "src/_pytest/fixtures.py",
+     "src/_pytest/python.py"
+    ],
+    "oracle": [
+     "src/_pytest/fixtures.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "psf__requests-1768",
+   "files": {
+    "none": [],
+    "G": [
+     "requests/adapters.py",
+     "requests/compat.py",
+     "requests/utils.py"
+    ],
+    "ET": [],
+    "oracle": [
+     "requests/utils.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-11501",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "django/contrib/auth/management/commands/createsuperuser.py"
+    ],
+    "oracle": [
+     "django/contrib/auth/management/commands/createsuperuser.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pydata__xarray-7147",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [],
+    "oracle": [
+     "xarray/conventions.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pylint-dev__pylint-6820",
+   "files": {
+    "none": [],
+    "G": [
+     "pylint/lint/pylinter.py"
+    ],
+    "ET": [
+     "pylint/lint/pylinter.py",
+     "pylint/config/config_initialization.py"
+    ],
+    "oracle": [
+     "pylint/config/utils.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-21171",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "sympy/printing/latex.py",
+     "sympy/printing/mathml.py",
+     "sympy/printing/pretty/pretty.py"
+    ],
+    "oracle": [
+     "sympy/printing/latex.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-12307",
+   "files": {
+    "none": [],
+    "G": [
+     "sympy/printing/fcode.py"
+    ],
+    "ET": [
+     "sympy/printing/fcode.py"
+    ],
+    "oracle": [
+     "sympy/printing/fcode.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-16143",
+   "files": {
+    "none": [],
+    "G": [
+     "django/db/backends/base/base.py"
+    ],
+    "ET": [
+     "django/db/backends/base/base.py",
+     "django/db/backends/base/schema.py",
+     "django/db/models/sql/compiler.py"
+    ],
+    "oracle": [
+     "django/db/backends/base/base.py",
+     "django/db/transaction.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-13616",
+   "files": {
+    "none": [],
+    "G": [
+     "django/core/management/commands/makemessages.py",
+     "django/utils/translation/reloader.py",
+     "tests/i18n/test_extraction.py"
+    ],
+    "ET": [
+     "django/core/management/commands/makemessages.py"
+    ],
+    "oracle": [
+     "django/core/management/commands/makemessages.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "matplotlib__matplotlib-22926",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [],
+    "oracle": [
+     "lib/matplotlib/widgets.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "matplotlib__matplotlib-20693",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "lib/matplotlib/widgets.py"
+    ],
+    "oracle": [
+     "lib/matplotlib/widgets.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sphinx-doc__sphinx-9233",
+   "files": {
+    "none": [],
+    "G": [
+     "sphinx/ext/autodoc.py"
+    ],
+    "ET": [
+     "sphinx/ext/autodoc/__init__.py"
+    ],
+    "oracle": [
+     "sphinx/ext/autodoc/__init__.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-12172",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "django/utils/asyncio.py",
+     "django/core/exceptions.py"
+    ],
+    "oracle": [
+     "django/utils/asyncio.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-16056",
+   "files": {
+    "none": [],
+    "G": [
+     "doc/src/conf.py",
+     "examples/intermediate/coupled_cluster.py"
+    ],
+    "ET": [
+     "bin/authors_update.py",
+     "bin/coverage_doctest.py"
+    ],
+    "oracle": [
+     "sympy/core/numbers.py",
+     "sympy/diffgeom/diffgeom.py",
+     "sympy/printing/latex.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-14082",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "sympy/integrals/integrals.py"
+    ],
+    "oracle": [
+     "sympy/integrals/rationaltools.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-11870",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [],
+    "oracle": [
+     "sympy/functions/elementary/trigonometric.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-11983",
+   "files": {
+    "none": [],
+    "G": [
+     "django/contrib/admin/views/main.py",
+     "django/contrib/admin/filters.py"
+    ],
+    "ET": [
+     "django/contrib/admin/views/main.py"
+    ],
+    "oracle": [
+     "django/contrib/admin/views/main.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sphinx-doc__sphinx-8007",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "sphinx/ext/autodoc/__init__.py"
+    ],
+    "oracle": [
+     "sphinx/ext/autodoc/__init__.py",
+     "sphinx/util/inspect.py",
+     "sphinx/util/typing.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-12196",
+   "files": {
+    "none": [],
+    "G": [
+     "django/views/decorators/debug.py"
+    ],
+    "ET": [
+     "django/views/decorators/debug.py"
+    ],
+    "oracle": [
+     "django/views/decorators/debug.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-22005",
+   "files": {
+    "none": [],
+    "G": [
+     "sympy/solvers/polysys.py"
+    ],
+    "ET": [],
+    "oracle": [
+     "sympy/solvers/polysys.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-13592",
+   "files": {
+    "none": [],
+    "G": [
+     "django/db/models/fields/related.py",
+     "django/db/models/fields/__init__.py"
+    ],
+    "ET": [
+     "django/db/models/fields/__init__.py"
+    ],
+    "oracle": [
+     "django/db/models/fields/__init__.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-8630",
+   "files": {
+    "none": [],
+    "G": [
+     "django/contrib/auth/views.py"
+    ],
+    "ET": [
+     "django/contrib/auth/views.py"
+    ],
+    "oracle": [
+     "django/contrib/auth/views.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-13915",
+   "files": {
+    "none": [],
+    "G": [
+     "sympy/core/basic.py",
+     "sympy/core/evalf.py"
+    ],
+    "ET": [
+     "sympy/core/basic.py",
+     "sympy/core/function.py"
+    ],
+    "oracle": [
+     "sympy/core/mul.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pytest-dev__pytest-7985",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "src/_pytest/config/__init__.py",
+     "testing/test_recwarn.py"
+    ],
+    "oracle": [
+     "src/_pytest/config/__init__.py",
+     "src/_pytest/deprecated.py",
+     "src/_pytest/main.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-14641",
+   "files": {
+    "none": [],
+    "G": [
+     "django/forms/boundfield.py",
+     "django/forms/forms.py"
+    ],
+    "ET": [
+     "django/forms/boundfield.py",
+     "django/forms/forms.py"
+    ],
+    "oracle": [
+     "django/forms/boundfield.py",
+     "django/forms/forms.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sphinx-doc__sphinx-9207",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [],
+    "oracle": [
+     "sphinx/domains/python.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "matplotlib__matplotlib-24538",
+   "files": {
+    "none": [],
+    "G": [
+     "lib/matplotlib/legend.py"
+    ],
+    "ET": [
+     "lib/matplotlib/legend.py"
+    ],
+    "oracle": [
+     "lib/matplotlib/legend.py",
+     "lib/matplotlib/legend_handler.py",
+     "lib/matplotlib/patches.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pylint-dev__pylint-4516",
+   "files": {
+    "none": [],
+    "G": [
+     "pylint/lint/pylinter.py"
+    ],
+    "ET": [
+     "pylint/lint/pylinter.py"
+    ],
+    "oracle": [
+     "pylint/lint/expand_modules.py",
+     "pylint/lint/pylinter.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pydata__xarray-3635",
+   "files": {
+    "none": [],
+    "G": [
+     "xarray/core/variable.py",
+     "xarray/plot/utils.py"
+    ],
+    "ET": [
+     "xarray/core/dataarray.py",
+     "xarray/core/dataset.py"
+    ],
+    "oracle": [
+     "xarray/core/variable.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-14291",
+   "files": {
+    "none": [],
+    "G": [
+     "django/core/checks/caches.py"
+    ],
+    "ET": [
+     "django/core/checks/caches.py"
+    ],
+    "oracle": [
+     "django/core/checks/caches.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-10853",
+   "files": {
+    "none": [],
+    "G": [
+     "django/db/models/functions/window.py",
+     "django/db/models/__init__.py",
+     "django/db/models/expressions.py"
+    ],
+    "ET": [
+     "django/db/models/expressions.py"
+    ],
+    "oracle": [
+     "django/db/backends/base/features.py",
+     "django/db/backends/oracle/features.py",
+     "django/db/backends/sqlite3/features.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "scikit-learn__scikit-learn-13174",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "sklearn/ensemble/weight_boosting.py"
+    ],
+    "oracle": [
+     "sklearn/ensemble/weight_boosting.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-13218",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "django/db/migrations/loader.py"
+    ],
+    "oracle": [
+     "django/db/migrations/loader.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-14894",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "tests/expressions/tests.py",
+     "tests/aggregation/tests.py"
+    ],
+    "oracle": [
+     "django/contrib/postgres/aggregates/statistics.py",
+     "django/db/models/aggregates.py",
+     "django/db/models/expressions.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-16686",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "django/db/models/query.py"
+    ],
+    "oracle": [
+     "django/db/models/sql/query.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-14026",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "django/db/models/functions/comparison.py",
+     "django/db/models/query.py",
+     "django/contrib/postgres/aggregates/general.py"
+    ],
+    "oracle": [
+     "django/contrib/postgres/aggregates/general.py",
+     "django/contrib/postgres/aggregates/statistics.py",
+     "django/db/backends/mysql/features.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-12236",
+   "files": {
+    "none": [],
+    "G": [
+     "sympy/core/expr.py"
+    ],
+    "ET": [
+     "sympy/core/expr.py",
+     "sympy/polys/partfrac.py"
+    ],
+    "oracle": [
+     "sympy/polys/domains/polynomialring.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-12299",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "tests/queries/test_qs_combinators.py",
+     "tests/queries/tests.py",
+     "django/contrib/gis/geos/geometry.py"
+    ],
+    "oracle": [
+     "django/db/models/query.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pytest-dev__pytest-9956",
+   "files": {
+    "none": [],
+    "G": [
+     "src/_pytest/mark/structures.py",
+     "src/_pytest/fixtures.py",
+     "src/_pytest/junitxml.py"
+    ],
+    "ET": [
+     "testing/python/metafunc.py",
+     "testing/test_recwarn.py",
+     "doc/en/example/pythoncollection.py"
+    ],
+    "oracle": [
+     "src/_pytest/python.py",
+     "src/_pytest/warning_types.py",
+     "src/pytest/__init__.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-21931",
+   "files": {
+    "none": [],
+    "G": [
+     "sympy/combinatorics/permutations.py",
+     "sympy/combinatorics/partitions.py",
+     "sympy/combinatorics/fp_groups.py"
+    ],
+    "ET": [
+     "sympy/combinatorics/partitions.py",
+     "sympy/combinatorics/permutations.py",
+     "sympy/printing/pretty/pretty.py"
+    ],
+    "oracle": [
+     "sympy/calculus/singularities.py",
+     "sympy/calculus/util.py",
+     "sympy/categories/baseclasses.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-14717",
+   "files": {
+    "none": [],
+    "G": [
+     "django/db/models/fields/__init__.py"
+    ],
+    "ET": [
+     "django/db/models/fields/__init__.py"
+    ],
+    "oracle": [
+     "django/db/models/fields/__init__.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-12343",
+   "files": {
+    "none": [],
+    "G": [
+     "django/contrib/admin/helpers.py",
+     "django/contrib/admin/checks.py"
+    ],
+    "ET": [
+     "django/contrib/admin/widgets.py",
+     "django/contrib/admin/options.py"
+    ],
+    "oracle": [
+     "django/contrib/admin/helpers.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pydata__xarray-6889",
+   "files": {
+    "none": [],
+    "G": [
+     "xarray/core/alignment.py"
+    ],
+    "ET": [
+     "xarray/core/alignment.py"
+    ],
+    "oracle": [
+     "xarray/core/concat.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "astropy__astropy-12891",
+   "files": {
+    "none": [],
+    "G": [
+     "astropy/units/quantity.py",
+     "astropy/units/quantity_helper/function_helpers.py",
+     "astropy/units/tests/test_quantity_array_methods.py"
+    ],
+    "ET": [
+     "astropy/units/quantity.py"
+    ],
+    "oracle": [
+     "astropy/units/quantity.py",
+     "astropy/utils/masked/core.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sphinx-doc__sphinx-7906",
+   "files": {
+    "none": [],
+    "G": [
+     "sphinx/directives/__init__.py",
+     "sphinx/domains/javascript.py",
+     "sphinx/domains/python.py"
+    ],
+    "ET": [
+     "sphinx/writers/html.py",
+     "sphinx/writers/html5.py"
+    ],
+    "oracle": [
+     "sphinx/domains/c.py",
+     "sphinx/domains/cpp.py",
+     "sphinx/domains/javascript.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-14166",
+   "files": {
+    "none": [],
+    "G": [
+     "sympy/physics/mechanics/functions.py",
+     "sympy/physics/mechanics/models.py",
+     "sympy/physics/mechanics/particle.py"
+    ],
+    "ET": [
+     "sympy/series/order.py"
+    ],
+    "oracle": [
+     "sympy/printing/latex.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-10939",
+   "files": {
+    "none": [],
+    "G": [
+     "django/forms/widgets.py",
+     "django/contrib/admin/options.py",
+     "django/contrib/admin/widgets.py"
+    ],
+    "ET": [
+     "tests/generic_inline_admin/admin.py",
+     "django/contrib/admin/options.py"
+    ],
+    "oracle": [
+     "django/forms/widgets.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-15971",
+   "files": {
+    "none": [],
+    "G": [
+     "sympy/functions/special/zeta_functions.py",
+     "sympy/printing/pretty/pretty.py"
+    ],
+    "ET": [
+     "sympy/functions/special/zeta_functions.py"
+    ],
+    "oracle": [
+     "sympy/printing/pretty/pretty.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-15061",
+   "files": {
+    "none": [],
+    "G": [
+     "django/forms/widgets.py"
+    ],
+    "ET": [
+     "django/forms/widgets.py"
+    ],
+    "oracle": [
+     "django/forms/widgets.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "scikit-learn__scikit-learn-14908",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "sklearn/dummy.py"
+    ],
+    "oracle": [
+     "sklearn/dummy.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-16070",
+   "files": {
+    "none": [],
+    "G": [
+     "django/db/models/query.py",
+     "django/db/models/sql/query.py"
+    ],
+    "ET": [
+     "django/db/models/query.py"
+    ],
+    "oracle": [
+     "django/db/models/sql/compiler.py",
+     "django/db/models/sql/query.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-16398",
+   "files": {
+    "none": [],
+    "G": [
+     "django/db/models/sql/compiler.py",
+     "django/db/models/sql/query.py"
+    ],
+    "ET": [
+     "django/db/models/sql/compiler.py"
+    ],
+    "oracle": [
+     "django/db/models/sql/compiler.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-11438",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "sympy/solvers/diophantine.py"
+    ],
+    "oracle": [
+     "sympy/solvers/diophantine.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pydata__xarray-4802",
+   "files": {
+    "none": [],
+    "G": [
+     "xarray/coding/variables.py"
+    ],
+    "ET": [
+     "xarray/coding/variables.py"
+    ],
+    "oracle": [
+     "xarray/coding/variables.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "scikit-learn__scikit-learn-14878",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "sklearn/impute/_base.py",
+     "sklearn/utils/validation.py"
+    ],
+    "oracle": [
+     "sklearn/impute/_base.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "scikit-learn__scikit-learn-12860",
+   "files": {
+    "none": [],
+    "G": [
+     "benchmarks/bench_20newsgroups.py",
+     "benchmarks/bench_covertype.py",
+     "benchmarks/bench_mnist.py"
+    ],
+    "ET": [
+     "sklearn/linear_model/logistic.py"
+    ],
+    "oracle": [
+     "sklearn/linear_model/logistic.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pytest-dev__pytest-10552",
+   "files": {
+    "none": [],
+    "G": [
+     "src/_pytest/mark/structures.py"
+    ],
+    "ET": [],
+    "oracle": [
+     "src/_pytest/python.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-14969",
+   "files": {
+    "none": [],
+    "G": [
+     "django/contrib/auth/models.py"
+    ],
+    "ET": [
+     "django/contrib/auth/models.py"
+    ],
+    "oracle": [
+     "django/contrib/auth/models.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-16517",
+   "files": {
+    "none": [],
+    "G": [
+     "django/contrib/admindocs/utils.py",
+     "django/contrib/admindocs/views.py"
+    ],
+    "ET": [],
+    "oracle": [
+     "django/contrib/admindocs/utils.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pytest-dev__pytest-7673",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "src/_pytest/logging.py"
+    ],
+    "oracle": [
+     "src/_pytest/logging.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-13884",
+   "files": {
+    "none": [],
+    "G": [
+     "django/views/i18n.py"
+    ],
+    "ET": [
+     "django/views/i18n.py"
+    ],
+    "oracle": [
+     "django/urls/base.py",
+     "django/views/i18n.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "scikit-learn__scikit-learn-11496",
+   "files": {
+    "none": [],
+    "G": [
+     "sklearn/impute.py"
+    ],
+    "ET": [
+     "sklearn/impute.py"
+    ],
+    "oracle": [
+     "sklearn/impute.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "astropy__astropy-14439",
+   "files": {
+    "none": [],
+    "G": [
+     "astropy/units/equivalencies.py",
+     "astropy/wcs/wcsapi/tests/test_fitswcs.py"
+    ],
+    "ET": [
+     "astropy/units/equivalencies.py"
+    ],
+    "oracle": [
+     "astropy/modeling/physical_models.py",
+     "astropy/units/format/generic.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "matplotlib__matplotlib-25859",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [],
+    "oracle": [
+     "lib/matplotlib/axes/_axes.py",
+     "lib/matplotlib/figure.py",
+     "lib/matplotlib/pyplot.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "scikit-learn__scikit-learn-15119",
+   "files": {
+    "none": [],
+    "G": [
+     "sklearn/pipeline.py"
+    ],
+    "ET": [
+     "sklearn/pipeline.py"
+    ],
+    "oracle": [
+     "sklearn/pipeline.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-18744",
+   "files": {
+    "none": [],
+    "G": [
+     "sympy/core/expr.py"
+    ],
+    "ET": [
+     "sympy/core/expr.py"
+    ],
+    "oracle": [
+     "sympy/printing/str.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pylint-dev__pylint-4812",
+   "files": {
+    "none": [],
+    "G": [
+     "pylint/config/option_manager_mixin.py"
+    ],
+    "ET": [
+     "pylint/config/option_manager_mixin.py"
+    ],
+    "oracle": [
+     "pylint/config/option_manager_mixin.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sphinx-doc__sphinx-7923",
+   "files": {
+    "none": [],
+    "G": [
+     "sphinx/parsers.py",
+     "sphinx/util/rst.py"
+    ],
+    "ET": [
+     "sphinx/util/rst.py",
+     "sphinx/parsers.py",
+     "sphinx/builders/gettext.py"
+    ],
+    "oracle": [
+     "sphinx/util/rst.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-7188",
+   "files": {
+    "none": [],
+    "G": [
+     "django/contrib/auth/middleware.py"
+    ],
+    "ET": [
+     "django/contrib/auth/middleware.py"
+    ],
+    "oracle": [
+     "django/contrib/auth/apps.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-13361",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "sympy/core/evalf.py"
+    ],
+    "oracle": [
+     "sympy/core/evalf.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "psf__requests-4356",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "requests/adapters.py",
+     "urllib3/connectionpool.py",
+     "urllib3/connection.py"
+    ],
+    "oracle": [
+     "requests/adapters.py",
+     "requests/exceptions.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pylint-dev__pylint-8819",
+   "files": {
+    "none": [],
+    "G": [
+     "pylint/checkers/base_checker.py"
+    ],
+    "ET": [
+     "pylint/config/config_file_parser.py"
+    ],
+    "oracle": [
+     "pylint/config/config_initialization.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sphinx-doc__sphinx-10360",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "sphinx/domains/cpp.py",
+     "sphinx/domains/c.py"
+    ],
+    "oracle": [
+     "sphinx/domains/c.py",
+     "sphinx/domains/cpp.py",
+     "sphinx/util/cfamily.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "sympy__sympy-23808",
+   "files": {
+    "none": [],
+    "G": [
+     "sympy/solvers/diophantine/diophantine.py"
+    ],
+    "ET": [
+     "sympy/solvers/diophantine/diophantine.py"
+    ],
+    "oracle": [
+     "sympy/solvers/diophantine/diophantine.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "pydata__xarray-4750",
+   "files": {
+    "none": [],
+    "G": [
+     "xarray/core/formatting.py"
+    ],
+    "ET": [
+     "xarray/core/options.py"
+    ],
+    "oracle": [
+     "xarray/core/formatting.py",
+     "xarray/core/options.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "matplotlib__matplotlib-13913",
+   "files": {
+    "none": [],
+    "G": [
+     "matplotlib/colors.py"
+    ],
+    "ET": [
+     "lib/matplotlib/colors.py"
+    ],
+    "oracle": [
+     "lib/matplotlib/colors.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-13757",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "tests/model_fields/test_jsonfield.py"
+    ],
+    "oracle": [
+     "django/db/models/fields/json.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-15248",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "tests/signals/tests.py"
+    ],
+    "oracle": [
+     "django/contrib/admin/utils.py",
+     "django/contrib/contenttypes/management/commands/remove_stale_contenttypes.py",
+     "django/db/models/base.py"
+    ]
+   }
+  },
+  {
+   "instance_id": "django__django-10301",
+   "files": {
+    "none": [],
+    "G": [],
+    "ET": [
+     "django/db/backends/sqlite3/schema.py",
+     "django/db/backends/base/schema.py",
+     "django/db/models/functions/comparison.py"
+    ],
+    "oracle": [
+     "django/db/backends/oracle/operations.py",
+     "django/db/backends/sqlite3/base.py",
+     "django/db/models/functions/datetime.py"
+    ]
+   }
+  }
+ ]
+}
