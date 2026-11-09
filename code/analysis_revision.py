@@ -11,6 +11,7 @@ rest is exploratory and is labelled so in the paper.
   python analysis_revision.py all --part1 results/paperA/part1_B1-B7/behaviour/episodes.csv.gz \
       --part2 results/paperA/part2_mi350 --out results/paperA/revision [--reps 10000]
   python analysis_revision.py capsens --part1 EPISODES.csv.gz --f1 WORK --out capsens.json   (after block F1)
+  python analysis_revision.py overflow --raw RESULTS_ROOT --blocks B1,B7 --out DIR       (episode endings, overflow relabelled)
   python analysis_revision.py --selftest"""
 import argparse, glob, gzip, json, os, sys
 
@@ -131,6 +132,51 @@ def capsens(D, f1_root, reps):
     return out
 
 
+OVERFLOW_TOKENS = 28000   # the HTTP 400 endings are bimodal: 30,000+ tokens, or under 1,500 (nothing in between)
+
+
+def ending(r):
+    """one results row -> exactly one of submitted / overflow / other_400 / step_cap / other_no_submit. vLLM returns a bare
+    HTTP 400 at the context limit, which the frozen detector's regex does not match, so overflow is read from the last error
+    and the token count. An episode that overflows on its last allowed step is an overflow, not a step-cap hit."""
+    if r.get("submitted") is not None: return "submitted"
+    errs = [str(s.get("error")) for s in (r.get("steps") or []) if s.get("error")]
+    tok = r.get("tokens"); tok = sum(tok.values()) if isinstance(tok, dict) else (tok or 0)
+    if errs and "400" in errs[-1]: return "overflow" if tok >= OVERFLOW_TOKENS else "other_400"
+    return "step_cap" if (r.get("n_steps") or 0) >= r.get("_cap", 30) else "other_no_submit"
+
+
+def endings(root, blocks=("B1",)):
+    """raw results.jsonl -> (block, model, arm) -> ending counts"""
+    import collections
+    out = collections.defaultdict(collections.Counter)
+    for b in blocks:
+        for p in glob.glob(os.path.join(root, b, "*", "*", "results.jsonl")):
+            m = p.split(os.sep)[-3]
+            for r in map(json.loads, open(p)):
+                if b == "F1": r["_cap"] = 60
+                out[(b, m, r["arm"])]["error_row" if r.get("error") else ending(r)] += 1
+    return out
+
+
+def overflow_cmd(a):
+    """relabelled format-failure table (replaces the always-zero overflow column of behaviour_tables.md)"""
+    os.makedirs(a.out, exist_ok=True); E = endings(a.raw, a.blocks.split(","))
+    cols = ["submitted", "step_cap", "overflow", "other_400", "other_no_submit", "error_row"]
+    rows = [{"block": k[0], "model": k[1], "arm": k[2], "n": sum(c.values()), **{x: c[x] for x in cols}} for k, c in sorted(E.items())]
+    agg = {}
+    for r in rows:
+        d = agg.setdefault((r["block"], r["model"]), {"n": 0, **{x: 0 for x in cols}})
+        for x in ["n"] + cols: d[x] += r[x]
+    hdr = "| block | model | n | " + " | ".join(cols) + " |"; sep = "|---" * (len(cols) + 3) + "|"
+    md = ["# Episode endings, relabelled (one ending per episode; from raw results.jsonl)", "",
+          f"Overflow = last step failed with vLLM's bare HTTP 400 and the episode had used at least {OVERFLOW_TOKENS:,} tokens. Every such episode is a no-submit and is scored as a failure.", "",
+          "## Per model", hdr, sep] + [f"| {k[0]} | {k[1]} | {d['n']} | " + " | ".join(str(d[x]) for x in cols) + " |" for k, d in sorted(agg.items())] + \
+         ["", "## Per model and arm", hdr.replace("model |", "model / arm |"), sep] + [f"| {r['block']} | {r['model']} / {r['arm']} | {r['n']} | " + " | ".join(str(r[x]) for x in cols) + " |" for r in rows]
+    open(os.path.join(a.out, "episode_endings.md"), "w").write("\n".join(md) + "\n")
+    json.dump(rows, open(os.path.join(a.out, "episode_endings.json"), "w"), indent=1); print("\n".join(md[:len(agg) + 7]))
+
+
 def table(tests, key="model"):
     return "\n".join([f"| {key} | delta | 95% CI | Holm p |", "|---|---|---|---|"] +
                      [f"| {t[key]}{' ' + t['arm'] if 'arm' in t else ''} | {t['delta']:+.3f} | [{t['ci95'][0]:+.3f}, {t['ci95'][1]:+.3f}] | {t['p_holm']:.3g} |" for t in tests])
@@ -178,16 +224,20 @@ def selftest():
     E = D[(D.arm == "ET") & D.dec.map(SEEDS13)].rename(columns={"task": "instance_id", "dec": "seed", "strict": "func_acc10", "file5": "file_acc5"})
     x = xvendor(D, E, 2000)
     assert all(v["equivalent"] and abs(v["delta"]) < 1e-12 for v in x["strict"]), x["strict"]
+    base = {"steps": [{"error": "HTTP Error 400: Bad Request"}], "n_steps": 30, "submitted": None}
+    assert ending({**base, "tokens": 32000}) == "overflow" and ending({**base, "tokens": 1200}) == "other_400"   # the cap does not hide an overflow
+    assert ending({"steps": [], "n_steps": 30, "submitted": None}) == "step_cap" and ending({"steps": [], "submitted": ["a"]}) == "submitted"
     print("revision selftest OK")
 
 
 if __name__ == "__main__":
     if "--selftest" in sys.argv: selftest(); sys.exit()
-    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["all", "capsens"]); ap.add_argument("--part1", required=True)
+    ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["all", "capsens", "overflow"]); ap.add_argument("--part1"); ap.add_argument("--raw", help="overflow: results root with raw results.jsonl"); ap.add_argument("--blocks", default="B1")
     ap.add_argument("--part2"); ap.add_argument("--f1", help="capsens: work dir holding results/F1"); ap.add_argument("--out", required=True)
     ap.add_argument("--reps", type=int, default=10000)
     a = ap.parse_args()
     if a.cmd == "all": run_all(a)
+    elif a.cmd == "overflow": overflow_cmd(a)
     else:
         R = capsens(part1(a.part1), os.path.join(a.f1, "results"), a.reps); os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
         json.dump(R, open(a.out, "w"), indent=1, default=jsonable); print(json.dumps(R, indent=1, default=jsonable))

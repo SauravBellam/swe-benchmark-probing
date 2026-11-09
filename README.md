@@ -1,6 +1,8 @@
 # Swe_Graphs_Prob
 
-A new project: the final, submitted version of Paper 2. No compute has been spent here yet; every confirmatory run is still to come.
+The final version of Paper 2.
+
+**Status (2026-11-09).** The pre-registered study (B1–B9, RTX PRO 6000) is complete. The explanatory Part 2 (block M, activation patching; `PART2.md`, not pre-registered) ran on an MI350X. Revision analyses (file Acc@5, ET − E, cross-vendor comparison, fixed head ablation, Gemma 12B 60-step run F1, repair check) are in `results/paperA/revision/`. S4 Tier-2 hand coding was dropped (DESIGN §17). A third-family replication (OLMo, amendment 3) is planned and not yet registered. Results index: `results/paperA/README.md`; required caveats: `results/paperA/REPORTING_CAVEATS.md`.
 
 **One paper: Paper A (behaviour).** The companion probing study (Paper B) and manuscript 2 were withdrawn on 2026-11-04 (DESIGN §17); probe code remains only where Paper A's pipeline imports it.
 - **Paper A (behaviour; FROZEN 2026-10-28).** How much structural tools help small coding agents, across model size. Design: `DESIGN.md`; freeze record: `FREEZE.md`.

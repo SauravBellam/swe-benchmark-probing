@@ -65,7 +65,7 @@ Several E and T results drop out:
 - T: 0.6B, 1.7B, 8B, 14B, Gemma E2B and Gemma E4B
 
 ## 5. Gemma 4 12B rarely submits
-- No submission in 53–57% of episodes in every arm. Step-cap hits are 49–53%.
+- No submission in 53–57% of episodes in every arm. Of all episodes, 46–50% end at the 30-step cap and 6–9% end at the 32,768-token context limit (§12; relabelled 2026-11-09, `revision/endings/episode_endings.md`). `behaviour_tables.md` shows a step-cap rate of 49–53%, because it also counts episodes that overflowed on their last allowed step.
 - Its null results for H1 (E −0.009, T −0.012, ET +0.012) and H4 (+0.012, CI [−0.002, 0.028]) should be reported with this failure rate beside them. They show that the tools do not help this model within the 30-step budget; they do not show that the tools are uninformative for it.
 - The exploration had already seen this model rarely submit (`EXPLORATION.md`).
 
@@ -114,10 +114,12 @@ These are listed in §17 and should be mentioned in the appendix:
   - In the dev smoke run, B6 reused B1's tasks, so the dev H3 merge was duplicated.
 - **The embedding cache is rebuilt per block and model, and the rebuild is not bit-identical.** In a stress test, the top-10 search results changed in 0.6% of searches.
 
-## 12. Error episodes (excluded from scoring, must be reported)
-B1 episodes that ended in a server or harness error (S4 Tier 1, category T1). They are excluded from scoring, and the paired analysis uses only the (task, seed) cells present in both arms.
+## 12. Context-overflow episodes (scored as failures, must be reported)
+**Corrected 2026-11-09.** An earlier version of this section said these episodes were excluded from scoring. They are not. The loader drops only episode-level errors, of which B1 has none, so all 90,000 B1 episodes are in the analysis. An episode that ends in an HTTP 400 is a no-submit and scores 0 on every metric. The 60-step sensitivity run (F1) treats them the same way, so the step-cap comparison is consistent.
 
-| Model | Error episodes (of 10,000) |
+**What they are.** B1 episodes whose last request vLLM rejected with a bare HTTP 400. Nearly all are context overflows: 1,192 of the 1,199 had used 30,000 or more tokens of the 32,768-token limit. The other 7 stopped at under 1,500 tokens and are unexplained HTTP 400s. The frozen analysis's overflow detector looks for error text that vLLM's bare 400 does not contain, so the `overflow` column of `behaviour_tables.md` is 0 everywhere and should not be cited. Use `revision/endings/episode_endings.md`, which gives each episode exactly one ending.
+
+| Model | HTTP 400 endings (of 10,000) |
 |---|---|
 | Gemma 12B | **730** |
 | Qwen3-1.7B | 202 |
@@ -129,7 +131,7 @@ B1 episodes that ended in a server or harness error (S4 Tier 1, category T1). Th
 | Gemma E2B | 4 |
 | Gemma E4B | 0 |
 
-Together with §5, about 7% of Gemma 12B's episodes are unscored, and a further ~55% never submit.
+For Gemma 12B the 730 are part of the 55.5% that never submit (§5): 48.2% of its episodes end at the step cap and 7.3% at the context limit, and all of them score as failures.
 
 ## 13a. Exploratory exposure re-detection (not pre-registered; `code/analysis_exposure.py`, orx run ad57e9cf, 2026-11-04)
 One rule for both harnesses: a definition counts as shown when its def/class header line appears with a known file. It is precise against the logged exposure in the main harness (P(logged | re-detected) ≥ 0.998) with recall 0.71–0.78.
@@ -156,4 +158,15 @@ One rule for both harnesses: a definition counts as shown when its def/class hea
   - Both count as "robust to the harness". For 32B the shell gain is **larger** than the main-harness gain: the difference is +0.076 [0.050, 0.102]. The small 32B gain in H1 is therefore specific to the main harness.
 - **Shell exposure is under-measured (found 2026-11-04 by the exploratory exposure re-detection, `code/analysis_exposure.py`).** The shell harness detects exposure only from `path:LINE` references and printed entity ids (§6.6 S3, "S1 on B9"). But the models almost always run `grep -r` without `-n`, so `path:def name(...)` lines are not counted. In B9 SG, 1 of 500 Qwen3-32B episodes and 0 of 500 Qwen3-4B episodes register exposure, despite 1,384 and 4,514 grep calls. Any exposure / uptake split on B9 is therefore not reported. SET − SG itself (S3) is unaffected: it uses only Acc@10.
 - **S1's uptake term depends on the exposure definition.** S1 uses the logged exposure: a gold definition shown on any rendered line of its span. Re-detecting exposure from the traces with header lines only (`code/analysis_exposure.py`, exploratory; orx run ad57e9cf) agrees in direction (re-detected ⊂ logged in ≥ 99.8% of cases) but moves the uptake term of ET − G for Qwen3-4B from +0.033 to −0.008 [−0.027, 0.012]; the exposure terms stay positive and dominant. Report S1's uptake terms as definition-sensitive; the "gain is mostly exposure" reading is robust.
-- **S4.** Tier-1 failure categories are in `secondary_analysis.json` (`S4_tier1`). The Tier-2 coding sheets (`analysis/failure_coding/sheet_A.csv`, `sheet_B.csv`, `key.csv`) are ready for the two human coders; κ is not computed yet.
+- **S4.** Tier-1 failure categories are in `secondary_analysis.json` (`S4_tier1`). **The registered Tier-2 hand coding was not done** (author decision, 2026-11-09; DESIGN §17), so S4 is reported at Tier 1 only, with no inter-coder agreement.
+
+## 14. Revision analyses and platforms (2026-11-06 to 2026-11-09; `results/paperA/revision/README.md`)
+None of these is a registered confirmatory test. Label them secondary or exploratory.
+- **File Acc@5** H1, H2 and H4: a pre-specified secondary metric, outside the registered Holm families.
+- **ET − E:** the embedding index carries the gain; the graph tools add nothing measurable on top of it for most sizes.
+- **Exploratory cross-vendor comparison:** not the registered X2 check.
+- **Head ablation, fixed:** specific at Qwen3-32B only; not separable from breakage at 1.7B.
+- **Gemma 12B 60-step run (block F1).**
+- **Repair check:** 2 of 100 resolved even with gold files, so it is at floor and uninformative about whether localisation helps repair.
+
+**State once in the paper:** "Results come from three GPU platforms: the pre-registered study on an NVIDIA RTX PRO 6000, the explanatory block M and activation patching on an AMD MI350X, and the revision analyses (fixed head ablation, 60-step run, repair patch generation) on an NVIDIA A100 80 GB. Every comparison is within one platform, except where stated: the 60-step run is compared with B1 only through the ET − G gain computed within each platform, Part 2's conversion estimate uses B1's own-exposure rate as a covariate, and the cross-vendor appendix compares platforms on purpose."

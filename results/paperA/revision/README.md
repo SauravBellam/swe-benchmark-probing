@@ -33,9 +33,10 @@ None of this is a registered confirmatory test. Tier-2 failure coding (S4) will 
   - **4B:** no effect.
   - **32B:** the gold first-action rate drops by +0.19 [0.11, 0.27] more than with random heads, among well-formed calls.
 
-**F (CPU part). Step cap.**
-- Gemma 4 12B does not submit in 53–57 % of B1 episodes, and 91–94 % of those hit the 30-step cap.
-- In the other models, no-submit episodes are mostly cap hits too, but no-submit is rare.
+**F (CPU part). Episode endings, relabelled** (`endings/episode_endings.md`, from the raw logs; the frozen `overflow` column is always 0)
+- Gemma 4 12B in B1 (10,000 episodes): 44.5 % submit, 48.2 % end at the 30-step cap, 7.3 % end at the context limit.
+- B1 overall: 1,192 context overflows and 7 other HTTP 400s. Overflows that also reach step 30 count as overflows here, which is why the table has 730 for Gemma 12B while the `step_cap` flag alone would suggest 418.
+- These episodes are no-submits and score 0, in B1 and in F1 alike.
 
 ## Done on one Colab A100 80 GB (`notebooks/revision_a100.ipynb`, checkout `4c588b8`; outputs in `a100/`)
 Exploratory. Hardware differs from Part 1 (RTX PRO 6000) and Part 2 (MI350X). Each comparison below is within one platform unless stated.
@@ -58,8 +59,8 @@ Exploratory. Hardware differs from Part 1 (RTX PRO 6000) and Part 2 (MI350X). Ea
 - **No-submit falls only modestly:** 0.57 → 0.51 (G) and 0.53 → 0.46 (ET).
 - **How the 2,000 episodes end:**
   - 1,024 submit (51 %);
-  - 280 hit the 60-step cap (14 %);
-  - 696 (35 %) end on an HTTP 400 from vLLM, most likely the 32,768-token context limit. The harness's overflow pattern does not match this bare 400 message.
+  - 279 hit the 60-step cap (14 %);
+  - 697 (35 %) end at the context limit: vLLM's HTTP 400, with a median of 32,321 and a minimum of 31,259 tokens used.
 - **Reading:** 12B's failure to submit is not mainly a step-cap artefact. Given more steps it keeps exploring until the context is full.
 - **ET − G at 60 steps:** strict Acc@10 +0.026 [+0.003, +0.049], file Acc@5 +0.024 [−0.004, +0.052]. At 30 steps (B1, RTX PRO 6000, same seeds): +0.012 [−0.009, +0.035] and +0.039 [+0.011, +0.067].
 - **Bottom line:** the small 12B tool gain is not hidden by the cap.
