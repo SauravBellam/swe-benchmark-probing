@@ -46,6 +46,8 @@ BLOCKS = {"B1": (MD.STUDY, "G,E,T,ET", SEEDS5, ["main"], False),
           # revision F (exploratory): Gemma 4 12B step-cap sensitivity, 60 steps instead of 30 (92% of its no-submit
           # episodes hit the cap in B1)
           "F1": (["gemma-12b"], "G,ET", SEEDS2, ["main"], False)}
+OLMO = ["olmo-7b", "olmo-32b-fp8"]   # amendment 3: the B1 / B2 / B7 designs on the OLMo models
+BLOCKS.update({"OB1": (OLMO, "G,E,T,ET", SEEDS5, ["main"], False), "OB2": (OLMO, "N", SEEDS2, ["main"], False), "OB7": (OLMO, "PL", SEEDS5, ["main"], False)})
 BLOCK_ARGS = {"F1": ["--max-steps", "60"]}   # extra loc_agent arguments per block
 GPU_MEM, THINK_MAX_TOKENS = 0.85, 8192
 H6_UNITS = "400"   # Paper B H6 units per model: provisional, set from its pilot
@@ -268,7 +270,7 @@ def jobs_for(W, P, a):
         if want("X2"): J.append(("X2_qwen3-4b", 1, [], behaviour_job(W, P, a, "X2", "qwen3-4b")))
         if want("F1"): J.append(("F1_gemma-12b", 1, [], behaviour_job(W, P, a, "F1", "gemma-12b")))   # revision F on the A100
         return J
-    for b in ("B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8N", "B9", "M", "F1"):
+    for b in ("B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8N", "B9", "M", "F1", "OB1", "OB2", "OB7"):
         for t in BLOCKS[b][0]:
             if t in tags and want(b): J.append((f"{b}_{t}", gp(t), [], behaviour_job(W, P, a, b, t)))
     study = [t for t in tags if t in MD.STUDY]
@@ -331,7 +333,7 @@ def schedule(J, gpus, log_path):
     return done, failed
 
 
-PLANNED = {"F1": 500 * 2 * 2, "M": 500 * 4 * 3, "B7": 500 * 5, "B1": 500 * 4 * 5, "B2": 500 * 2, "B3": 500 * 4 * 2, "B4": 500 * 2 * 5 * 2, "B5": 500 * 2 * 5, "B6": 750 * 2 * 5,
+PLANNED = {"OB1": 500 * 4 * 5, "OB2": 500 * 2, "OB7": 500 * 5, "F1": 500 * 2 * 2, "M": 500 * 4 * 3, "B7": 500 * 5, "B1": 500 * 4 * 5, "B2": 500 * 2, "B3": 500 * 4 * 2, "B4": 500 * 2 * 5 * 2, "B5": 500 * 2 * 5, "B6": 750 * 2 * 5,
            "X2": 500 * 2 * 2, "P1": 1000, "H6": int(H6_UNITS), "P2": 900, "P3": 2000, "P4": 2000, "P5": 600, "X1": 1000}   # per model: episodes or trajectories / units
 
 
@@ -382,7 +384,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("cmd", choices=["all", "plan", "budget", "selftest"]); ap.add_argument("--work")
     ap.add_argument("--split", choices=["dev", "test"], default="dev"); ap.add_argument("--gpus", default="0")
     ap.add_argument("--only", help="comma list of blocks: B1..B9, B8N, S, P1..P5, H6, FIT, A, AB, X1, X2"); ap.add_argument("--models")
-    ap.add_argument("--platform", choices=["rtxpro6000", "a100", "rtx4090", "mi350x"], default="rtxpro6000"); ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--platform", choices=["rtxpro6000", "a100", "rtx4090", "mi350x", "l40s"], default="rtxpro6000"); ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--limit", type=int, help="tasks per run (smoke: 3)")
     ap.add_argument("--decodings", help="comma list, e.g. t07_seed1: run only these decodings of each block (pilots)")
     ap.add_argument("--arms", help="comma list, e.g. G,ET: run only these arms of each block (pilots)")
