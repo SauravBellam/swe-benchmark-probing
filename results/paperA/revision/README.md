@@ -71,8 +71,8 @@ Exploratory. Hardware differs from Part 1 (RTX PRO 6000) and Part 2 (MI350X). Ea
   - G: 42;
   - ET: 63;
   - oracle (gold files): 64.
-- **Not yet scored:** the SWE-bench harness needs docker on an x86 machine. Run `python code/repair_check.py eval --preds DIR --workers 8`, then `summary`, with DIR holding the four `.jsonl` files (gunzipped). Until then, "more applicable patches" is the only measured difference. It is not a resolved-rate result.
+- **Scored** with the SWE-bench harness 4.1.0 (`a100/repair/repair_summary.json`, per-condition reports beside it). Resolved: none 0/100, G 2/100, ET 2/100, oracle (gold files) 2/100; ET − G = 0.00.
+- **This check is uninformative, not a null result.** Even with the gold files the repairer resolves 2 of 100 tasks, so the one-shot SEARCH/REPLACE repairer sits at a floor and cannot show whether better localisation helps repair. Do not report it as "localisation does not help repair". The only difference it shows is that ET yields more patches that apply (63 vs 42).
 
 ## Still open
-- **G scoring:** about 3 CPU-hours on any x86 machine with docker; see above.
 - **A third model family:** waits for a GPU instance and for the OSF update.
