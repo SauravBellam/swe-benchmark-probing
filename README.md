@@ -1,6 +1,6 @@
 # Swe_Graphs_Prob
 
-The final version of Paper 2.
+The final version of the paper.
 
 **Status (2026-11-09).** The pre-registered study (B1–B9, RTX PRO 6000) is complete. The explanatory Part 2 (block M, activation patching; `PART2.md`, not pre-registered) ran on an MI350X. Revision analyses (file Acc@5, ET − E, cross-vendor comparison, fixed head ablation, Gemma 12B 60-step run F1, repair check) are in `results/paperA/revision/`. S4 Tier-2 hand coding was dropped (DESIGN §17). A third-family replication (OLMo, amendment 3) is planned and not yet registered. Results index: `results/paperA/README.md`; required caveats: `results/paperA/REPORTING_CAVEATS.md`.
 
@@ -10,7 +10,7 @@ The final version of Paper 2.
 | File | Content |
 |---|---|
 | `DESIGN.md` | **Paper A's frozen design and methodology**: question, data (development / test split, H3 extension), models, harness, hypotheses H1–H3, built-in checks, statistics, claim criteria (§9), cross-hardware check, run blocks, budget, deviations log (§17). |
-| `EXPLORATION.md` | What the earlier exploration (`../Coding_Graphs/`) established and why it shaped the design. Development evidence only, never findings. |
+| `EXPLORATION.md` | What the earlier exploration established and why it shaped the design. Development evidence only, never findings. |
 | `FAILURE_CODEBOOK.md` | Paper A S4: the failure categories (automatic) and the hand-coding scheme, fixed before any test result. |
 | `results/paperA/REPORTING_CAVEATS.md` | Caveats the paper must report from the B1–B7 confirmatory run (memorisation flag, format validity, hop-0, Gemma 12B submission rate, H3 prompt dependence, thinking mode, placebo harm, missing cross-hardware check). Not part of the registered design. |
 | `results/power_analysis/` | Power analysis behind the sample sizes; the development pilot's measured power goes in `pilot/` (5 seeds, 500 + 750 tasks, 1,000 probe trajectories, 600 PR6 units). |
@@ -30,7 +30,7 @@ What was built and how it was checked: `BUILD_REPORT.md`.
 
 **Running on the instance** (CloudRift, one RTX PRO 6000 96 GB; Ubuntu with an NVIDIA driver and git). Disk: at least 300 GB. The 10 checkpoints take about 160 GB (set `HF_HOME` to the large disk), the 12 repositories about 5 GB, the environment about 15 GB, and outputs the rest.
 ```bash
-git clone https://github.com/SauravBellam/swe-benchmark-probing.git && cd swe-benchmark-probing
+git clone <repository URL> repo && cd repo
 hf auth login                                   # Gemma 4 checkpoints are gated
 bash code/setup_instance.sh ~/work               # environment, data, repositories, dev graphs and hop labels, selftests
 source ~/work/.venv/bin/activate

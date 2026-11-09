@@ -1,12 +1,11 @@
 # What exploration established (development evidence, not findings)
 
-All of this was produced in `../Coding_Graphs/` (v1, v2, roadmap round, SC1–SC7), mostly on the 500 SWE-bench Verified tasks, which are now the development set. These numbers justified design choices in `DESIGN.md`. **None may be reported as a result of the paper.** In the paper they appear only as development, labelled as such.
+All of this was produced in an earlier, separate exploration (rounds v1, v2, roadmap, SC1–SC7), mostly on the 500 SWE-bench Verified tasks, which are now the development set. These numbers justified design choices in `DESIGN.md`. **None may be reported as a result of the paper.** In the paper they appear only as development, labelled as such.
 
-Full provenance:
-- `../Coding_Graphs/v2/README.md`: methods, files, and the harness bug history;
-- `../Coding_Graphs/v2/RECOMPUTE_PLAN.md`;
-- `../Coding_Graphs/v2/results/`;
-- the methodology audit summaries quoted in v2 README §0.9.
+Provenance (kept outside this repository):
+- the exploration's methods, files and harness bug history;
+- its recomputation plan and results;
+- its methodology audit summaries.
 
 ## 1. Harness and scoring problems found and fixed
 - **Path bug.** `list_dir('.')`, `read_file('./x')` and `grep path_prefix='.'` returned empty results. Fixed in `loc_agent.py`; every result before the fix is excluded or rerun (v2 README §1, §4).
@@ -40,7 +39,7 @@ This motivated H2 (the gain depends on size) and H3 (4B-ET vs 32B-G, here 0.309 
 - A subset of 76 tasks cannot support a tight claim at any affordable run count. Hence hop distance is descriptive only.
 - Greedy is not deterministic on vLLM: two greedy runs of Qwen3-8B arm T disagreed on 27 of 485 tasks.
 
-Scripts: `../Coding_Graphs/v2/scripts/power_analysis.py`, `run_variability.py`.
+Scripts: the exploration's `power_analysis.py` and `run_variability.py`.
 
 The confirmatory design's power analysis (5 seeds, 500 + 750 tasks, 1,000 probe trajectories, 600 PR6 units) is in `results/power_analysis/exploration_based.md`, recomputed from SC1–SC8 with `code/power_analysis.py`.
 

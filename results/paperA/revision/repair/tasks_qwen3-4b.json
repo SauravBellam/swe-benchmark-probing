@@ -1,5 +1,5 @@
 {
- "localiser_results": "/Users/sauravbellam/.local/share/openresearch/files/graphcomp/paperA_run_rtxpro6000/results/B1/qwen3-4b/t07_seed1/results.jsonl",
+ "localiser_results": "results/B1/qwen3-4b/t07_seed1/results.jsonl",
  "tasks": [
   {
    "instance_id": "sympy__sympy-12301",

@@ -1,10 +1,10 @@
-# Paper 2 literature (v2)
+# Literature
 
-Copied from the project literature review (`literature-review/lit_review.md`): Part C (2026-10-20) and Part D (2026-10-23: run-to-run variance, model size, and probing). Bracketed numbers keep the review's numbering. Links are alphaXiv or Consensus pages; "(abstract)" marks sources read only at abstract level.
+Copied from the project literature review: Part C (2026-10-20) and Part D (2026-10-23: run-to-run variance, model size, and probing). Bracketed numbers keep the review's numbering. Links are alphaXiv or Consensus pages; "(abstract)" marks sources read only at abstract level.
 
-### Part C. How agents use code graphs and embeddings (added 2026-10-20 for Paper 2)
+### Part C. How agents use code graphs and embeddings (added 2026-10-20)
 
-*Added for the second paper ("How do coding agents use structure?"); the gap analysis lives in `paper2-agent-structure-use/`, not here. Papers already listed above are cross-referenced by number. Read in full: [62], [68], [12], [108], [109], [110], [111]; everything else is abstract only.*
+*Papers already listed above are cross-referenced by number. Read in full: [62], [68], [12], [108], [109], [110], [111]; everything else is abstract only.*
 
 **C1. Graph tools vs. one-shot retrieval as task depth grows.** LocAgent measures difficulty as the shortest hop distance on its code graph between the functions named in the issue and the patched functions (App. C.1.2). Accuracy falls with depth for every method, but embedding retrievers (E5, CodeRankEmbed) and Agentless fall furthest at Hop 3+, while graph-tool agents degrade least [62, Fig. 3, p. 8]. SWE-Explore finds sparse retrievers and a lightweight static-embedding retriever "remain close to Random on most metrics", while all agentic explorers score much higher [12, p. 9]. Other graph-guided localizers: OrcaLoca [112], CoSIL-style iterative code-graph search [113], KGCompass repository-aware KGs [114], RepoLens concept extraction [115], Prometheus long-horizon navigation [116], ToolTrain RL for repo deep search [117], repository memory for localization [118], Multi-CoLoR (multi-language) [119], DeepDiscovery [120], and multi-file exploration structure [121].
 
@@ -19,9 +19,9 @@ Copied from the project literature review (`literature-review/lit_review.md`): P
 **C6. Graph retrieval for repository-level code *generation*** (adjacent): GraphCodeAgent [134], GRACE [135], partial dependency graphs [136], cross-repository graph retrieval [137], FeatLens dynamic graphs [138]. Knowledge-graphs-as-files lets agents write their own graph tools [139] (abstracts).
 
 
-### Part D. Run-to-run variance, model size, and probing structure (added 2026-10-23 for Paper 2)
+### Part D. Run-to-run variance, model size, and probing structure (added 2026-10-23)
 
-*Added for Paper 2's final design (README §0 of the v2 paper folder). Cross-references use the numbers above. Read in full: [140], [141], [142], [143], [144], [145], [146], [147], [148], [149], [150], [110], [109], [62], [68], [65], [151], [152], [153], [154]; [155], [156] are abstract only.*
+*Added for the final design. Cross-references use the numbers above. Read in full: [140], [141], [142], [143], [144], [145], [146], [147], [148], [149], [150], [110], [109], [62], [68], [65], [151], [152], [153], [154]; [155], [156] are abstract only.*
 
 **D1. Controlling run-to-run variation in agent evaluations.**
 - **Repeat runs.** Repeated identical runs of one coding-agent and model pairing "varied more than the pairings differed from one another". Separating agents would take "tens to more than a hundred runs of each" [140, p. 1]. The same paper summarizes Bjarnason et al.'s SWE-bench power analysis: about 9 runs per task to detect a 2-point pass@1 gain and 36 for 1 point, with SDs above 1.5 points even at temperature 0 [140, p. 3].
