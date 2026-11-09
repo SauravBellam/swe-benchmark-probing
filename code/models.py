@@ -2,6 +2,7 @@
 params = total parameter count from each checkpoint's safetensors metadata (huggingface_hub.get_safetensors_metadata,
 fetched 2026-10-24), embeddings included; for the multimodal Gemma 4 checkpoints this includes the vision/audio towers.
 HF revisions are pinned at the freeze (REVISIONS; empty = not yet pinned)."""
+import os
 
 #        tag               HF id                     family    label     params           GPUs  max_num_seqs
 MODELS = {
@@ -39,7 +40,7 @@ def vllm_args(tag, port, gpu_mem):
          "--enable-auto-tool-choice"]
     if gpus > 1: a += ["--tensor-parallel-size", str(gpus)]
     if fam == "gemma": a += ["--tool-call-parser", "gemma4", "--reasoning-parser", "gemma4", "--limit-mm-per-prompt", '{"image": 0, "audio": 0}']
-    elif fam == "olmo": a += ["--tool-call-parser", "olmo3"]
+    elif fam == "olmo": a += ["--tool-call-parser", "olmo3", "--chat-template", os.path.join(os.path.dirname(os.path.abspath(__file__)), "chat_templates", tag + ".jinja")]   # the checkpoint template with tools defaulted to none (vLLM renders it without tools at startup)
     else: a += ["--tool-call-parser", "hermes"]
     if tag in REVISIONS: a += ["--revision", REVISIONS[tag]]
     return a
