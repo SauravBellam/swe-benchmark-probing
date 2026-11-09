@@ -1,0 +1,70 @@
+% ISSTA 2027 research-papers version (ACM acmart, sigconf, double-anonymous review with line numbers).
+% ISSTA 2026 rules, to be re-checked against the ISSTA 2027 call when it is posted: 18 pages including appendix and the
+% Data Availability section, excluding references; double-anonymous; SIGSOFT Open Science policy; a Data Availability
+% section before the references. Build: latexmk -pdf -outdir=build/issta main_issta.tex
+\documentclass[sigconf,review,anonymous]{acmart}
+\usepackage{booktabs}
+
+\newif\ifanon\anontrue
+\newif\ifaaai\aaaifalse
+\newif\ifarxiv\arxivfalse
+\input{numbers}
+\newcommand{\repolink}{the anonymised repository at \url{https://anonymous.4open.science/r/swe-benchmark-probing-21B6/}}
+\newcommand{\osflink}{the OSF registration (public link withheld during review; a view-only link is available to the chairs)}
+
+\settopmatter{printacmref=false}
+\setcopyright{none}
+\copyrightyear{2027}
+\acmYear{2027}
+\acmConference[ISSTA 2027]{ACM SIGSOFT International Symposium on Software Testing and Analysis}{September 2027}{Singapore}
+\acmDOI{}
+\acmISBN{}
+
+\begin{CCSXML}
+<ccs2012>
+<concept>
+<concept_id>10011007.10011074.10011099</concept_id>
+<concept_desc>Software and its engineering~Software verification and validation</concept_desc>
+<concept_significance>300</concept_significance>
+</concept>
+<concept>
+<concept_id>10011007.10011074.10011111.10011113</concept_id>
+<concept_desc>Software and its engineering~Software evolution</concept_desc>
+<concept_significance>300</concept_significance>
+</concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[300]{Software and its engineering~Software evolution}
+\ccsdesc[300]{Software and its engineering~Software verification and validation}
+\keywords{coding agents, code localization, tool use, pre-registration, model scale, SWE-bench}
+
+\title{How Much Do Structural Tools Help Small Coding Agents? A Pre-Registered Scale Study of Code Localization}
+\author{Anonymous Author(s)}
+\affiliation{\institution{Anonymous Institution}\country{}}
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\begin{document}
+\maketitle
+
+\input{sections/intro}
+\input{sections/related}
+\input{sections/design}
+\input{sections/results}
+\input{sections/mechanism}
+\input{sections/discussion}
+\input{sections/limitations}
+\input{sections/statements}
+
+\section*{Data availability}
+The frozen design and deviations log, the harness and analysis code with self-tests, the test-set and post-release task lists, per-episode results for every block, the raw traces (archived with md5 manifests) and the scripts that regenerate every table and figure of this paper are available at \repolink; the registration is \osflink. The archive will be deposited with a DOI on acceptance.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

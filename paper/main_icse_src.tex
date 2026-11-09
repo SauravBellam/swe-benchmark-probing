@@ -1,0 +1,59 @@
+% ICSE 2027 ACM Student Research Competition (undergraduate category): extended abstract.
+% Rules (conf.researchr.org/track/icse-2027/icse-2027-SRC): at most 800 words, 2 pages including figures and tables
+% plus one page of references, IEEE conference template, single author (supervisors are not co-authors), single-blind
+% (name and affiliation shown). Build: latexmk -pdf -outdir=build/src main_icse_src.tex
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[hyphens]{url}
+
+\newif\ifanon\anonfalse
+\newif\ifaaai\aaaifalse
+\newif\ifarxiv\arxivfalse
+\input{numbers}
+
+\begin{document}
+
+\title{Do Structural Tools Help Small Coding Agents?\\A Pre-Registered, Placebo-Controlled Scale Study}
+
+\author{\IEEEauthorblockN{Saurav Bellam}
+\IEEEauthorblockA{\textit{The University of Texas at Austin}\\
+Austin, TX, USA \\
+sauravbellam@utexas.edu}}
+
+\maketitle
+
+\begin{abstract}
+A pre-registered study of nine open-weight models (0.6B--32B) on 500 held-out SWE-bench tasks, with five seeds per condition and a placebo arm whose structural tools return random entities, finds that code-graph and embedding tools help seven of nine models, help small models more, and act through the information they return; a 4B model with tools does not match a 32B model without them. Injecting the gold code shows why the gain shrinks with size: large models find the code anyway, and small models act on a shown answer less often.
+\end{abstract}
+
+\begin{IEEEkeywords}
+coding agents, code localization, tool use, pre-registration, model scale
+\end{IEEEkeywords}
+
+\section{Problem and Motivation}
+Agents that resolve repository-level issues must first find the code to change. Beyond grep they are given \emph{structural} tools: an embedding index and a code graph of containment, import, call and inheritance edges. The premise is that the model lacks the repository's structure and the tool supplies it; the pitch is that tools let a small, cheap model do the work of a large one without fine-tuning. The evidence is thin: published gains come from one model or one size, often one run, while run-to-run variation of agent evaluations is as large as the differences claimed. How much do structural tools help, as a function of model size? And does the benefit come from the information the tools return, or merely from having them?
+
+\section{Background and Related Work}
+LocAgent gives an agent a code graph and measures difficulty by hop distance from the entities an issue names to the patched code; its traversal ablation is one fine-tuned 7B model on one run \cite{chen2025locagent}. Later localizers search the graph iteratively, build knowledge graphs or inject structure into grep output \cite{jiang2025cosil,yang2025kgcompass,hu2026larger}. Two studies question the premise: static structure mostly makes navigation reproducible \cite{lin2026codeanchor}, and an entity index may suffice because attention materializes the relations a task needs \cite{ding2026thousandgraph}. Identical agent runs differ by more than agents differ from one another \cite{arino2026identical}; paired, multi-run comparison is the remedy \cite{wang2025noises}. No prior work runs a same-family size sweep with and without structural tools under one harness or uses a placebo.
+
+\section{Approach and Uniqueness}
+The design was frozen in a tagged commit before any held-out task was drawn and registered on OSF before any output was read; later changes are dated deviations. Nine models (Qwen3 0.6B--32B; Gemma~4 E2B, E4B, 12B) run one localization harness (at most 30 tool turns, then a ranked list of locations) on 500 SWE-bench tasks outside Verified, under four tool sets: grep, read and list (G); plus embedding search (E); plus graph tools (T); both (ET), each sampled five times. A placebo arm (PL) keeps the ET tools' names, schemas, output format and action budget but replaces every entity the structural tools show by a random definition of the same repository. The primary metric is canonical function Acc@10 (all gold definitions among the first ten entries after fixed repair rules); file Acc@5 is a secondary metric that id formatting cannot inflate. Tests are paired per task (bootstrap, sign-flip permutation, Holm): H1, each tool arm beats G; H2, the gain is larger for small models than for 32B; H3, 4B with tools is non-inferior to 32B without (margin $-0.05$, 1,250 tasks); H4, ET beats the placebo. Main blocks: \nEpisodesPartOne{} episodes; secondary blocks use post-release tasks and a shell harness; an explanatory part injects the gold definitions into the first grep output (GI) against the same output with distractors (GIP), separating \emph{exposure} (the tool found the code) from \emph{conversion} (the model used it).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_gain_vs_size.pdf}
+\caption{ET$-$G per model against total parameters (95\% CIs): (a) canonical function Acc@10, (b) file Acc@5. Filled markers are Holm-supported.}
+\label{fig:gain}
+\end{figure}
+
+\section{Results and Contributions}
+\HoneSupported{} of 27 pre-registered H1 tests are supported: the full tool set raises Acc@10 by \gainETQzeroSix{} to \gainETQfour{} for Qwen3 up to 14B and by \gainETGEfour{} and \gainETGEtwo{} for Gemma~4 E4B and E2B; Qwen3-32B gains \gainETQthirtyTwo{} (a near miss after correction) and Gemma~4 12B, which fails to submit in 55\% of episodes, gains nothing (Fig.~\ref{fig:gain}). H2 holds in Qwen3 (\HtwoQwen{}, lower bound \HtwoQwenLB{}) and in Gemma (\HtwoGemma{}). H3 fails: 4B with tools is \HthreeDelta{} below 32B without them, and the direction depends on the prompt. H4 holds for \HfourSupported{} of nine models; the placebo \emph{hurts} Qwen3-1.7B (\plGQoneSeven{}) and Gemma~4 E2B (\plGGEtwo{}). The embedding index carries the gain (ET$-$E within $\pm0.04$ everywhere); the gain replicates on post-release tasks for 4B and E4B but not 32B, survives a shell harness, and on file Acc@5 every model gains. The injection experiment explains the size trend: grep alone shows the gold code in \expoGQoneSeven{}, \expoGQfour{} and \expoGQthirtyTwo{} of episodes at 1.7B, 4B and 32B, so the tools have little exposure to add at 32B, while one injected gold line raises accuracy by \giEffQoneSeven{}, \giEffQfour{} and \giEffQthirtyTwo{}: conversion of a shown answer is \convQoneSeven{}, \convQfour{} and \convQthirtyTwo{}. Large models gain little because they have little headroom; small models gain less than their headroom allows because they use what they are shown less often. Contributions: the first pre-registered, placebo-controlled size sweep of tool benefit; the exposure/conversion decomposition by intervention; negative results under pre-set criteria; and a released harness, registration, code and 200,000+ episode logs.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
