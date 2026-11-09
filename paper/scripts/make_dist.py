@@ -26,13 +26,21 @@ for name, (build, main, styles, pdfname) in BUILDS.items():
     pdf = os.path.join(P, "build", build, main + ".pdf"); bbl = os.path.join(P, "build", build, main + ".bbl")
     if not os.path.exists(pdf): print("skip", name, "(no pdf; run make first)"); continue
     out = os.path.join(D, name + ".zip")
+    # arXiv compiles with the archive's top level as the working directory and must not get a PDF beside the sources,
+    # so its zip is flat: the .tex, .bbl, style files and the sections/tables/figures folders at the root, nothing else.
+    flat = name == "arxiv_submission"; pre = "" if flat else "source/"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        z.write(pdf, pdfname)
-        z.write(os.path.join(P, main + ".tex"), f"source/{main}.tex")
-        if os.path.exists(bbl): z.write(bbl, f"source/{main}.bbl")
-        for f in COMMON + styles: z.write(os.path.join(P, f), f"source/{f}")
-        for d in DIRS: add_tree(z, os.path.join(P, d), f"source/{d}")
-        z.write(os.path.join(P, "README.md"), "source/README.md")
+        if not flat: z.write(pdf, pdfname)
+        z.write(os.path.join(P, main + ".tex"), f"{pre}{main}.tex")
+        if os.path.exists(bbl): z.write(bbl, f"{pre}{main}.bbl")
+        for f in COMMON + styles: z.write(os.path.join(P, f), f"{pre}{f}")
+        for d in DIRS:
+            src = os.path.join(P, d)
+            for root, _, files in os.walk(src):
+                for f in sorted(files):
+                    if flat and d == "figures" and not f.endswith(".pdf"): continue   # pdflatex figures only
+                    full = os.path.join(root, f); z.write(full, f"{pre}{d}/{os.path.relpath(full, src)}")
+        if not flat: z.write(os.path.join(P, "README.md"), "source/README.md")
     print(out, f"{os.path.getsize(out) / 1e6:.1f} MB")
 
 # ICLR blogposts track: the post, its assets and bibliography, laid out as in the iclr-blogposts/2027 repository

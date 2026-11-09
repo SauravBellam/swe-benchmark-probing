@@ -42,7 +42,7 @@ ARR now caps submissions to reviewer capacity and guarantees review only to pape
 ## Submission checklists
 
 ### arXiv (cs.SE primary; cross-list cs.CL and cs.LG)
-- Upload `dist/arxiv_source.tar.gz` (LaTeX source with `main_arxiv.bbl`; compiles standalone with pdflatex). arXiv does not accept a PDF produced from LaTeX.
+- Upload `dist/arxiv_submission.zip` (or the identical `dist/arxiv_source.tar.gz`): a *flat* archive with `main_arxiv.tex`, `main_arxiv.bbl`, the style files and the `sections/`, `tables/`, `figures/` folders at the top level and no PDF. arXiv compiles with the archive root as the working directory, so a `source/` subfolder (as in the other venue zips) makes it fail with `acl.sty not found`; tested with arXiv's exact pdflatex invocation (`-interaction=batchmode -recorder -no-parse-first-line -file-line-error`, three runs, no errors). arXiv does not accept a PDF produced from LaTeX.
 - Title: `How Much Do Structural Tools Help Small Coding Agents? A Pre-Registered Scale Study of Code Localization`.
 - Authors: `Saurav Bellam (The University of Texas at Austin)`. arXiv does not accept anonymous submissions.
 - Abstract: the plain text of `sections/abstract.tex` with `\nEpisodesPartOne{}` replaced by `170,500` (1,909 characters, under the 1,920 limit).
