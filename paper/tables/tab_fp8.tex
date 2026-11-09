@@ -1,0 +1,17 @@
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrlr}
+\toprule
+Arm & FP8 $-$ BF16 & 95\% CI & $p$ \\
+\midrule
+G & $-$0.019 & [$-$0.042, +0.004] & 0.12 \\
+E & +0.007 & [$-$0.013, +0.026] & 0.56 \\
+T & $-$0.021 & [$-$0.042, +0.001] & 0.07 \\
+ET & $-$0.009 & [$-$0.030, +0.012] & 0.47 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Precision control} (block B3): Qwen3-14B-FP8 minus Qwen3-14B (BF16), canonical Acc@10, seeds 1--2, per arm.}
+\label{tab:fp8}
+\end{table}

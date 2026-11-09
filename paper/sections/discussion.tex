@@ -1,0 +1,14 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What the tools buy, by size.}
+For models up to 14B the structural tools are worth six to ten points of canonical function Acc@10, and 13 to 18 points of file Acc@5 for the smallest four, at fewer steps and seconds per episode than grep alone. For a 32B model they are worth two to three points in a harness where it already searches well and ten points in a harness where it does not. The practitioner's question is not ``does my model need tools'' but ``how often does my model find the code without them'': the gain is a function of the baseline's exposure, which depends on the harness as much as on the model.
+
+\paragraph{A shown answer is not a used answer.}
+The injection experiment separates two things that aggregate accuracy conflates. Large models gain little because they have little headroom; small models gain less than their headroom allows because they act on a shown answer less than half as often as the large model does, even when the answer is a single grep line in front of them. This is the tool-side counterpart of the divergence between retrieval lift and retrieval use \citep{cho2026skillfollowing}, and it points at the remedy: after exposure, the binding constraint for small models is recognition, which fine-tuning on tool outputs targets directly \citep{lasbordes2026colgrep,ma2025tooltrain}, whereas adding more tools (ET over E) does not help and can hurt.
+
+\paragraph{Embeddings, not graphs.}
+Under this harness the embedding index carries the gain and the two graph tools add nothing measurable on top of it for most sizes, in line with the findings that static structure mainly stabilises navigation \citep{lin2026codeanchor}, that agents offload structure to grep \citep{balepur2026cabra}, and that small agents rarely chain graph expansions \citep{bellam2026preprint}. This does not rule out graph interfaces that present structure differently \citep{chai2026reponav,hu2026larger}; it does say that a graph tool should be evaluated against an embedding baseline, not only against grep.
+
+\paragraph{What pre-registration bought.}
+Two of the four registered claims came out other than hoped, and the registration is what makes those results reportable as results rather than as reasons to re-run. The placebo arm cost one extra condition, turned a correlational gain into a causal one and found the only harmful effect in the study. Five seeds per cell were necessary: run-to-run noise is 38--89\% of the variance of a per-task difference here \citep{wang2025noises,arino2026identical}. Claims of tool benefit for agents should come with a placebo arm, paired task-level intervals and more than one seed. A replication in a third family (Olmo~3 \citep{olmo3}) is planned as a registered amendment to be filed before any run.

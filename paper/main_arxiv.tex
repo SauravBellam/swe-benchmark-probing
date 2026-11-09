@@ -1,0 +1,51 @@
+% arXiv version: non-anonymous, ACL two-column style in final mode, full appendix.
+% Build: latexmk -pdf -outdir=build/arxiv main_arxiv.tex   (from paper/)
+\documentclass[11pt]{article}
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+\newif\ifanon\anonfalse
+\newif\ifaaai\aaaifalse
+\newif\ifarxiv\arxivtrue
+\input{numbers}
+\newcommand{\repolink}{\url{https://github.com/SauravBellam/swe-benchmark-probing}}
+\newcommand{\osflink}{\url{https://osf.io/h8zf4/}}
+
+\title{How Much Do Structural Tools Help Small Coding Agents?\\A Pre-Registered Scale Study of Code Localization}
+
+\author{Saurav Bellam \\
+  The University of Texas at Austin \\
+  \texttt{sauravbellam@utexas.edu}}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\input{sections/intro}
+\input{sections/related}
+\input{sections/design}
+\input{sections/results}
+\input{sections/mechanism}
+\input{sections/discussion}
+\input{sections/limitations}
+\input{sections/statements}
+
+\section*{Acknowledgements}
+The GPU instances were rented from CloudRift (RTX PRO 6000, MI350X) and Google Colab (A100); the repair patches were scored on an L40S. The exploratory preprint and this study were carried out by the author alone; the design, deviations log and all outputs are public.
+
+\bibliography{refs}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

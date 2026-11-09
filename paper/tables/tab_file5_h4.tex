@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrlr}
+\toprule
+Model & ET$-$PL (file Acc@5) & 95\% CI & Holm $p$ \\
+\midrule
+Qwen3-0.6B & +0.146 & [+0.124, +0.168] & 0.0009 \\
+Qwen3-1.7B & +0.211 & [+0.183, +0.240] & 0.0009 \\
+Qwen3-4B & +0.168 & [+0.139, +0.197] & 0.0009 \\
+Qwen3-8B & +0.088 & [+0.066, +0.112] & 0.0009 \\
+Qwen3-14B & +0.045 & [+0.024, +0.066] & 0.0009 \\
+Qwen3-32B (FP8) & +0.022 & [+0.008, +0.037] & 0.0058 \\
+Gemma 4 E2B & +0.184 & [+0.154, +0.215] & 0.0009 \\
+Gemma 4 E4B & +0.042 & [+0.024, +0.061] & 0.0009 \\
+Gemma 4 12B & +0.021 & [+0.005, +0.036] & 0.0097 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{H4 on file Acc@5}: ET minus the placebo arm, per model (Holm over nine models).}
+\label{tab:file5h4}
+\end{table*}

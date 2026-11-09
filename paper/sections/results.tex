@@ -1,0 +1,47 @@
+\section{Pre-registered results}
+\label{sec:results}
+
+\input{tables/tab_h1_main}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/fig_gain_vs_size.pdf}
+\caption{\textbf{The tool gain shrinks with size.} ET$-$G per model against total parameters with 95\% bootstrap CIs, on (a) the primary metric and (b) file Acc@5, a pre-specified secondary metric that the formatting of entity ids cannot inflate. Filled markers are Holm-supported.}
+\label{fig:gain}
+\end{figure*}
+
+\paragraph{H1: tools help seven of nine models.}
+Table~\ref{tab:h1} and Figure~\ref{fig:gain} give the gains; \HoneSupported{} of the 27 pre-registered tests are supported. The full tool set raises canonical function Acc@10 by \gainETQzeroSix{} (Qwen3-0.6B), \gainETQoneSeven{} (1.7B), \gainETQfour{} (4B), \gainETQeight{} (8B) and \gainETQfourteen{} (14B), and by \gainETGEtwo{} and \gainETGEfour{} for Gemma~4 E2B and E4B. Qwen3-32B gains \gainETQthirtyTwo{} \gainETciQthirtyTwo{}, a near miss (Holm-adjusted $p=0.056$) that the criteria classify as not supported. Gemma~4 12B gains nothing in any arm; it fails to submit in 55\% of its episodes under every tool set (\S\ref{sec:checks}). The embedding arm E is never below the graph arm T, and T alone is unsupported at 1.7B, 14B and 32B. The tools matter most where the baseline is weakest: grep-only accuracy is \accGQzeroSix{} at 0.6B and \accGQfour{} at 4B against \accETQzeroSix{} and \accETQfour{} with the tools, whereas at 32B the two arms are \accGQthirtyTwo{} and \accETQthirtyTwo{}.
+
+\paragraph{H2: the gain is larger for small models.}
+The pre-registered Qwen3 contrast, the mean ET$-$G gain at 1.7B and 4B minus the gain at 32B, is \HtwoQwen{} \HtwoQwenCI{} with a one-sided lower bound of \HtwoQwenLB{}, so H2 is supported; the GEE interaction of arm and size is significant ($\chi^2_5=84.9$, $p=\HtwoGEEp$). The Gemma replication gives \HtwoGemma{} \HtwoGemmaCI{} (lower bound \HtwoGemmaLB{}). Two caveats are mandatory. The memorisation flag fires for Qwen3-1.7B, 4B, 8B and 32B (Table~\ref{tab:h1}), so the registered contrast cannot be recomputed on unflagged models and the unflagged evidence for H2 is the Gemma replication, whose large model mostly fails to submit. The flag is a conservative rule rather than a measure of memorisation: on post-release tasks that no model can have seen (S2), arm N still reaches 0.177 for Qwen3-4B against 0.187 for G, and 0.207 against 0.328 for 32B, so N mostly measures how often the issue names the target. On file Acc@5 the size contrast is \fileHtwoQwen{} \fileHtwoQwenCI{} for Qwen3 and \fileHtwoGemma{} \fileHtwoGemmaCI{} for Gemma.
+
+\paragraph{H3: a 4B model with tools does not match a 32B model without them.}
+Over the 1,250 tasks, Qwen3-4B-ET minus Qwen3-32B-G is \HthreeDelta{} \HthreeCI{}; the one-sided lower bound \HthreeLB{} lies beyond the $-0.05$ margin, so non-inferiority is not shown. The result is also prompt-dependent: the direction criterion fails under the main prompt ($-0.074$) and holds under the two paraphrases ($-0.043$ and $-0.004$; Table~\ref{tab:h3}). We make no claim.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/fig_placebo.pdf}
+\caption{\textbf{Placebo decomposition.} The tool gain (ET$-$G), its information component (ET$-$PL) and the effect of tool presence alone (PL$-$G), per model with 95\% CIs. Random tool output harms Qwen3-1.7B and Gemma~4 E2B.}
+\label{fig:placebo}
+\end{figure}
+
+\paragraph{H4: the information, not the presence, of the tools causes the gain.}
+ET beats the placebo for \HfourSupported{} of nine models after Holm correction (Figure~\ref{fig:placebo}, Table~\ref{tab:h4}); the exception is again Gemma~4 12B. For most models the placebo is indistinguishable from grep alone (PL$-$G within $\pm0.011$, CIs covering 0) and the information share of the gain is close to 1. For two small models the placebo \emph{hurts}: PL$-$G is \plGQoneSeven{} \plGciQoneSeven{} for Qwen3-1.7B and \plGGEtwo{} \plGciGEtwo{} for Gemma~4 E2B, so random tool output misleads them and the information share exceeds 1. The arms are interventions on the same task, model, prompt and seed, and PL differs from ET only in what the structural tools return, so the gain is causally attributable to that content. On file Acc@5, ET beats the placebo for all nine models, including Gemma~4 12B (Table~\ref{tab:file5h4}).
+
+\subsection{Built-in checks}
+\label{sec:checks}
+
+\paragraph{Hop-0 tasks and output format.}
+Excluding the tasks whose issue text already names a gold definition leaves the ET gain supported for every model except Qwen3-32B ($+0.028$ [$+0.002$, $+0.055$]) and Gemma~4 12B (Table~\ref{tab:robust}). The format check bites harder. Grep-only episodes of small Qwen3 models rarely produce a valid location string: the share of episodes with at least one valid entry is 0.07 (G) against 0.32 (ET) at 0.6B, 0.35 against 0.70 at 1.7B and 0.44 against 0.83 at 4B. Restricted to episodes with a valid entry, the ET gains shrink to $+0.02$ to $+0.03$ and lose significance for every Qwen3 model except 14B, so part of the canonical gain for small Qwen3 models is that the tools print ids the model can copy. Two facts bound this. The placebo prints ids in the same format and still loses to ET, so the information effect is not formatting. And on file Acc@5, which asks only for the right files, ET$-$G is Holm-supported for all nine models (Table~\ref{tab:file5all}), from \fileGainQzeroSix{} at 0.6B to \fileGainQthirtyTwo{} at 32B and \fileGainGtwelve{} at Gemma~4 12B, with a size contrast three times the canonical one (Figure~\ref{fig:gain}b). Valid-only estimates condition on an outcome the arms change; the file-level metric is the cleaner check.
+
+\paragraph{Thinking, precision and prompts.}
+With thinking on, the ET$-$G gain of Qwen3-4B is \thinkFourOn{} against $+0.101$ off (difference $-0.048$ \thinkFourDiffCI) and that of Qwen3-14B is \thinkFourteenOn{} against $+0.073$ ($-0.025$ \thinkFourteenDiffCI); in the registered wording, the benefit depends on thinking mode, and it stays positive (Table~\ref{tab:thinking}). FP8 serving of Qwen3-14B changes no arm (differences from $-0.021$ to $+0.007$, every CI covering 0; Table~\ref{tab:fp8}).
+
+\paragraph{Gemma 4 12B and the step cap.}
+Gemma~4 12B submits in 44.5\% of its B1 episodes; \gTwelveCapPct\% end at the 30-step cap and \gTwelveOverflowPct\% at the context limit, all scoring 0. Its null results show that the tools do not help it within this budget, not that they are uninformative for it. A post hoc run with a 60-step cap (seeds 1--2, one A100) lowers its no-submit rate only from \capNoSubmitGthirty\% to \capNoSubmitGsixty\% in G: given more steps it explores until the context is full (35\% of episodes). Its ET$-$G gain at 60 steps is \capGainSixty{} \capGainSixtyCI{} on strict Acc@10 (Table~\ref{tab:capsens}), so the small gain is not an artefact of the cap. (The frozen format table reports zero overflows because its detector never matched vLLM's bare HTTP~400; the relabelled endings, \bOneOverflows{} overflows in the main block, are in Table~\ref{tab:endings}; no estimate changes.)
+
+\subsection{Which tool carries the gain}
+\label{sec:which}
+
+The E arm matches or beats ET at six of nine models. The post hoc contrast ET$-$E on canonical Acc@10 is \eteQzeroSix{} (0.6B), \eteQoneSeven{} \eteciQoneSeven{} (1.7B), \eteQfour{} (4B), \eteQeight{} (8B), \eteQfourteen{} \eteciQfourteen{} (14B), \eteQthirtyTwo{} (32B), \eteGEtwo{} (E2B), \eteGEfour{} (E4B) and \eteGtwelve{} (12B); after Holm correction only Qwen3-14B gains from the graph tools on top of the embedding index, on file Acc@5 only Gemma~4 12B does, and for Qwen3-0.6B the graph on top of embeddings is significantly \emph{negative} (Table~\ref{tab:ete}). The graph tools help on their own at 0.6B, 4B, 8B, E2B and E4B (Table~\ref{tab:h1all}), always by less than the embedding search. The tools also change how agents work: at 4B the grep-only arm takes 15.1 steps and 20\,s per episode against 8.4 steps and 12.7\,s with ET (Table~\ref{tab:desc}); for small models the tools cost less, not more.

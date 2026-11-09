@@ -1,0 +1,32 @@
+\section{Why the gain shrinks with size}
+\label{sec:mechanism}
+
+\input{tables/tab_mech}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/fig_mechanism.pdf}
+\caption{\textbf{Headroom and conversion.} (a) The share of episodes in which the tools showed every gold definition, with (ET) and without (G) the structural tools: large models find the code with grep alone, so the tools have less exposure to add. (b) The causal effect of one injected grep line that shows the gold definitions (GI$-$GIP, Part~2), with the conversion rate per unit of unexposed share: a 32B model acts on a shown answer about four times as often as a 1.7B model.}
+\label{fig:mech}
+\end{figure*}
+
+\paragraph{S1: the gain is mostly exposure (secondary).}
+The frozen decomposition splits each gain into an \emph{exposure} term (the tools show every gold definition more often), an \emph{uptake} term (the model submits it more often once shown) and an \emph{unexposed} term. For ET$-$G the exposure term is $+0.031$ to $+0.086$ for every model except Gemma~4 12B ($+0.009$), all with CIs above 0; the uptake term is positive only for Qwen3-4B ($+0.033$ [$+0.015$, $+0.051$]) and 14B ($+0.032$ [$+0.011$, $+0.053$]), about 0 elsewhere, and sensitive to how exposure is detected (header lines alone move the 4B term to $-0.008$). The placebo \emph{lowers} exposure for Qwen3-1.7B, 4B and 8B and Gemma~4 E2B: random entities displace useful exploration. The decomposition conditions on a post-treatment variable; Part~2 intervenes.
+
+\paragraph{Part 2: headroom explains the trend, and small models convert a shown answer less often (explanatory).}
+Table~\ref{tab:mech} and Figure~\ref{fig:mech} give the block~M results. Exposure in the grep-only arm rises with size, from \expoGQoneSeven{} at 1.7B and \expoGQfour{} at 4B to \expoGQthirtyTwo{} at 32B, and the structural tools add exposure of $+0.235$, $+0.232$ and $+0.053$ respectively (size contrast \expoChangeContrast{} \expoChangeContrastCI{}): at 32B there is little left for the tools to reveal. One scripted grep line that shows the gold definitions raises canonical Acc@10 by \giEffQoneSeven{} (1.7B), \giEffQfour{} (4B), \giEffQthirtyTwo{} (32B), \giEffGEtwo{} (E2B) and \giEffGEfour{} (E4B), all Holm-supported, and the effect is \emph{larger} for the larger model (contrast \giContrast{} \giContrastCI{}). Normalised by headroom, the conversion of a shown answer is \convQoneSeven{} at 1.7B, \convQfour{} at 4B and \convQthirtyTwo{} at 32B (contrast \convContrast{} \convContrastCI{}), and the same gradient holds within the tasks that grep alone never finds (Table~\ref{tab:strata}). If headroom alone explained the size trend, conversion would be equal across sizes; it is not. The smaller tool gain at 32B is a headroom effect that holds \emph{despite} its better use of what it is shown; the trend would be steeper if small models converted as well. Masking the gold lines in the structural tools' output removes most of the gain: ET$-$ETM is \maskQoneSeven{} (1.7B), \maskQfour{} (4B), \maskQthirtyTwo{} (32B), \maskGEtwo{} (E2B) and \maskGEfour{} (E4B), 76\% to 122\% of ET$-$G where the share is estimable, so the gain passes through showing the gold code rather than through other side effects of the tools.
+
+\section{Generalisation}
+\label{sec:general}
+
+\paragraph{Post-release tasks (S2).}
+On 300 tasks created after every model's release, the ET$-$G gain replicates for Qwen3-4B ($+0.114$ [$+0.083$, $+0.146$]) and Gemma~4 E4B ($+0.051$ [$+0.031$, $+0.073$]) and not for Qwen3-32B ($+0.007$ [$-0.014$, $+0.027$]); ET beats the placebo for all three (Table~\ref{tab:s2}). The 32B result was already the weakest on the main set and these tasks come from other repositories, so the difference is not attributed to contamination alone.
+
+\paragraph{A second harness (S3).}
+Through the shell harness the structural commands help both models: SET$-$SG is $+0.128$ [$+0.102$, $+0.156$] for Qwen3-4B and $+0.102$ [$+0.078$, $+0.126$] for Qwen3-32B (Table~\ref{tab:s3}). For 32B the shell gain is \emph{larger} than the main-harness gain (difference $+0.076$ [$+0.050$, $+0.102$]), and an exploratory re-detection of exposure from the traces explains it in Part~2's terms: the plain shell halves the 32B model's own exposure (0.116 against 0.254 with the main grep tool), so the headroom the structural commands can fill is larger. The small 32B gain of H1 is specific to a harness in which the 32B model already searches well.
+
+\paragraph{Hardware and software stack.}
+The registered A100 equivalence check was not run. Block~M re-ran ET on an AMD MI350X with the ROCm build of the same vLLM version, which gives a cross-vendor comparison on the same tasks and seeds (post hoc, Table~\ref{tab:xvendor}): the per-task difference in strict Acc@10 is between $-0.011$ and $+0.007$ for the five models and every 90\% CI lies inside the registered $\pm0.03$ margin, within the split-seed noise of one GPU. The ET results reproduce across vendors; the registered hardware claim is still not made.
+
+\paragraph{Inside the model (explanatory; Appendix~\ref{app:inside}).}
+Activation patching on the GI first turn passes its pre-specified gate for the three Qwen3 models and fails it for both Gemma models. Single-layer patches show that the injected gold line reaches the decision position at every Qwen3 size; what differs is the readout, since the clean input prefers the gold token on \cleanPrefOne\% of eligible tasks at 1.7B, \cleanPrefFour\% at 4B and \cleanPrefThirtyTwo\% at 32B, the same gradient as the behavioural conversion. A corrected head ablation finds a specific head-level effect only at 32B (\ablHitThirtyTwo{} \ablHitThirtyTwoCI{} beyond random heads, tool calls intact) and cannot separate a specific effect from generic breakage at 1.7B. A post hoc repair check is at floor (2 of 100 resolved even with the gold files; Table~\ref{tab:repair}) and says nothing about whether localisation helps repair.

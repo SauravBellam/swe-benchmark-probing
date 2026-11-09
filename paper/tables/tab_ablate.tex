@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrll}
+\toprule
+Model & Calls, none & Calls, top & Hit, none & Hit, top & Hit, random & Extra hit drop $\mid$ call & Extra logit drop \\
+\midrule
+Qwen3-1.7B & 93 & 0 & 59 & 48 & 56 & not separable & +4.00 [+2.05, +5.86] \\
+Qwen3-4B & 97 & 94 & 49 & 53 & 49 & $-$0.01 [$-$0.10, +0.07] & +2.69 [+1.88, +3.49] \\
+Qwen3-32B (FP8) & 99 & 98 & 65 & 49 & 66 & +0.17 [+0.09, +0.24] & +1.94 [+1.73, +2.14] \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Head ablation, fixed} (revision; one A100; 100 test tasks per model). The 10 heads with the largest real-patching restore outside the first quarter of layers are mean-ablated and compared with three draws of 10 random heads from the same layers. Call rate: share of greedy first actions that are well-formed tool calls. Gold hit: the first action names the gold file or definition. The last two columns give the drop beyond random heads (conditional on a well-formed call for the hit rate) with 95\% CIs.}
+\label{tab:ablate}
+\end{table*}

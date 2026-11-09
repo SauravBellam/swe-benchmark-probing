@@ -1,0 +1,53 @@
+% AAAI-27 Workshop on Agentic Software Engineering version: anonymous submission mode of the AAAI-27 author kit,
+% long paper (8 pages excluding references). Appendix after the references as supplementary material.
+% Build: latexmk -pdf -outdir=build/aaai main_aaai.tex   (from paper/)
+\documentclass[letterpaper]{article} % DO NOT CHANGE THIS
+\usepackage[submission]{aaai2027}  % DO NOT CHANGE THIS
+\usepackage[hyphens]{url}  % DO NOT CHANGE THIS
+\usepackage{graphicx} % DO NOT CHANGE THIS
+\urlstyle{rm} % DO NOT CHANGE THIS
+\def\UrlFont{\rm}  % DO NOT CHANGE THIS
+\usepackage{natbib}  % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\usepackage{caption} % DO NOT CHANGE THIS AND DO NOT ADD ANY OPTIONS TO IT
+\frenchspacing  % DO NOT CHANGE THIS
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\pdfinfo{
+/TemplateVersion (2027.1)
+}
+\setcounter{secnumdepth}{2}
+
+\newif\ifanon\anontrue
+\newif\ifaaai\aaaitrue
+\newif\ifarxiv\arxivfalse
+\input{numbers}
+\newcommand{\repolink}{the anonymised repository at \url{https://anonymous.4open.science/r/swe-benchmark-probing-21B6/}}
+\newcommand{\osflink}{the OSF registration (public link withheld during review; a view-only link is available to the organisers)}
+\newcommand{\linewidthfig}{\columnwidth}
+
+\title{How Much Do Structural Tools Help Small Coding Agents?\\A Pre-Registered Scale Study of Code Localization}
+\author{Anonymous Submission}
+\affiliations{Anonymous Affiliation}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\input{sections/intro}
+\input{sections/related}
+\input{sections/design}
+\input{sections/results}
+\input{sections/mechanism}
+\input{sections/discussion}
+\input{sections/limitations}
+\input{sections/statements}
+
+\bibliography{refs}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

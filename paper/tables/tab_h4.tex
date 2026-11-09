@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrlrrll}
+\toprule
+Model & ET$-$PL & 95\% CI & Holm $p$ & PL$-$G & 95\% CI & Information share \\
+\midrule
+Qwen3-0.6B & +0.060 & [+0.046, +0.074] & 0.001 & $-$0.001 & [$-$0.007, +0.004] & 1.02 [0.93, 1.13] \\
+Qwen3-1.7B & +0.098 & [+0.076, +0.120] & 0.001 & $-$0.020 & [$-$0.036, $-$0.004] & 1.26 [1.06, 1.57] \\
+Qwen3-4B & +0.093 & [+0.070, +0.117] & 0.001 & +0.008 & [$-$0.012, +0.027] & 0.92 [0.75, 1.13] \\
+Qwen3-8B & +0.057 & [+0.036, +0.078] & 0.001 & +0.011 & [$-$0.008, +0.030] & 0.84 [0.61, 1.14] \\
+Qwen3-14B & +0.072 & [+0.052, +0.094] & 0.001 & +0.000 & [$-$0.020, +0.020] & 0.99 [0.77, 1.34] \\
+Qwen3-32B (FP8) & +0.021 & [+0.004, +0.037] & 0.027 & +0.004 & [$-$0.012, +0.021] & 0.83 [0.23, 2.08] \\
+Gemma 4 E2B & +0.125 & [+0.098, +0.153] & 0.001 & $-$0.044 & [$-$0.063, $-$0.027] & 1.55 [1.30, 1.93] \\
+Gemma 4 E4B & +0.054 & [+0.036, +0.074] & 0.001 & +0.011 & [$-$0.003, +0.026] & 0.83 [0.63, 1.06] \\
+Gemma 4 12B & +0.012$^{\circ}$ & [$-$0.002, +0.028] & 0.113 & $-$0.001 & [$-$0.017, +0.016] & uninformative \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{H4, the placebo decomposition.} ET$-$PL is the effect of the information the structural tools return (same tools, schemas, output format and action budget; random entities in place of answers); PL$-$G is the effect of tool presence alone; the information share is (ET$-$PL)/(ET$-$G) with a bootstrap CI (uninformative where ET$-$G is near 0). Holm correction over the nine models. $^{\circ}$: not supported.}
+\label{tab:h4}
+\end{table*}

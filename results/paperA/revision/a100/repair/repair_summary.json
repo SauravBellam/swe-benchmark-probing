@@ -1,0 +1,18 @@
+{
+ "n_tasks": 100,
+ "resolved_rate": {
+  "none": 0.0,
+  "G": 0.02,
+  "ET": 0.02,
+  "oracle": 0.02
+ },
+ "ET_minus_G": {
+  "n_tasks": 100,
+  "delta": 0.0,
+  "ci95": [
+   0.0,
+   0.0
+  ],
+  "p_signflip": 1.0
+ }
+}

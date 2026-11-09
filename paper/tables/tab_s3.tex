@@ -1,0 +1,15 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrlr}
+\toprule
+Model & SET$-$SG (shell) & 95\% CI & ET$-$G (main harness) \\
+\midrule
+Qwen3-4B & +0.128 & [+0.102, +0.156] & +0.101 \\
+Qwen3-32B (FP8) & +0.102 & [+0.078, +0.126] & +0.026 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{S3, the same tools through a shell harness} (block B9; one \texttt{bash} tool over a read-only snapshot; SET adds \texttt{semsearch}, \texttt{find\_entity} and \texttt{graph\_neighbors} as commands; 500 main tasks, seeds 1--5).}
+\label{tab:s3}
+\end{table*}

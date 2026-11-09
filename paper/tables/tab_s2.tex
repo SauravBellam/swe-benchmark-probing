@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrlrr}
+\toprule
+Model & ET$-$G (post-release) & 95\% CI & N (post-release) & G (post-release) \\
+\midrule
+Qwen3-4B & +0.114 & [+0.083, +0.146] & 0.177 & 0.187 \\
+Gemma 4 E4B & +0.051 & [+0.031, +0.073] & 0.027 & -- \\
+Qwen3-32B (FP8) & +0.007 & [$-$0.014, +0.027] & 0.207 & 0.328 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{S2, tasks created after every model's release} (block B8; 300 tasks from 155 repositories, PRs merged June--October 2026; seeds 1--5; N seeds 1--2). Gemma 4 E4B's arm N was 0.027 on these tasks; its G accuracy is not separately reported in the frozen secondary output.}
+\label{tab:s2}
+\end{table*}
