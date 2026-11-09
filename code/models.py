@@ -21,7 +21,6 @@ MODELS = {
     "olmo-32b-fp8":   ("kaitchup/Olmo-3.1-32B-Instruct-fp8-dynamic", "olmo", "32B", 32_233_522_176, 1, 8),
 }
 REVISIONS = {"olmo-7b": "6e5971d9eba42665f5bd5a0fcf047f299ce1dccc", "olmo-32b-fp8": "bba668333ddd09060c185e2530b0e0e28fa11750"}   # tag -> HF commit
-GPU_MEM_OVERRIDE = {"olmo-32b-fp8": 0.92}   # one L40S (46 GB): at 0.85 the 32B weights leave less KV cache than one 32,768-token context needs
 STUDY = [t for t, m in MODELS.items() if m[1] in ("qwen", "gemma")]   # the 9 study models (14B-FP8 is the precision control)
 
 
@@ -34,7 +33,7 @@ def tag_of(hf): return next(t for t, m in MODELS.items() if m[0] == hf)
 
 def vllm_args(tag, port, gpu_mem):
     """the exact `vllm serve` arguments (DESIGN 5.2)"""
-    m, fam, _, _, gpus, seqs = MODELS[tag]; gpu_mem = GPU_MEM_OVERRIDE.get(tag, gpu_mem)
+    m, fam, _, _, gpus, seqs = MODELS[tag]
     a = ["serve", m, "--served-model-name", m, "--port", str(port), "--max-model-len", "32768", "--seed", "0",
          "--gpu-memory-utilization", str(gpu_mem), "--enable-prefix-caching", "--max-num-seqs", str(seqs),
          "--enable-auto-tool-choice"]
