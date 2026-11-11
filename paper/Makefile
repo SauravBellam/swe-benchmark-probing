@@ -47,3 +47,6 @@ dist: all arxiv-bundle
 
 clean:
 	rm -rf build
+
+msr:
+	mkdir -p build/msr && $(LATEXMK) -outdir=build/msr main_msr_rr.tex

@@ -1,0 +1,113 @@
+% MSR 2027 Registered Reports, Stage 1 (IEEE conference template; 6 pages + 1 page of references; single-anonymous).
+% Build: latexmk -pdf -outdir=build/msr main_msr_rr.tex
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[hyphens]{url}
+
+\newif\ifanon\anonfalse
+\newif\ifaaai\aaaifalse
+\newif\ifarxiv\arxivfalse
+\input{numbers}
+
+\begin{document}
+
+\title{Does the Benefit of Structural Tools for Small Coding Agents Replicate in a Third Model Family?\\
+\large A registered replication of a pre-registered, placebo-controlled scale study with Olmo~3}
+
+\author{\IEEEauthorblockN{Saurav Bellam}
+\IEEEauthorblockA{\textit{The University of Texas at Austin}\\
+Austin, TX, USA \\
+sauravbellam@utexas.edu}}
+
+\maketitle
+
+\begin{abstract}
+\textbf{Background.} Coding agents are given code-graph and embedding tools on the premise that the model lacks repository structure and the tool supplies it. A completed pre-registered study of nine Qwen3 and Gemma~4 models (0.6B--32B) on 500 held-out SWE-bench tasks found that the tools raise function-level localization accuracy for seven of nine models, that the gain is larger for small models, that it is caused by the tools' information (a placebo arm with random tool output does not help and harms two small models), and that it shrinks with size because large models already find the code without tools. Two families are not enough to call the size trend general, and one of the two had a large model that rarely submitted.
+\textbf{Objective.} A confirmatory replication in a third, fully open family: does the tool gain, its causal attribution to tool information and its decrease with size hold for Olmo~3 7B and 32B?
+\textbf{Method.} The frozen harness, tasks, arms (grep-only, embedding, graph, both, placebo, no-tool), metrics and tests of the completed study are reused unchanged; both Olmo models run every arm on the 500 tasks with five sampled seeds (27,000 episodes). Hypotheses are tested with task-paired bootstrap and sign-flip tests under Holm correction; sample sizes are powered from the completed study's variance; a re-run of Qwen3-4B serves as a positive control.
+\end{abstract}
+
+\begin{IEEEkeywords}
+coding agents, code localization, tool use, model scale, replication, pre-registration, SWE-bench
+\end{IEEEkeywords}
+
+\section{Introduction}
+Agents that resolve repository-level issues must first find the code to change, and the tools they are given for that job have grown from grep to an embedding index over definitions and a code graph of containment, import, call and inheritance edges \cite{chen2025locagent,jiang2025cosil,yu2025orcaloca}. The premise is that the model lacks the repository's structure and the tool supplies it; the practical pitch is that tools let a small, cheap model do the work of a large one without fine-tuning \cite{lasbordes2026colgrep}. Published evidence for both comes from one model or one size, often one run, while run-to-run variation of agent evaluations is as large as the differences claimed \cite{arino2026identical,hardy2026reliability,wang2025noises}.
+
+A completed pre-registered study (design frozen in a tagged commit and registered on OSF before any confirmatory output was read; results and artifacts public) addressed this with nine open-weight models from two families, Qwen3 0.6B--32B and Gemma~4 E2B--12B, on 500 SWE-bench tasks outside the Verified subset, under four tool sets and a placebo arm, with five sampled seeds per condition (\nEpisodesPartOne{} episodes). Its pre-registered results were: the full tool set raises canonical function Acc@10 by \gainETQzeroSix{} to \gainETQfour{} for every Qwen3 model up to 14B and for Gemma~4 E2B and E4B, by \gainETQthirtyTwo{} at 32B (a near miss after Holm correction) and not at all for Gemma~4 12B; the gain is larger for small models than for 32B (contrast \HtwoQwen{}, one-sided lower bound \HtwoQwenLB{}; Gemma replication \HtwoGemma{}); the real tools beat the placebo for eight of nine models and the placebo harms Qwen3-1.7B and Gemma~4 E2B; and a 4B model with tools is \emph{not} non-inferior to a 32B model without them. Explanatory interventions showed that the gain is mostly exposure (the tools show the gold code more often) and that the size trend is a headroom effect: grep alone already shows the gold code in \expoGQthirtyTwo{} of episodes at 32B against \expoGQoneSeven{} at 1.7B, while small models also act on a shown answer less often (conversion \convQoneSeven{}, \convQfour{} and \convQthirtyTwo{} at 1.7B, 4B and 32B).
+
+Two families are a thin basis for a claim about model size. The Qwen3 size contrast is the registered one but four Qwen3 models trip a conservative memorisation flag, and the Gemma replication rests on a 12B model that fails to submit in 55\% of its episodes. Both families are also partially closed (training data undisclosed), which leaves the contamination question open. This report registers a replication in a third, fully open family, Olmo~3 \cite{olmo3}, whose 7B and 32B instruction-tuned checkpoints bracket the size range where the completed study found the gain to shrink. It uses the completed study's harness, tasks, arms, metrics and tests without change, so that the only new variable is the family. It matters for MSR because the question is empirical and repository-grounded: tool benefit on real GitHub issues, measured with the care the field now asks for \cite{miller2024errorbars,arino2026identical}, and because the result is informative either way. If the trend replicates in a family with public training data, the headroom account generalises; if it does not, the published size trend is family-specific.
+
+\section{Hypotheses}
+All hypotheses are confirmatory and are tested exactly as in the completed study: per-task paired differences averaged over five seeds, a percentile bootstrap over tasks (10,000 resamples) for the interval, a two-sided sign-flip permutation (10,000 flips) for the $p$-value, and Holm correction within each family of tests \cite{holm1979}.
+
+\textbf{R1 (tools help each Olmo model).} For each model $m \in \{\text{7B}, \text{32B}\}$ and tool arm $a \in \{\text{E}, \text{T}, \text{ET}\}$, the mean per-task difference $\text{Acc}(a) - \text{Acc}(\text{G})$ in canonical function Acc@10 is positive. Holm over the six tests; supported if the adjusted $p < 0.05$ and the CI excludes 0. \emph{Rationale:} the completed study supported the ET gain for seven of nine models and the E gain for eight; the embedding arm carried most of the gain.
+
+\textbf{R2 (the gain is larger for the small model; directional).} The per-task ET$-$G gain at Olmo~3 7B minus the gain at Olmo~3 32B has a one-sided 95\% lower bound above 0. \emph{Rationale:} in both completed families the gain fell with size, and the mechanism (exposure headroom) predicts the same for any family whose large model searches better with grep alone. R2 can fail if Olmo~3 32B searches no better than 7B with grep; that outcome is reported as it is.
+
+\textbf{R3 (the tools' information causes the gain).} For each model, ET$-$PL $> 0$, where PL is the placebo arm (same tools, schemas, output format and action budget; random entities in place of answers). Holm over the two models. PL$-$G is reported beside it without a test. \emph{Rationale:} supported for eight of nine completed models.
+
+\textbf{R4 (format-insensitive replication).} R1 and R2 hold on file Acc@5, a secondary metric that id formatting cannot inflate. \emph{Rationale:} in the completed study part of the function-level gain for small models was the tools printing ids the model could copy; the file-level gain was supported for all nine models.
+
+\textbf{Outcome-neutral checks.} (i) Positive control: Qwen3-4B, arms G and ET, seeds 1--2, re-run on the replication instance; its ET$-$G gain must fall within the completed study's 95\% interval (\gainETciQfour{}) for the replication's platform to be accepted as comparable. (ii) Harness check: the self-tests, the planted-structure validation of the analysis and the render check must pass before any Olmo episode is scored. (iii) Format check: the no-submit rate and the share of episodes with a valid entry are reported per arm; a model that fails to submit in more than 50\% of its episodes in every arm (as Gemma~4 12B did) has its R1--R3 results reported with that rate beside them and labelled uninterpretable, as pre-specified. (iv) Memorisation flag: the no-tool arm N is run (seeds 1--2); if N exceeds half of G with G at least 0.05, R2 is reported with the flag.
+
+\section{Variables}
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{p{0.14\textwidth}p{0.05\textwidth}p{0.36\textwidth}p{0.12\textwidth}p{0.26\textwidth}}
+\toprule
+Name & Abbr. & Description & Scale & Operationalization \\
+\midrule
+\multicolumn{5}{l}{\emph{Independent}} \\
+Tool arm & arm & the tool set available to the agent & nominal & G (grep, read, list); E (G + semantic search); T (G + find\_entity, graph\_neighbors); ET (all); PL (ET tools with random entities); N (no tools) \\
+Model & $m$ & the Olmo~3 checkpoint & nominal; size numeric & Olmo-3-7B-Instruct; Olmo-3.1-32B-Instruct (FP8 checkpoint, as Qwen3-32B was) \\
+\midrule
+\multicolumn{5}{l}{\emph{Dependent}} \\
+Canonical function Acc@10 & Acc & every function-level gold target matched by one of the first ten submitted entries after fixed repair rules, nesting allowed & binary per episode; mean over 5 seeds per (model, arm, task) & scorer of the completed study, unchanged \\
+File Acc@5 & file5 & every gold file among the first five distinct files submitted & binary; mean over seeds & same scorer \\
+Exposure & expo & every gold definition shown on a rendered tool-output line & binary per episode & harness log (\texttt{gold\_revealed}) \\
+\midrule
+\multicolumn{5}{l}{\emph{Confounding}} \\
+Task & $t$ & the issue and repository & nominal (500) & arms are crossed within task; all tests are task-paired \\
+Sampling noise & seed & per-request decoding seed at $T=0.7$ & nominal (5) & seeds 1--5 in every cell; unit of analysis is the per-task mean \\
+Output format & valid & whether a submission contains a valid location id & binary & reported per arm; R4 uses the format-insensitive metric \\
+Hardware and software stack & platform & GPU and vLLM build & nominal & one instance for the whole replication; positive control (Qwen3-4B re-run) ties it to the completed study \\
+Prior knowledge of the task & N & accuracy from the issue alone & continuous & arm N; memorisation flag as in the completed study \\
+\bottomrule
+\end{tabular}
+\caption{Variables and their operationalization.}
+\label{tab:vars}
+\end{table*}
+
+Model size is used numerically only in a descriptive GEE logistic model of correctness on arm $\times$ log parameters clustered by task \cite{liang1986gee}; the registered test R2 is the directional contrast. The repair rules of the canonical metric (a line number becomes its enclosing definition, \texttt{::} becomes a dot, a trailing argument list is stripped, a unique short name in the named file is resolved) are those of the completed study and will not change.
+
+\section{Datasets}
+\textbf{Tasks.} The 500 main test tasks of the completed study: a repository-stratified random draw, made once after the design freeze, from the 1,794 tasks of the SWE-bench test split \cite{jimenez2024swebench} that are not in SWE-bench Verified \cite{chowdhury2024verified} (django 172, sympy 87, scikit-learn 55, matplotlib 42, sphinx 40, pytest 28, xarray 24, astropy 20, pylint 13, requests 10, seaborn 6, flask 3). The id list, the code graphs, gold targets (innermost definitions enclosing the reference patch's hunks) and hop labels are already built and committed; nothing about the tasks changes. Every task is a 2012--2023 pull request; Olmo~3's training data are public, so the contamination question can be examined directly at Stage 2 by searching the released pre-training corpus for each task's repository snapshot, a check the two closed families did not allow (descriptive; no hypothesis).
+
+\textbf{Models.} \texttt{allenai/Olmo-3-7B-Instruct} (7.3B parameters) and \texttt{allenai/Olmo-3.1-32B-Instruct} in a dynamic FP8 checkpoint (32.2B), at Hugging Face revisions already pinned in the study's model registry; thinking off; the \texttt{olmo3} tool-call parser of vLLM 0.32.0 with the checkpoint's chat template. A smoke run on three development tasks has been done to confirm that the models serve and call tools in this harness; no test-set episode has been run, and none will be before Stage 1 review.
+
+\textbf{Why this family.} Olmo~3 is the only current family with two instruction-tuned sizes spanning 7B--32B, tool calling, and fully disclosed training data; it adds a third training pipeline to Qwen3 and Gemma~4, and a large model that submits normally, which Gemma~4 12B did not.
+
+\section{Execution Plan}
+\textbf{Instrument.} The localization harness, analysis code and self-tests of the completed study (public repository, frozen commit) are reused without modification: a fixed system prompt, the issue as the user message, at most 30 tool turns, a 32,768-token context, tool outputs rendered to a 4,000-character budget, OpenAI-style tool calling through vLLM, sampling at $T=0.7$ with a fixed per-request seed, an integrity check that ties every result row to its trace, and an md5 manifest of every output. The placebo rewrite, the metric repair rules and the statistics are the completed study's; the only code added for this replication is the two model-registry entries and the Olmo chat template, already committed.
+
+\textbf{Runs.} On one GPU instance (an 80\,GB-class card suffices for both checkpoints; the instance is recorded in the environment log): (1) positive control, Qwen3-4B, arms G and ET, seeds 1--2 (2,000 episodes); (2) Olmo~3 7B and 32B, arms G, E, T, ET and PL, 500 tasks, seeds 1--5 (25,000 episodes); (3) arm N, both models, seeds 1--2 (2,000 single-turn calls). Order: (1) first; the Olmo runs start only if the positive control passes. Estimated cost: about 35 GPU-hours from the completed study's measured throughput.
+
+\textbf{Power.} From the completed study's per-task variance (run-to-run noise 38--89\% of the variance of a per-task arm difference), 500 tasks $\times$ 5 seeds give a minimum detectable ET$-$G gain at the worst Holm level of 0.026--0.071 depending on the model's baseline, and a minimum detectable R2 contrast of 0.035 at 80\% power; the completed Qwen3 contrast was \HtwoQwen{} and the smallest supported single-model gain was \gainETQthirtyTwo{}. The replication is therefore powered for effects of the size already observed and will report a null R2 as evidence against a general size trend only if the interval excludes the completed contrast.
+
+\textbf{Analysis.} The frozen analysis script produces, per model and arm, the paired estimates, intervals, sign-flip $p$-values and Holm-adjusted decisions for R1--R4, the arm-N flag, the format table (no-submit, valid-entry share, step-cap and context-overflow endings relabelled from the raw logs) and the descriptive GEE. One additional pre-specified descriptive analysis compares the Olmo gains and exposure rates with the completed study's nine models on one figure. No analysis is added after the data are seen; any deviation is logged with date and reason, as in the completed study.
+
+\textbf{Reporting.} Every hypothesis is reported with its criterion and outcome, positive or negative. Episode logs, traces, environment records and analysis outputs are released with the Stage 2 paper under the same layout as the completed study; the Stage 1 report is posted with a DOI on acceptance.
+
+\textbf{Timeline.} Runs in February 2027 after in-principle acceptance; analysis in March; Stage 2 manuscript by the September deadline.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
