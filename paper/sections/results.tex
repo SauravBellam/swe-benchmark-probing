@@ -10,7 +10,7 @@
 \label{fig:gain}
 \end{figure*}
 
-\paragraph{H1: tools help seven of nine models.}
+\paragraph{H1: tools help every model that reliably submits, up to 14B.}
 Table~\ref{tab:h1} and Figure~\ref{fig:gain} give the gains; \HoneSupported{} of the 27 pre-registered tests are supported. The full tool set raises canonical function Acc@10 by \gainETQzeroSix{} (Qwen3-0.6B), \gainETQoneSeven{} (1.7B), \gainETQfour{} (4B), \gainETQeight{} (8B) and \gainETQfourteen{} (14B), and by \gainETGEtwo{} and \gainETGEfour{} for Gemma~4 E2B and E4B. Qwen3-32B gains \gainETQthirtyTwo{} \gainETciQthirtyTwo{}, a near miss (Holm-adjusted $p=0.056$) that the criteria classify as not supported. Gemma~4 12B gains nothing in any arm; it fails to submit in 55\% of its episodes under every tool set (\S\ref{sec:checks}). The embedding arm E is never below the graph arm T, and T alone is unsupported at 1.7B, 14B and 32B. The tools matter most where the baseline is weakest: grep-only accuracy is \accGQzeroSix{} at 0.6B and \accGQfour{} at 4B against \accETQzeroSix{} and \accETQfour{} with the tools, whereas at 32B the two arms are \accGQthirtyTwo{} and \accETQthirtyTwo{}.
 
 \paragraph{H2: the gain is larger for small models.}
@@ -26,8 +26,8 @@ Over the 1,250 tasks, Qwen3-4B-ET minus Qwen3-32B-G is \HthreeDelta{} \HthreeCI{
 \label{fig:placebo}
 \end{figure}
 
-\paragraph{H4: the information, not the presence, of the tools causes the gain.}
-ET beats the placebo for \HfourSupported{} of nine models after Holm correction (Figure~\ref{fig:placebo}, Table~\ref{tab:h4}); the exception is again Gemma~4 12B. For most models the placebo is indistinguishable from grep alone (PL$-$G within $\pm0.011$, CIs covering 0) and the information share of the gain is close to 1. For two small models the placebo \emph{hurts}: PL$-$G is \plGQoneSeven{} \plGciQoneSeven{} for Qwen3-1.7B and \plGGEtwo{} \plGciGEtwo{} for Gemma~4 E2B, so random tool output misleads them and the information share exceeds 1. The arms are interventions on the same task, model, prompt and seed, and PL differs from ET only in what the structural tools return, so the gain is causally attributable to that content. On file Acc@5, ET beats the placebo for all nine models, including Gemma~4 12B (Table~\ref{tab:file5h4}).
+\paragraph{H4: the information, not the presence, of the tools accounts for the gain.}
+ET beats the placebo for \HfourSupported{} of nine models after Holm correction (Figure~\ref{fig:placebo}, Table~\ref{tab:h4}); the exception is again Gemma~4 12B. For most models the placebo is indistinguishable from grep alone (PL$-$G within $\pm0.011$, CIs covering 0) and the information share of the gain is close to 1. For two small models the placebo \emph{hurts}: PL$-$G is \plGQoneSeven{} \plGciQoneSeven{} for Qwen3-1.7B and \plGGEtwo{} \plGciGEtwo{} for Gemma~4 E2B, so random tool output misleads them and the information share exceeds 1. The arms are interventions on the same task, model, prompt and seed, and PL differs from ET only in what the structural tools return, so the gain is attributable to that content; the attribution is within this harness and task set. On file Acc@5, ET beats the placebo for all nine models, including Gemma~4 12B (Table~\ref{tab:file5h4}).
 
 \subsection{Built-in checks}
 \label{sec:checks}

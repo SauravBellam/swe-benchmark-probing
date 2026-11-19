@@ -1,0 +1,46 @@
+% EACL 2027 Student Research Workshop version (long research paper, archival): ACL template, review mode, 8 content pages.
+% Build: latexmk -pdf -outdir=build/arr main_arr.tex   (from paper/)
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+\newif\ifanon\anontrue
+\newif\ifaaai\aaaifalse
+\newif\ifarxiv\arxivfalse
+\input{numbers}
+\newcommand{\repolink}{the anonymised repository at \url{https://anonymous.4open.science/r/swe-benchmark-probing-21B6/}}
+\newcommand{\osflink}{the OSF registration (public link withheld during review; a view-only link is available to the chairs)}
+
+\title{How Much Do Structural Tools Help Small Coding Agents?\\A Pre-Registered Scale Study of Code Localization}
+
+\author{Anonymous EACL SRW submission}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+\input{sections/abstract_srw}
+\end{abstract}
+
+\input{sections/intro_srw}
+\input{sections/related}
+\input{sections/design}
+\input{sections/results}
+\input{sections/mechanism}
+\input{sections/discussion}
+\input{sections/limitations}
+\input{sections/statements}
+
+\bibliography{refs}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

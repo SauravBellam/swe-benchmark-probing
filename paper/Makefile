@@ -50,3 +50,6 @@ clean:
 
 msr:
 	mkdir -p build/msr && $(LATEXMK) -outdir=build/msr main_msr_rr.tex
+
+srw:
+	mkdir -p build/srw && $(LATEXMK) -outdir=build/srw main_eacl_srw.tex
