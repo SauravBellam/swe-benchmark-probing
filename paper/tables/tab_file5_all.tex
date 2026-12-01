@@ -1,0 +1,40 @@
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrlrc}
+\toprule
+Model & Arm & $\Delta$ file Acc@5 & 95\% CI & Holm $p$ & Supported \\
+\midrule
+Qwen3-0.6B & E & +0.186 & [+0.162, +0.210] & 0.003 & \checkmark \\
+ & T & +0.085 & [+0.065, +0.105] & 0.003 & \checkmark \\
+ & ET & +0.152 & [+0.128, +0.176] & 0.003 & \checkmark \\
+Qwen3-1.7B & E & +0.202 & [+0.171, +0.233] & 0.003 & \checkmark \\
+ & T & +0.066 & [+0.041, +0.091] & 0.003 & \checkmark \\
+ & ET & +0.171 & [+0.141, +0.201] & 0.003 & \checkmark \\
+Qwen3-4B & E & +0.197 & [+0.165, +0.229] & 0.003 & \checkmark \\
+ & T & +0.101 & [+0.072, +0.130] & 0.003 & \checkmark \\
+ & ET & +0.182 & [+0.150, +0.214] & 0.003 & \checkmark \\
+Qwen3-8B & E & +0.101 & [+0.077, +0.125] & 0.003 & \checkmark \\
+ & T & +0.071 & [+0.045, +0.097] & 0.003 & \checkmark \\
+ & ET & +0.127 & [+0.100, +0.154] & 0.003 & \checkmark \\
+Qwen3-14B & E & +0.036 & [+0.011, +0.060] & 0.034 & \checkmark \\
+ & T & +0.014 & [$-$0.004, +0.033] & 0.448 & -- \\
+ & ET & +0.044 & [+0.021, +0.067] & 0.003 & \checkmark \\
+Qwen3-32B (FP8) & E & +0.038 & [+0.019, +0.057] & 0.004 & \checkmark \\
+ & T & +0.016 & [+0.002, +0.032] & 0.143 & -- \\
+ & ET & +0.024 & [+0.007, +0.041] & 0.042 & \checkmark \\
+Gemma 4 E2B & E & +0.062 & [+0.036, +0.089] & 0.003 & \checkmark \\
+ & T & +0.039 & [+0.016, +0.063] & 0.014 & \checkmark \\
+ & ET & +0.078 & [+0.051, +0.106] & 0.003 & \checkmark \\
+Gemma 4 E4B & E & +0.045 & [+0.027, +0.064] & 0.003 & \checkmark \\
+ & T & +0.018 & [+0.005, +0.032] & 0.058 & -- \\
+ & ET & +0.046 & [+0.028, +0.065] & 0.003 & \checkmark \\
+Gemma 4 12B & E & $-$0.002 & [$-$0.018, +0.015] & 0.885 & -- \\
+ & T & +0.008 & [$-$0.010, +0.026] & 0.846 & -- \\
+ & ET & +0.033 & [+0.014, +0.053] & 0.011 & \checkmark \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{H1 on file Acc@5} (pre-specified secondary metric; outside the registered Holm family, Holm over its own 27 tests).}
+\label{tab:file5all}
+\end{table*}

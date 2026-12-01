@@ -1,0 +1,18 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrc}
+\toprule
+Model & Eligible tasks & Gap $>1$ logit (\%) & Spearman (AtP vs real) & Clean prefers gold (\%) & Gate \\
+\midrule
+Qwen3-1.7B & 238 & 88 & 0.56 & 72 & pass \\
+Qwen3-4B & 238 & 95 & 0.61 & 93 & pass \\
+Qwen3-32B (FP8) & 238 & 94 & 0.61 & 100 & pass \\
+Gemma 4 E2B & 236 & 80 & 0.43 & 93 & fail \\
+Gemma 4 E4B & 236 & 87 & 0.44 & 99 & fail \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Activation patching, full run on the test set} (one task per eligible task, GI first turn, BF16 checkpoints). The pre-specified gate requires a $>1$-logit clean$-$corrupted gap on $\geq60\%$ of tasks and Spearman $\rho\geq0.5$ between attribution-patching estimates and real patches.}
+\label{tab:patch}
+\end{table*}

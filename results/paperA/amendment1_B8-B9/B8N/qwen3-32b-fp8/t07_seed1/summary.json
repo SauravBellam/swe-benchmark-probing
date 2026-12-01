@@ -1,0 +1,27 @@
+{
+ "overall": {
+  "file_acc5": {
+   "N": 0.323
+  },
+  "func_acc10": {
+   "N": 0.177
+  },
+  "func_recall10": {
+   "N": 0.214
+  },
+  "n_steps": {
+   "N": 1.0
+  }
+ },
+ "func_acc10_by_bucket": {
+  "N": {
+   "hop0": 0.276,
+   "hop1": 0.1,
+   "hop2": 0.0,
+   "hop3+": 0.0,
+   "no_mention": 0.0
+  }
+ },
+ "n": 300,
+ "errors": 0
+}

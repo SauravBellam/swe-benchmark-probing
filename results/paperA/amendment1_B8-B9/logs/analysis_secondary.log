@@ -1,0 +1,8 @@
+
+$ /home/riftuser/work/.venv/bin/python analysis_secondary.py main --results /home/riftuser/work/results --graphs /home/riftuser/work/graphs --out /home/riftuser/work/analysis/secondary
+/home/riftuser/swe-benchmark-probing/code/analysis_secondary.py:165: Pandas4Warning: Starting with pandas version 4.0 all arguments of sum will be keyword-only.
+  share = tab.div(tab.sum(1), axis=0).round(4)
+wrote /home/riftuser/work/analysis/secondary/secondary_analysis.json
+
+$ /home/riftuser/work/.venv/bin/python analysis_secondary.py sheets --results /home/riftuser/work/results --graphs /home/riftuser/work/graphs --out /home/riftuser/work/analysis/failure_coding
+300 items -> /home/riftuser/work/analysis/failure_coding (sheet_A.csv, sheet_B.csv, key.csv; codes: ['S-VOCAB', 'S-WRONG', 'S-LOOP', 'S-MISUSE', 'S-EARLY', 'S-ISSUE', 'S-OTHER', 'U-NEIGH', 'U-SKIM', 'U-ROLE', 'U-OTHER'])

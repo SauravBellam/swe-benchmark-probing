@@ -1,37 +1,37 @@
-# Swe_Graphs_Prob
+# How Much Do Structural Tools Help Small Coding Agents? A Pre-Registered Scale Study of Code Localization
 
-The final version of the paper.
+Code, frozen design, results and table scripts for the paper above. Licence: MIT (`LICENSE`).
 
-**Status (2026-11-09).** The pre-registered study (B1–B9, RTX PRO 6000) is complete. The explanatory Part 2 (block M, activation patching; `PART2.md`, not pre-registered) ran on an MI350X. Revision analyses (file Acc@5, ET − E, cross-vendor comparison, fixed head ablation, Gemma 12B 60-step run F1, repair check) are in `results/paperA/revision/`. S4 Tier-2 hand coding was dropped (DESIGN §17). A third-family replication (OLMo, amendment 3) is planned and not yet registered. Results index: `results/paperA/README.md`; required caveats: `results/paperA/REPORTING_CAVEATS.md`.
+**Status.** The pre-registered study is complete: blocks B1–B7 and the claim analysis A (H1–H4), plus amendment 1 (B8 post-release tasks, B8N, B9 shell harness, secondary analyses S1–S3), all on one NVIDIA RTX PRO 6000. The explanatory Part 2 (block M, activation patching; `PART2.md`, not pre-registered) ran on an AMD MI350X. The revision analyses (file Acc@5, ET − E, cross-vendor comparison, fixed head ablation, Gemma 12B 60-step run, repair check) are in `results/paperA/revision/`. Not carried out: S4 Tier-2 hand coding and the cross-hardware check X2 (both logged in DESIGN §17). A third-family replication (OLMo, `code/analysis_olmo.py`) is separate planned work, and no OLMo result appears here. Results index: `results/paperA/README.md`. Caveats the paper must report: `results/paperA/REPORTING_CAVEATS.md`.
 
-**One paper: Paper A (behaviour).** The companion probing study (Paper B) and manuscript 2 were withdrawn on 2026-11-04 (DESIGN §17); probe code remains only where Paper A's pipeline imports it.
-- **Paper A (behaviour; FROZEN 2026-10-28).** How much structural tools help small coding agents, across model size. Design: `DESIGN.md`; freeze record: `FREEZE.md`.
+**Scope.** This is one paper, the behavioural study. The companion probing study was withdrawn on 2026-11-04 (DESIGN §17). Probe code remains only where the pipeline imports it, and its tests are not part of this study's checks.
 
-| File | Content |
+| Path | Content |
 |---|---|
-| `DESIGN.md` | **Paper A's frozen design and methodology**: question, data (development / test split, H3 extension), models, harness, hypotheses H1–H3, built-in checks, statistics, claim criteria (§9), cross-hardware check, run blocks, budget, deviations log (§17). |
+| `DESIGN.md` | **Frozen design and methodology** (v3, tagged `paper-a-freeze-v3`, 2026-10-31): question, data (development / test split, H3 extension), models, harness, hypotheses H1–H4, secondary analyses S1–S4 (§6.6, amendment 1), statistics, claim criteria (§9), run blocks, budget, deviations log (§17). |
+| `FREEZE.md` | Freeze record: tags, commits, registration status. |
+| `PART2.md` | Part 2 (explanatory, not pre-registered): block M and activation patching. |
 | `EXPLORATION.md` | What the earlier exploration established and why it shaped the design. Development evidence only, never findings. |
-| `FAILURE_CODEBOOK.md` | Paper A S4: the failure categories (automatic) and the hand-coding scheme, fixed before any test result. |
-| `results/paperA/REPORTING_CAVEATS.md` | Caveats the paper must report from the B1–B7 confirmatory run (memorisation flag, format validity, hop-0, Gemma 12B submission rate, H3 prompt dependence, thinking mode, placebo harm, missing cross-hardware check). Not part of the registered design. |
-| `results/power_analysis/` | Power analysis behind the sample sizes; the development pilot's measured power goes in `pilot/` (5 seeds, 500 + 750 tasks, 1,000 probe trajectories, 600 PR6 units). |
-| `literature.md` | Literature used (Parts C and D of the project literature review, with references). |
-| `code/` | Code for the confirmatory runs (below). |
+| `FAILURE_CODEBOOK.md` | S4 failure categories (automatic part used; hand-coding not carried out). |
+| `results/paperA/` | Results: per-episode outputs for every block, analyses, logs and md5 manifests (index in its `README.md`). |
+| `results/power_analysis/` | Power analysis behind the sample sizes. |
+| `paper/scripts/` | `make_tables.py` and `make_figures.py`: regenerate every table, inline number (`paper/numbers.tex`) and figure of the paper from `results/`. |
+| `code/` | Harness, runner, analyses and tests (below). |
+| `docs/` | Registration PDF, methodology brief, proposal. |
+| `literature.md` | Literature used. |
 
-**`code/`** (map and roles in DESIGN §15). Every script has a `selftest`; the `test/` directory holds the checks that were run before the freeze:
-- `test/render_check.py`: rendered prompt sizes equal the logged ones; boundaries per turn (real trajectories, tokenizer only);
-- `test/replay_equivalence.py` + `test/tiny_models.py`: cached replay = fresh forward passes for Qwen3, Gemma 4 E2B and Gemma 4 12B architectures;
-- `test/hf_server_sim.py`: harness → exact replay end to end with a Hugging Face stand-in for vLLM;
-- `test/synth_tooldag.py`, `test/synth_behaviour.py`: planted-structure validation of every analysis component;
-- `test/causal_cpu.py`: PR5 and PR6 end to end with a real model on CPU;
-- `test/edge_cases.py`: 30 edge-case tests across every component (CPU, seconds);
-- `test/verify_vm.sh WORK pre|post`: every verification in order on the instance, before and after the smoke run.
+**Regenerating the tables and figures** (CPU, seconds; Python with pandas, numpy, matplotlib), from the repository root:
+```bash
+python paper/scripts/make_tables.py    # paper/tables/*.tex, paper/numbers.tex
+python paper/scripts/make_figures.py   # paper/figures/*.pdf
+```
 
-What was built and how it was checked: `BUILD_REPORT.md`.
+**`code/`** (map and roles in DESIGN §15). Every script has a `selftest`. The study's pre-run checks (DESIGN §17, 2026-10-31 entry): compile, the `loc_agent`, `hop_depth`, `testset` and `runner` selftests, `test/edge_cases.py` (30 edge cases, CPU, seconds), `test/synth_behaviour.py` (planted-structure validation of the behavioural analysis), and after the smoke run `test/render_check.py` (rendered prompt sizes equal the logged ones), the GPU fit checks and the failed-jobs check. `test/verify_vm.sh WORK pre|post` runs them in order on the instance. `test/replay_equivalence.py`, `test/tiny_models.py`, `test/hf_server_sim.py`, `test/synth_tooldag.py` and `test/causal_cpu.py` belong to the withdrawn probing study. What was built and how it was checked: `BUILD_REPORT.md`.
 
-**Running on the instance** (CloudRift, one RTX PRO 6000 96 GB; Ubuntu with an NVIDIA driver and git). Disk: at least 300 GB. The 10 checkpoints take about 160 GB (set `HF_HOME` to the large disk), the 12 repositories about 5 GB, the environment about 15 GB, and outputs the rest.
+**Running on the instance** (one RTX PRO 6000 96 GB; Ubuntu with an NVIDIA driver and git). Disk: at least 300 GB. The 10 checkpoints take about 160 GB (set `HF_HOME` to the large disk), the 12 repositories about 5 GB, the environment about 15 GB, and outputs the rest.
 ```bash
 git clone <repository URL> repo && cd repo
-hf auth login                                   # Gemma 4 checkpoints are gated
+hf auth login                                   # setup_instance.sh requires a Hugging Face login
 bash code/setup_instance.sh ~/work               # environment, data, repositories, dev graphs and hop labels, selftests
 source ~/work/.venv/bin/activate
 bash code/test/verify_vm.sh ~/work pre                       # CPU verifications
@@ -40,8 +40,7 @@ bash code/test/verify_vm.sh ~/work post                      # checks on the smo
 python code/runner.py budget --work ~/work                    # measured GPU-hour projection of the full study
 ```
 
-Outputs: `~/work/logs/jobs.jsonl` (each job: ok / error / seconds), `~/work/analysis/` (every analysis, `report.json`), `~/work/logs/budget.json`, `~/work/logs/MANIFEST.md5`. After the freeze only: `bash code/setup_instance.sh ~/work test`, then `python code/runner.py all --work ~/work --split test --gpus 0 --only B1,B2,B3,B4,B5,B6,B7,A` (behaviour and the placebo arm).
-
-Cross-hardware part (§12) on the A100: set up the same way (`setup_instance.sh ~/work`, then `setup_instance.sh ~/work test` at the same commit), then `python code/runner.py all --work ~/work --split test --platform a100 --gpus 0 --only X2`. Copy its `results/` into the RTX PRO 6000 work directory as `results_a100/` and rerun `--only A` there for the cross-hardware analysis and the final report.
-
-**Status (2026-11-04):** Paper A frozen (v3) with amendment 1 (`FREEZE.md`); B1–B9 and the analyses are complete; reporting caveats in `results/paperA/REPORTING_CAVEATS.md`; exploratory exposure re-detection in `code/analysis_exposure.py`.
+Outputs: `~/work/logs/jobs.jsonl` (each job: ok / error / seconds), `~/work/analysis/` (every analysis, `report.json`), `~/work/logs/budget.json`, `~/work/logs/MANIFEST.md5`.
+- Test-set run (after the freeze): `bash code/setup_instance.sh ~/work test`, then `python code/runner.py all --work ~/work --split test --gpus 0 --only B1,B2,B3,B4,B5,B6,B7,A`.
+- Amendment 1: `bash code/setup_instance.sh ~/work post` (post-release repositories, hop labels, graphs; the shell harness needs a sandbox user, see `setup_instance.sh`), then `python code/runner.py all --work ~/work --split test --only B8,B8N,B9,S`.
+- Part 2: `python code/runner.py all --work ~/work --split test --platform mi350x --only M` (see `PART2.md` for patching).

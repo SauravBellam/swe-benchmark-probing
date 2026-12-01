@@ -151,7 +151,7 @@ One rule for both harnesses: a definition counts as shown when its def/class hea
   - Gemma E4B: +0.051 [0.031, 0.073]. Replicates.
   - Qwen3-32B-FP8: +0.007 [−0.014, 0.027]. **Does not replicate**; it was already the weakest on the main set (+0.026).
   - ET − PL is positive for all three models.
-  - **Arm N is high on these tasks:** Qwen3-4B 0.177 vs G 0.187, and Qwen3-32B 0.207 vs 0.328. That is true even though these tasks cannot be in the training data. The post-release issues must therefore often name the target directly, so arm N does not measure memorisation alone. Report this beside the §2 flag.
+  - **Arm N is high on these tasks:** Qwen3-4B 0.177 vs G 0.187, Gemma 4 E4B 0.120 vs 0.257, and Qwen3-32B 0.207 vs 0.328. That is true even though these tasks cannot be in the training data. The post-release issues must therefore often name the target directly, so arm N does not measure memorisation alone. Report this beside the §2 flag.
 - **S3 shell harness.** SET − SG:
   - Qwen3-4B: +0.128 [0.102, 0.156].
   - Qwen3-32B-FP8: +0.102 [0.078, 0.126].

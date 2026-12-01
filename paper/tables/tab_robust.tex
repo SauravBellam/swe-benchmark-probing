@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+Model & Canonical & Strict & Exact id & Excl.\ hop-0 & Valid-only & File Acc@5 \\
+\midrule
+Qwen3-0.6B & +0.058 & +0.065 & +0.032 & +0.047 ($n$=295) & +0.023$^{\circ}$ ($n$=43) & +0.152 \\
+Qwen3-1.7B & +0.077 & +0.127 & +0.056 & +0.043 ($n$=295) & +0.020$^{\circ}$ ($n$=324) & +0.171 \\
+Qwen3-4B & +0.101 & +0.130 & +0.082 & +0.090 ($n$=295) & +0.024$^{\circ}$ ($n$=360) & +0.182 \\
+Qwen3-8B & +0.068 & +0.084 & +0.040 & +0.051 ($n$=295) & +0.026$^{\circ}$ ($n$=372) & +0.127 \\
+Qwen3-14B & +0.073 & +0.102 & +0.058 & +0.075 ($n$=295) & +0.052 ($n$=474) & +0.044 \\
+Qwen3-32B (FP8) & +0.026$^{\circ}$ & +0.042 & +0.018$^{\circ}$ & +0.028$^{\circ}$ ($n$=295) & +0.009$^{\circ}$ ($n$=477) & +0.024 \\
+Gemma 4 E2B & +0.081 & +0.176 & +0.052 & +0.065 ($n$=295) & +0.078 ($n$=477) & +0.078 \\
+Gemma 4 E4B & +0.066 & +0.097 & +0.054 & +0.069 ($n$=295) & +0.060 ($n$=484) & +0.046 \\
+Gemma 4 12B & +0.012$^{\circ}$ & +0.019$^{\circ}$ & +0.012$^{\circ}$ & +0.018$^{\circ}$ ($n$=295) & $-$0.005$^{\circ}$ ($n$=263) & +0.033 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{The ET$-$G gain under the pre-registered sensitivity variants and the file-level metric.} Canonical (primary), strict (no repair), exact-id (no nesting match), hop-0 tasks excluded, episodes with a valid entry only ($n$ = tasks retained), and file Acc@5 (a pre-specified secondary metric that id formatting cannot inflate). $^{\circ}$: not Holm-supported within its family of 27 tests.}
+\label{tab:robust}
+\end{table*}

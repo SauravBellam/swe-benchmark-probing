@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Episodes & Submitted (\%) & Step cap (\%) & Context overflow (\%) & Other HTTP 400 \\
+\midrule
+Qwen3-0.6B & 10,000 & 87.3 & 12.2 & 0.5 & 0 \\
+Qwen3-1.7B & 10,000 & 88.0 & 10.0 & 2.0 & 3 \\
+Qwen3-4B & 10,000 & 85.1 & 14.3 & 0.7 & 0 \\
+Qwen3-8B & 10,000 & 78.5 & 20.7 & 0.8 & 1 \\
+Qwen3-14B & 10,000 & 99.4 & 0.6 & 0.0 & 2 \\
+Qwen3-32B (FP8) & 10,000 & 98.9 & 0.5 & 0.6 & 1 \\
+Gemma 4 E2B & 10,000 & 98.2 & 1.7 & 0.0 & 0 \\
+Gemma 4 E4B & 10,000 & 99.8 & 0.2 & 0.0 & 0 \\
+Gemma 4 12B & 10,000 & 44.5 & 48.2 & 7.3 & 0 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{How B1 episodes end} (relabelled from the raw logs; one ending per episode). An episode that overflows the 32,768-token context on its last allowed step counts as an overflow. Every non-submitting episode scores 0 on every metric.}
+\label{tab:endings}
+\end{table*}

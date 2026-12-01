@@ -1,0 +1,40 @@
+{
+ "overall": {
+  "file_acc5": {
+   "SET": 0.58,
+   "SG": 0.536
+  },
+  "func_acc10": {
+   "SET": 0.306,
+   "SG": 0.17
+  },
+  "func_recall10": {
+   "SET": 0.411,
+   "SG": 0.239
+  },
+  "n_steps": {
+   "SET": 5.088,
+   "SG": 4.01
+  }
+ },
+ "func_acc10_by_bucket": {
+  "SET": {
+   "hop0": 0.376,
+   "hop1": 0.336,
+   "hop2": 0.143,
+   "hop3+": 0.21,
+   "no_mention": 0.333,
+   "unreachable": 0.0
+  },
+  "SG": {
+   "hop0": 0.239,
+   "hop1": 0.207,
+   "hop2": 0.052,
+   "hop3+": 0.032,
+   "no_mention": 0.154,
+   "unreachable": 0.0
+  }
+ },
+ "n": 1000,
+ "errors": 0
+}

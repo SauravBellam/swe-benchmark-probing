@@ -1,0 +1,17 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrr}
+\toprule
+Files shown to the repairer & Applicable patches / 100 & Resolved / 100 \\
+\midrule
+none (issue only) & 0 & 0 \\
+G files & 42 & 2 \\
+ET files & 63 & 2 \\
+gold files & 64 & 2 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Repair check} (exploratory; Qwen3-32B-FP8 writes one-shot SEARCH/REPLACE edits for 100 test tasks given the first three files that Qwen3-4B submitted in arm G or ET, seed 1; scored with the SWE-bench harness 4.1.0). With the gold files the repairer resolves 2 of 100, so the check is at floor and cannot show whether localisation helps repair.}
+\label{tab:repair}
+\end{table*}
