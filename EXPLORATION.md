@@ -32,6 +32,8 @@ Strict function Acc@10, Qwen3 hybrid, no-think, 485 tasks:
 
 This motivated H2 (the gain depends on size) and H3 (4B-ET vs 32B-G, here 0.309 vs 0.320). SC1–SC7 then repeated this with greedy + 4 seeds on Verified (Colab A100); those runs are also development data.
 
+**Graph expansions are rarely chained** (`results/exploration/chaining/`). In the greedy T and ET runs on all 500 Verified tasks, an episode contains a `graph_neighbors` call on a node returned by the previous `graph_neighbors` call in 11.2% of Qwen3-4B-Instruct-2507 episodes, 12.5% of Qwen3-8B episodes and 0.7% of Qwen3-32B episodes (1,000 episodes each); 41% of Qwen3-8B's later calls re-expand the entity it just expanded. The graph tool is used as a lookup, not as a walk.
+
 ## 3. Power analysis (why 4 seeds and 500 tasks)
 - Noise decomposition after Wang (2025), from paired T = 0.7 seed runs: 70–90% of the variance of a per-task arm difference is run-to-run noise. Averaging over seeds therefore pays off.
 - Minimum detectable effect (80% power, two-sided α = 0.05) on 485 tasks, from 1 to 5 runs per arm: about 0.056 → 0.033 (Gemma E4B, T − G) and 0.082 → 0.055 (Qwen3-8B, T − G, from 156 tasks).
