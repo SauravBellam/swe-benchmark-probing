@@ -1,0 +1,67 @@
+{
+ "definition": "share of T/ET episodes with a graph_neighbors call whose entity was returned by the previous graph_neighbors call (re-expanding the same entity does not count)",
+ "all_500_tasks": {
+  "Qwen3-4B": {
+   "episodes_T_ET": 1000,
+   "tasks": 500,
+   "episodes_with_a_graph_neighbors_call": 0.848,
+   "chained_episodes": 112,
+   "chained_share_T_ET": 0.112,
+   "chained_share_T": 0.138,
+   "chained_share_ET": 0.086,
+   "graph_neighbors_calls": 1237,
+   "share_of_calls_with_hops_2": 0.544,
+   "share_of_later_calls_re_expanding_the_same_entity": 0.08
+  },
+  "Qwen3-8B": {
+   "episodes_T_ET": 1000,
+   "tasks": 500,
+   "episodes_with_a_graph_neighbors_call": 0.828,
+   "chained_episodes": 125,
+   "chained_share_T_ET": 0.125,
+   "chained_share_T": 0.16,
+   "chained_share_ET": 0.09,
+   "graph_neighbors_calls": 2099,
+   "share_of_calls_with_hops_2": 0.852,
+   "share_of_later_calls_re_expanding_the_same_entity": 0.411
+  },
+  "Qwen3-32B": {
+   "episodes_T_ET": 1000,
+   "tasks": 500,
+   "episodes_with_a_graph_neighbors_call": 0.229,
+   "chained_episodes": 7,
+   "chained_share_T_ET": 0.007,
+   "chained_share_T": 0.01,
+   "chained_share_ET": 0.004,
+   "graph_neighbors_calls": 263,
+   "share_of_calls_with_hops_2": 0.0,
+   "share_of_later_calls_re_expanding_the_same_entity": 0.0
+  }
+ },
+ "subset_160_tasks": {
+  "Qwen3-4B": {
+   "episodes_T_ET": 320,
+   "tasks": 160,
+   "episodes_with_a_graph_neighbors_call": 0.856,
+   "chained_episodes": 40,
+   "chained_share_T_ET": 0.125,
+   "chained_share_T": 0.156,
+   "chained_share_ET": 0.094,
+   "graph_neighbors_calls": 396,
+   "share_of_calls_with_hops_2": 0.568,
+   "share_of_later_calls_re_expanding_the_same_entity": 0.09
+  },
+  "Qwen3-8B": {
+   "episodes_T_ET": 320,
+   "tasks": 160,
+   "episodes_with_a_graph_neighbors_call": 0.828,
+   "chained_episodes": 43,
+   "chained_share_T_ET": 0.134,
+   "chained_share_T": 0.188,
+   "chained_share_ET": 0.081,
+   "graph_neighbors_calls": 695,
+   "share_of_calls_with_hops_2": 0.872,
+   "share_of_later_calls_re_expanding_the_same_entity": 0.437
+  }
+ }
+}
