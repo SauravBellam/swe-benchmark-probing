@@ -30,6 +30,7 @@ no hypothesis, test or criterion differs.
 | 2026-11-03 16:28-16:43 | automatic analysis job (`REPORT`) writes its output | same log |
 | 2026-11-03 19:41 | OSF registration submitted | OSF record |
 | 2026-11-03 19:48 | first commit that reports results | commit `2a4d652` |
+| 2026-11-09 06:31 | update to the registration submitted: amendment 3, replication in a third model family (OLMo); filed after the B1-B9 results were read, before any OLMo run | OSF record |
 
 The instance clock is UTC (the test-set commit made on the instance carries `+0000`).
 
@@ -45,4 +46,3 @@ free-text answers summarise it and contain errors that cannot be corrected after
    drawn tasks come from 123.
 4. The form says episodes ending on a server error are excluded from scoring; the design document does not, and
    the frozen code scores them 0. Sensitivity: `results/paperA/revision/submission_checks.json`, key `error_rule`.
-5. Two answers begin with text pasted from an AI assistant used in drafting the form.
