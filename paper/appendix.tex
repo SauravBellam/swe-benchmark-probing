@@ -14,20 +14,18 @@ UTC, 2026 & Event \\
 1 Nov 19:26 & Secondary analyses, post-release tasks and shell harness added to the design during the main runs \\
 3 Nov 16:28 & Last block of the main runs ends \\
 3 Nov 16:28--16:43 & Automatic analysis job writes its output \\
-3 Nov 19:41 & Copy of the design document deposited on OSF \\
-3 Nov 19:48 & First commit that reports results \\
 4 Nov & Post-release and shell-harness runs analyzed; hardware check and a companion probing study withdrawn \\
 3--6 Nov & Injection and masking runs designed after the main results were read; plan committed 6 Nov, then run \\
 6--9 Nov & Post hoc analyses and runs; hand-coded failure taxonomy dropped \\
-9 Nov & Design for a replication in a third model family deposited on OSF (not yet run) \\
+9 Nov & Replication in a third model family specified (not yet run) \\
 10 Dec & Post hoc checks before submission \\
 \bottomrule
 \end{tabular}
-\caption{Timeline. Commit times are from the repository history, run times from the job log, and deposit times from OSF.}
+\caption{Timeline. Commit times are from the repository history and run times from the job log.}
 \label{tab:timeline}
 \end{table}
 
-\paragraph{What the record supports.} The design document was frozen eight hours before the test tasks were drawn. The evidence is the commit history of a repository that was private at the time; commit dates are set by the committing machine and cannot be verified independently. The OSF copy is independently dated but was deposited after the main runs and after the automatic analysis job had written its output. We therefore make no pre-registration claim (\S\ref{sec:design}).
+\paragraph{What the record supports.} The design document was frozen eight hours before the test tasks were drawn. The evidence is the commit history of a repository that was private at the time; commit dates are set by the committing machine and cannot be verified independently. We therefore make no pre-registration claim (\S\ref{sec:design}).
 
 \paragraph{Frozen text.} Byte-identical copies of the frozen design document and of the failure codebook are in the anonymized repository under \code{design\_freeze/}, with their MD5 checksums ({\footnotesize\code{7412f59d5e1cc7be0f8369d57360d9f2}} and {\footnotesize\code{648973e1431aada171ec903e598f0c24}}) and the commit record for the period of the study. The anonymized mirror shows files, not history; the public repository, whose history carries the commit dates above, will be linked after review.
 
@@ -106,11 +104,10 @@ Activation patching on the injected first turn (clean: the injected gold line; c
 \item \textbf{28 Oct 2026}, before any data: H4 and the placebo arm added; refrozen.
 \item \textbf{29--31 Oct}, before any data: platform changed to one GPU; a tool-output probe drafted and withdrawn; refrozen as the design tested here.
 \item \textbf{1 Nov}: secondary analyses (exposure decomposition, post-release tasks, shell harness, failure taxonomy) added to the design while the main runs were in progress, two days before the analysis job ran; post-release task set collected (41,736 merged pull requests screened to 5,221 eligible; 300 drawn).
-\item \textbf{3 Nov}: a copy of the design document deposited on OSF after the main runs and the automatic analysis job had finished (Table~\ref{tab:timeline}); the study is not presented as pre-registered.
 \item \textbf{4 Nov}: hardware-equivalence check not run (author decision after the results); companion probing study withdrawn. The shell harness logged exposure only from \code{path:LINE} references, so no decomposition is reported for it, and the exposure re-detection of \S\ref{sec:general} is post hoc.
 \item \textbf{6 Nov}: the injection and masking runs, first drafted as an amendment to the design, were run as planned analyses outside it, on an AMD MI350X (the intended GPUs were unavailable). Patching pilot thresholds were fixed before the pilot; Gemma patching failed its gate.
 \item \textbf{6--9 Nov}: post hoc analyses and runs (file-level H1, H2 and H4; the full set against the embedding set; cross-vendor comparison; corrected head ablation; 60-step run; repair check). Hand coding of the failure taxonomy dropped (author decision). The frozen overflow detector was found not to fire, and episode endings were relabeled from the raw logs.
-\item \textbf{9 Nov}: the design for a replication in a third model family (Olmo~3 7B and 32B) was deposited on OSF after the results above were read and before any Olmo run; it has not been run. The injection runs at Qwen3-14B are planned.
+\item \textbf{9 Nov}: the design for a replication in a third model family (Olmo~3 7B and 32B) was specified after the results above were read and before any Olmo run; it has not been run. The injection runs at Qwen3-14B are planned.
 \item \textbf{10 Dec}: post hoc checks before submission: the H3 split by task sample; 90\% CIs of the FP8 control; seed-to-seed spread of the gain; valid-entry share by tool set, placebo included; file-level and strict injection effects; sensitivity to excluding error-ended episodes instead of scoring them 0; the planned slope of the injection effect not reported as a rate. No pre-specified test or criterion changed.
 \end{itemize}
 
