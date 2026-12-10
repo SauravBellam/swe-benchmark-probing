@@ -3,7 +3,7 @@
 %   python paper/scripts/make_tables.py && python paper/scripts/make_figures.py
 %   cd paper && latexmk -pdf main
 \documentclass[11pt,a4paper]{article}
-\usepackage[review]{acl}
+\ifdefined\preprintversion\usepackage[preprint]{acl}\else\usepackage[review]{acl}\fi
 \usepackage{times}
 \usepackage{latexsym}
 \usepackage[T1]{fontenc}
@@ -16,12 +16,22 @@
 \input{numbers}
 \newcommand{\code}[1]{\texttt{#1}}
 \newcommand{\G}{G}
-% Review version: the repository link is the anonymized mirror, which shows files but not commit history.
-% Camera-ready: replace \repolink with the public GitHub URL, whose history carries the commit dates cited in Appendix A.
-\newcommand{\repolink}{\url{https://anonymous.4open.science/r/swe-benchmark-probing-21B6/}}
+% Two builds from one source. main.tex alone gives the anonymous review version (anonymized mirror, which shows files
+% but not commit history). arxiv.tex defines \preprintversion first and gives the named preprint; the author block and
+% the public repository link come from preprint_identity.tex, which is kept out of this repository.
+\ifdefined\preprintversion
+  \input{preprint_identity}% not in the repository: defines \repolink, \repoword and \preprintauthor
+\else
+  \newcommand{\repolink}{\url{https://anonymous.4open.science/r/swe-benchmark-probing-21B6/}}
+  \newcommand{\repoword}{anonymized repository}
+\fi
 
 \title{How Much Do Structural Tools Help Small Coding Agents?\\A Placebo-Controlled Scale Study of Code Localization}
+\ifdefined\preprintversion
+\author{\preprintauthor}
+\else
 \author{Anonymous ACL submission}
+\fi
 
 \begin{document}
 \maketitle
@@ -40,7 +50,7 @@ The results are mixed. The full tool set raises function-level accuracy by 6 to 
 We contribute a placebo-controlled size sweep of structural-tool benefit with claim criteria specified in advance; an injection and masking design for asking whether a shown answer is used, with a caution about what it measures; and the released harness, design document, per-episode results and analysis code.
 
 \section{Related work}
-\paragraph{Structural tools for localization.} LocAgent gives an agent a code graph and reports its tool ablation on one fine-tuned 7B model \citep{chen2025locagent}. Later localizers differ mainly in how structure reaches the model: through iterative graph search or knowledge graphs \citep{jiang2025cosil,yu2025orcaloca,yang2025kgcompass,hu2026larger}; through retrieval that is concept-based, semantic, file-centered or structure-aware \citep{wang2025repolens,wei2026semnav,chai2026reponav,chaudhari2026spider}, or served from one multi-view runtime \citep{yu2026codenib}; or through training the agent to use its tools \citep{ma2025tooltrain,wang2026memory}. These papers evaluate their own systems. Our question is how the benefit an untrained model draws from fixed tools varies with its size. Several studies question the premise itself. Static structure may help mostly by making navigation reproducible, with a localization gain of about two points \citep{lin2026anchoring}; an entity-only index with relations materialized at inference may suffice \citep{ding2026thousand}; a terminal-only agent trained with reinforcement learning competes with graph-tool scaffolds \citep{sutawika2026codescout}; and, with no LLM in the loop, diffusion over a released code graph ranks gold functions below keyword search while embedding the issue text helps \citep{shahzad2026structure}. Agents offload work to tools such as grep as tasks grow \citep{balepur2026code}, read more context without turning it into structure \citep{li2026repomirage}, and localize files well while line-level coverage lags \citep{zhang2026sweexplore}.
+\paragraph{Structural tools for localization.} LocAgent gives an agent a code graph and reports its tool ablation on one fine-tuned 7B model \citep{chen2025locagent}. Later localizers differ mainly in how structure reaches the model: through guided search over the code base or its graph \citep{jiang2025cosil,yu2025orcaloca,hu2026larger} or through knowledge graphs \citep{yang2025kgcompass}; through retrieval that is concept-based, semantic, file-centered or structure-aware \citep{wang2025repolens,wei2026semnav,chai2026reponav,chaudhari2026spider}, or served from one multi-view runtime \citep{yu2026codenib}; or through training the agent to use its tools \citep{ma2025tooltrain} or giving it a long-term memory of the repository \citep{wang2026memory}. These papers evaluate their own systems. Our question is how the benefit an untrained model draws from fixed tools varies with its size. Several studies question the premise itself. Static structure may help mostly by making navigation reproducible, with a localization gain of about two points \citep{lin2026anchoring}; an entity-only index with relations materialized at inference may suffice \citep{ding2026thousand}; a terminal-only agent trained with reinforcement learning competes with graph-tool scaffolds \citep{sutawika2026codescout}; and, with no LLM in the loop, diffusion over a released code graph ranks gold functions below keyword search while embedding the issue text helps \citep{shahzad2026structure}. Agents offload work to tools such as grep as tasks grow \citep{balepur2026code}, read more context without turning it into structure \citep{li2026repomirage}, and localize files well while line-level coverage lags \citep{zhang2026sweexplore}.
 
 \paragraph{Model size and tool use.} For an untrained 1.7B model, semantic search roughly doubles file-level F1 but lowers function-level F1, and the proposed remedy is fine-tuning \citep{lasbordes2026small}. Localizations that SemNav produces with a 4B model raise the resolution rate of a 35B repair model by more than that of a 4B one \citep{wei2026semnav}. Aggregate retrieval lift and the effect of actually using a retrieved skill diverge \citep{cho2026skill}, and in question answering an unnecessary tool lowers answer rates in a way that does not track scale \citep{paturi2026tools}. Matched designs that vary only what a tool returns show that misleading output can be worse than none \citep{zhang2026blindly}, and a placebo design has been applied to test-guided repair \citep{jha2026placebo}.
 
@@ -76,7 +86,7 @@ H1. Each tool set helps each model & Gain over grep-only for 9 models $\times$ 3
 
 \paragraph{Hypotheses and checks.} Table~\ref{tab:claims} states the four hypotheses with their pre-specified criteria. H2 also has a pre-specified replication in Gemma~4 (E2B and E4B against 12B) and a secondary logistic model with task-clustered errors \citep{liang1986}. The pre-specified checks are a memorization flag (accuracy without repository access above half of grep-only accuracy), H1 without tasks whose issue names a gold function, H1 on episodes with at least one valid entry, H3 under two paraphrased prompts, the gain with thinking on, and the FP8 control. A pre-specified hardware-equivalence check was not run.
 
-\paragraph{What was fixed in advance.} The hypotheses, tool sets, metrics, tests, corrections, sample sizes and criteria were written in a design document that was frozen in a repository commit on 31 October 2026. The test tasks were drawn on 1 November (Appendix~\ref{app:reg} gives the timeline in UTC). The evidence for this order is the repository's commit record. Commit dates are set by the committing machine, and the repository was private at the time, so the order cannot be verified independently. The design document, with its log of later changes, is in the anonymized repository. We use three labels. \emph{Pre-specified} covers H1--H4, their checks, and secondary analyses added to the design document while the main runs were in progress, two days before the analysis job ran; these carry intervals but no claims. \emph{Planned} analyses were designed and committed after the main results were read and before they were run. Everything else is \emph{post hoc}.
+\paragraph{What was fixed in advance.} The hypotheses, tool sets, metrics, tests, corrections, sample sizes and criteria were written in a design document that was frozen in a repository commit on 31 October 2026. The test tasks were drawn on 1 November (Appendix~\ref{app:reg} gives the timeline in UTC). The evidence for this order is the repository's commit record. Commit dates are set by the committing machine, and the repository was private at the time, so the order cannot be verified independently. The design document, with its log of later changes, is in the \repoword. We use three labels. \emph{Pre-specified} covers H1--H4, their checks, and secondary analyses added to the design document while the main runs were in progress, two days before the analysis job ran; these carry intervals but no claims. \emph{Planned} analyses were designed and committed after the main results were read and before they were run. Everything else is \emph{post hoc}.
 
 \input{tables/tab_h1_main}
 
@@ -155,7 +165,12 @@ Without any training for them, structural tools help small open-weight agents lo
 \section*{Ethical considerations}
 All data are public: SWE-bench (MIT license), public GitHub issues and pull requests for the post-release tasks (collected through the GitHub API, keeping only the issue text and diff), and open-weight models (Qwen3 and Gemma~4, both listed under Apache~2.0 on their model cards). No human subjects were involved. The study produces no patches that were applied anywhere. Compute and environment details are in Appendix~\ref{app:compute}.
 
-\textbf{Availability.} Code, the design document, per-episode results and the scripts that regenerate every table and figure are in the anonymized repository at \repolink.
+\textbf{Availability.} Code, the design document, per-episode results and the scripts that regenerate every table and figure are in the \repoword{} at \repolink.
+
+\ifdefined\preprintversion
+\section*{Acknowledgements}
+The GPU instances were rented from CloudRift (RTX PRO 6000, MI350X) and Google Colab (A100); the repair patches were scored on an L40S.
+\fi
 
 \bibliography{references}
 

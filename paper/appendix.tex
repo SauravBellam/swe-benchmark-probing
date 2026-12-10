@@ -26,7 +26,7 @@ UTC, 2026 & Event \\
 
 \paragraph{What the record supports.} The design document was frozen eight hours before the test tasks were drawn. The evidence is the commit history of a repository that was private at the time; commit dates are set by the committing machine and cannot be verified independently. The order of events is therefore our statement.
 
-\paragraph{Design document.} The design document (\code{DESIGN.md}) is in the anonymized repository with its log of later changes, and \code{FREEZE.md} lists the commits in Table~\ref{tab:timeline}. The anonymized mirror shows files, not history; the public repository, whose history carries the commit dates, will be linked after review.
+\paragraph{Design document.} The design document (\code{DESIGN.md}) is in the \repoword{} with its log of later changes, and \code{FREEZE.md} lists the commits in Table~\ref{tab:timeline}. \ifdefined\preprintversion The repository's history carries the commit dates.\else The anonymized mirror shows files, not history; the public repository, whose history carries the commit dates, will be linked after review.\fi
 
 \paragraph{Power and the post-release task set.} The minimum detectable effect at the strictest Holm level is 0.026--0.071 for H1 and 0.035 for H2; H3 reaches 0.8 power at the development estimate only with the 750 extra tasks. Each post-release task is a pull request with exactly one closing issue opened in the collection window. Of the 215 SWE-bench-Live Python repositories screened, 155 had an eligible pull request, and the 300 drawn tasks come from 123 of them.
 

@@ -11,3 +11,14 @@ paper/*.blg
 paper/*.fls
 paper/*.fdb_latexmk
 paper/*.synctex.gz
+
+# named preprint build: identity and outputs stay out of the repository
+paper/preprint_identity.tex
+paper/arxiv.pdf
+paper/arxiv.bbl
+paper/arxiv.aux
+paper/arxiv.log
+paper/arxiv.blg
+paper/arxiv.out
+paper/arxiv.fls
+paper/arxiv.fdb_latexmk

@@ -23,8 +23,8 @@ Hongzheng Chai, Jiakun Li, Hongyue Yu, and Yuan Yuan. 2026.
 
 \bibitem[{Chaudhari et~al.(2026)Chaudhari, Jacob, Cao, Rashid, Goswami, and
   Bock}]{chaudhari2026spider}
-Shravan Chaudhari, Rahul~Thomas Jacob, Jiajun Cao, Shihab Rashid, Mononito
-  Goswami, and Christian Bock. 2026.
+Shravan~S Chaudhari, Rahul~Thomas Jacob, Jiajun Cao, Muhammad~Shihab Rashid,
+  Mononito Goswami, and Christian Bock. 2026.
 \newblock \href {https://aclanthology.org/2026.emnlp-main.1938} {{SpIDER}:
   Spatially informed dense embedding retrieval for software issue
   localization}.
@@ -186,7 +186,8 @@ Kung-Yee Liang and Scott~L. Zeger. 1986.
 Zhihao Lin, Mingyi Zhou, Yizhuo Yang, and Li~Li. 2026.
 \newblock \href {https://doi.org/10.1145/3832115} {How much static structure do
   code agents need? {A} study of deterministic anchoring}.
-\newblock \emph{Proceedings of the ACM on Software Engineering (ISSTA)}.
+\newblock \emph{Proceedings of the ACM on Software Engineering},
+  3(ISSTA):550--571.
 
 \bibitem[{Ma et~al.(2025)Ma, Peng, Zeng, Gao, Zou, and Xie}]{ma2025tooltrain}
 Zexiong Ma, Chao Peng, Qunhong Zeng, Pengfei Gao, Yanzhen Zou, and Bing Xie.
@@ -202,11 +203,11 @@ Juan~Francisco Mandujano~Reyes. 2026.
 
 \bibitem[{Melo et~al.(2026)Melo, Catarino, Mamede, Pasareanu, and
   Abreu}]{melo2026models}
-Rui Melo, Andre Catarino, Claudia Mamede, Corina Pasareanu, and Rui Abreu.
+Rui Melo, Andre Catarino, Claudia Mamede, Corina~S. Pasareanu, and Rui Abreu.
   2026.
 \newblock \href {https://aclanthology.org/2026.findings-emnlp.1252} {When
-  models know but can't linearly say: Relational encoding limits linear
-  vulnerability classification in code {LLMs}}.
+  models know but can't say: Relational encoding limits linear vulnerability
+  classification in code {LLMs}}.
 \newblock In \emph{Findings of the Association for Computational Linguistics:
   EMNLP 2026}, pages 26461--26497.
 
@@ -242,7 +243,7 @@ Ayesha Shahzad. 2026.
 Chia-Yi Su and Collin McMillan. 2026.
 \newblock \href {https://doi.org/10.1007/s10664-026-10853-z} {Do code {LLMs} do
   static analysis?}
-\newblock \emph{Empirical Software Engineering}.
+\newblock \emph{Empirical Software Engineering}, 31(5):116.
 
 \bibitem[{Sun and Kazakov(2026)}]{sun2026toolcall}
 Tianda Sun and Dimitar Kazakov. 2026.
