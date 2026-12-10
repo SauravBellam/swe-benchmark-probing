@@ -107,7 +107,7 @@ for t in STUDY:
                  f(et["delta"]) + ("" if et["supported"] else "$^{\\circ}$"), ci(et["ci95"]), f(N[t]["N"], sign=False), flag_s])
 write("tab_h1_main", rows,
       ["Model", "Params (B)", "G", "ET", "E$-$G", "T$-$G", "ET$-$G", "95\\% CI (ET$-$G)", "N", "Flag"], "llrrrrrlrl",
-      caption="\\textbf{H1: gain of each tool set over grep-only.} Function Acc@10 with grep, read and list only (G) and with the full tool set (ET); gains of the embedding (E), graph (T) and full sets over G (per-task paired differences, five seeds, 500 held-out tasks) with the 95\\% bootstrap CI of ET$-$G; accuracy with no repository access (N, two seeds); and the registered memorization flag (N $> 0.5\\,$G with G $\\geq 0.05$). Params: total parameters of the checkpoint in billions, which exceed the nominal size in the model's name; the Gemma counts include vision and audio towers. $^{\\circ}$: not supported after Holm correction over the 27 tests.",
+      caption="\\textbf{H1: gain of each tool set over grep-only.} Function Acc@10 with grep, read and list only (G) and with the full tool set (ET); gains of the embedding (E), graph (T) and full sets over G (per-task paired differences, five seeds, 500 held-out tasks) with the 95\\% bootstrap CI of ET$-$G; accuracy with no repository access (N, two seeds); and the pre-specified memorization flag (N $> 0.5\\,$G with G $\\geq 0.05$). Params: total parameters of the checkpoint in billions, which exceed the nominal size in the model's name; the Gemma counts include vision and audio towers. $^{\\circ}$: not supported after Holm correction over the 27 tests.",
       label="tab:h1", star=True, size="footnotesize")
 
 # ---------------------------------------------------------------- H1 all arms (appendix), canonical + the pre-registered variants
@@ -117,7 +117,7 @@ for t in STUDY:
         r = one(B["H1_canonical"], model=t, arm=a)
         rows.append([NAME[t] if a == "E" else "", a, f(r["delta"]), ci(r["ci95"]), f"{r['p_signflip']:.4f}", f"{r['p_holm']:.3f}", supp(r)])
 write("tab_h1_all", rows, ["Model", "Arm", "$\\Delta$", "95\\% CI", "$p$ (sign-flip)", "Holm $p$", "Supported"], "llrlrrc",
-      caption="\\textbf{H1, every registered test} (function Acc@10, tool arm minus G, 500 main tasks, seeds 1--5). Holm correction over the 27 tests; supported means Holm-adjusted $p<0.05$ and CI lower bound $>0$.",
+      caption="\\textbf{H1, every pre-specified test} (function Acc@10, tool arm minus G, 500 main tasks, seeds 1--5). Holm correction over the 27 tests; supported means Holm-adjusted $p<0.05$ and CI lower bound $>0$.",
       label="tab:h1all", small=False, star=True)
 
 rows = []
@@ -130,7 +130,7 @@ for t in STUDY:
     cells.append(f(r5["delta"]) + ("" if (r5["p_holm"] < 0.05 and r5["ci95"][0] > 0) else "$^{\\circ}$"))
     rows.append(cells)
 write("tab_robust", rows, ["Model", "Primary", "Strict", "Exact id", "Excl.\\ hop-0", "Valid-only", "File Acc@5"], "lrrrrrr",
-      caption="\\textbf{The ET$-$G gain under the registered sensitivity variants and the file-level metric.} Primary (with the format repair), strict (no repair), exact-id (no nesting match), hop-0 tasks excluded, episodes with a valid entry only ($n$ = tasks retained), and file Acc@5 (a registered secondary metric that id formatting cannot inflate). $^{\\circ}$: not Holm-supported within its family of 27 tests.",
+      caption="\\textbf{The ET$-$G gain under the pre-specified sensitivity variants and the file-level metric.} Primary (with the format repair), strict (no repair), exact-id (no nesting match), hop-0 tasks excluded, episodes with a valid entry only ($n$ = tasks retained), and file Acc@5 (a pre-specified secondary metric that id formatting cannot inflate). $^{\\circ}$: not Holm-supported within its family of 27 tests.",
       label="tab:robust", star=True)
 
 # ---------------------------------------------------------------- H4 placebo
@@ -157,17 +157,17 @@ FP = SC["fp8_tost"]; yn = lambda x: "yes" if x else "no"
 rows = [[a, f(B["fp8_control_14b"][a]["delta"]), ci(B["fp8_control_14b"][a]["ci95"]), ci(FP["per_arm"][a]["ci90"]), yn(FP["per_arm"][a]["equivalent_within_margin"])] for a in ("G", "E", "T", "ET")]
 g = FP["gain_ET_minus_G"]; rows.append(["ET$-$G gain", f(g["delta"]), ci(g["ci95"]), ci(g["ci90"]), yn(g["equivalent_within_margin"])])
 write("tab_fp8", rows, ["Arm", "FP8 $-$ BF16", "95\\% CI", "90\\% CI", "Inside $\\pm0.03$"], "lrllc",
-      caption="\\textbf{Precision control} (block B3): Qwen3-14B-FP8 minus Qwen3-14B (BF16), function Acc@10, seeds 1--2, per arm, and the same difference for the ET$-$G gain (" + f(g["gain_FP8"]) + " in FP8, " + f(g["gain_BF16"]) + " in BF16). The 95\\% CIs are the registered check; the 90\\% CIs against the $\\pm0.03$ margin (registered for the hardware check) are post hoc. Equivalence is shown for E and ET and is not shown for G, T or the gain.", label="tab:fp8", star=True)
+      caption="\\textbf{Precision control} (block B3): Qwen3-14B-FP8 minus Qwen3-14B (BF16), function Acc@10, seeds 1--2, per arm, and the same difference for the ET$-$G gain (" + f(g["gain_FP8"]) + " in FP8, " + f(g["gain_BF16"]) + " in BF16). The 95\\% CIs are the pre-specified check; the 90\\% CIs against the $\\pm0.03$ margin (specified for the hardware check) are post hoc. Equivalence is shown for E and ET and is not shown for G, T or the gain.", label="tab:fp8", star=True)
 H3 = B["H3"]
 HS, HW = SC["H3_split"], SC["wording"]
 def h3row(label, r): return [label, f(r["delta"]), ci(r["ci95"]), f(r["lower95_one_sided"]), yn(r["lower95_one_sided"] > -0.05), yn(r["delta"] > -0.05)]
 assert abs(HS["pooled_1250"]["delta"] - H3["delta"]) < 5e-4 and abs(HS["main_500"]["delta"] - H3["wording"]["main"]["delta"]) < 5e-4   # the recomputation agrees with the frozen analysis
 W = H3["wording"]   # rows other than the extension split are printed from the frozen analysis, so its bootstrap draws are the ones reported
 h3c = lambda label, r: [label, f(r["delta"]), ci(r["ci95"]), f(r["lower95_one_sided"])]
-rows = [h3c("1,250 tasks (registered)", H3), h3c("\\quad 500 main", W["main"]), h3c("\\quad 750 extension", HS["extension_750"]),
+rows = [h3c("1,250 tasks (primary)", H3), h3c("\\quad 500 main", W["main"]), h3c("\\quad 750 extension", HS["extension_750"]),
         h3c("\\midrule Paraphrase 1, 500 main", W["p1"]), h3c("Paraphrase 2, 500 main", W["p2"])]
 write("tab_h3", rows, ["Tasks and prompt", "$\\Delta$", "95\\% CI", "Bound"], "lrlr",
-      caption="\\textbf{H3.} Qwen3-4B with the full tool set minus Qwen3-32B with grep only, function Acc@10, five seeds. Bound: one-sided 95\\% lower bound; non-inferiority requires it to exceed $-0.05$ on the first row. The registered wording condition is that $\\Delta$ stay above $-0.05$ under both paraphrases, which it does. The main/extension split is post hoc.", label="tab:h3", size="footnotesize", sep=3)
+      caption="\\textbf{H3.} Qwen3-4B with the full tool set minus Qwen3-32B with grep only, function Acc@10, five seeds. Bound: one-sided 95\\% lower bound; non-inferiority requires it to exceed $-0.05$ on the first row. The pre-specified wording condition is that $\\Delta$ stay above $-0.05$ under both paraphrases, which it does. The main/extension split is post hoc.", label="tab:h3", size="footnotesize", sep=3)
 
 # ---------------------------------------------------------------- descriptive by size and arm (appendix)
 rows = []
@@ -197,7 +197,7 @@ for t in STUDY:
         r = one(RV["A_file_level"]["H1"], model=t, arm=a)
         rows.append([NAME[t] if a == "E" else "", a, f(r["delta"]), ci(r["ci95"]), f"{r['p_holm']:.3f}", "\\checkmark" if (r["p_holm"] < 0.05 and r["ci95"][0] > 0) else "--"])
 write("tab_file5_all", rows, ["Model", "Arm", "$\\Delta$ file Acc@5", "95\\% CI", "Holm $p$", "Supported"], "llrlrc",
-      caption="\\textbf{H1 on file Acc@5} (registered secondary metric; outside the registered Holm family, Holm over its own 27 tests).", label="tab:file5all", small=False, star=True)
+      caption="\\textbf{H1 on file Acc@5} (pre-specified secondary metric; outside the primary Holm family, Holm over its own 27 tests).", label="tab:file5all", small=False, star=True)
 rows = []
 for r in RV["A_file_level"]["H4_ET_minus_PL"]:
     rows.append([NAME[r["model"]], f(r["delta"]), ci(r["ci95"]), f"{r['p_holm']:.4f}"])
@@ -219,7 +219,7 @@ for r in RV["C_cross_vendor"]["strict"]:
     r5 = one(RV["C_cross_vendor"]["file5"], model=r["model"])
     rows.append([NAME[r["model"]], f(r["delta"]), ci(r["ci90"]), "yes" if r["equivalent"] else "no", f(r5["delta"]), ci(r5["ci90"]), "yes" if r5["equivalent"] else "no"])
 write("tab_xvendor", rows, ["Model", "$\\Delta$ strict", "90\\% CI", "$\\pm0.03$", "$\\Delta$ file Acc@5", "90\\% CI", "$\\pm0.03$"], "lrlcrlc",
-      caption="\\textbf{Cross-vendor reproduction of arm ET} (post hoc; not the registered A100 check): block M on an AMD MI350X (ROCm build of vLLM 0.32.0) minus B1 on an NVIDIA RTX PRO 6000 (CUDA), seeds 1--3, per-task paired, 90\\% CI against the registered equivalence margin of $\\pm0.03$.",
+      caption="\\textbf{Cross-vendor reproduction of arm ET} (post hoc; not the pre-specified A100 check): block M on an AMD MI350X (ROCm build of vLLM 0.32.0) minus B1 on an NVIDIA RTX PRO 6000 (CUDA), seeds 1--3, per-task paired, 90\\% CI against the pre-specified equivalence margin of $\\pm0.03$.",
       label="tab:xvendor", star=True)
 
 # ---------------------------------------------------------------- injection and masking runs, block M (main)
@@ -231,7 +231,7 @@ for t in MODELS_M:
                  f(r["M1_exposure_effect"]["delta"]) + " " + ci(r["M1_exposure_effect"]["ci95"]), f(i["file5"]["delta"]) + " " + ci(i["file5"]["ci95"]),
                  pct(i["lineno_share_GI"], 0), f(r["M2_masking_ET_minus_ETM"]["delta"]) + " " + ci(r["M2_masking_ET_minus_ETM"]["ci95"])])
 write("tab_mech", rows, ["Model", "Exp.\\ G", "Exp.\\ ET", "Injection (function)", "Injection (file)", "Line no.", "Masking"], "lrrllrl",
-      caption="\\textbf{Injection and masking (planned after the main results; not registered; 500 main tasks, three seeds).} Exp.: exposure, the share of episodes in which tool output showed every gold function, with grep only (G) and with the full set (ET). Injection: function Acc@10 and file Acc@5 when a scripted first grep shows the gold functions' definition lines among distractors (GI), minus accuracy when the same grep shows only distractors (GIP), with 95\\% CIs. Line no.: percentage of GI episodes that submit a line number in place of a qualified name. Masking: function Acc@10 with the full tool set minus the same tools with every line that shows a gold function replaced by a random one (ETM). The file-level injection effect and the line-number share are post hoc.",
+      caption="\\textbf{Injection and masking (planned after the main results were read; 500 main tasks, three seeds).} Exp.: exposure, the share of episodes in which tool output showed every gold function, with grep only (G) and with the full set (ET). Injection: function Acc@10 and file Acc@5 when a scripted first grep shows the gold functions' definition lines among distractors (GI), minus accuracy when the same grep shows only distractors (GIP), with 95\\% CIs. Line no.: percentage of GI episodes that submit a line number in place of a qualified name. Masking: function Acc@10 with the full tool set minus the same tools with every line that shows a gold function replaced by a random one (ETM). The file-level injection effect and the line-number share are post hoc.",
       label="tab:mech", star=True, size="footnotesize", sep=3)
 
 rows = []
@@ -294,7 +294,7 @@ rows += [["\\midrule \\multicolumn{4}{l}{\\emph{Main tasks, shell harness}}"]]
 rows += [["\\quad " + NAME[t].replace(" (FP8)", ""), f(S3[t]["SET_minus_SG"]["delta"]), ci(S3[t]["SET_minus_SG"]["ci95"]), f(S3[t]["ET_minus_G_same_seeds"]["delta"])] for t in ("qwen3-4b", "qwen3-32b-fp8")]
 body = "\n".join((r[0] + " \\\\") if len(r) == 1 else (" & ".join(r) + " \\\\") for r in rows)
 open(os.path.join(OUT, "tab_gen.tex"), "w").write("\\begin{table}[t]\n\\centering\n\\footnotesize\n\\setlength{\\tabcolsep}{4pt}\n\\begin{tabular}{lrlr}\n\\toprule\nSetting and model & Gain & 95\\% CI & Main \\\\\n\\midrule\n" + body +
-    "\n\\bottomrule\n\\end{tabular}\n\\caption{\\textbf{Generalization (registered secondary analyses).} Gain on function Acc@10 from adding the structural tools to the harness's own search tools, five seeds. Top: 300 tasks created after every model's release. Bottom: the same tools offered as shell commands. Main: the corresponding gain in the main runs.}\n\\label{tab:gen}\n\\end{table}\n")
+    "\n\\bottomrule\n\\end{tabular}\n\\caption{\\textbf{Generalization (pre-specified secondary analyses).} Gain on function Acc@10 from adding the structural tools to the harness's own search tools, five seeds. Top: 300 tasks created after every model's release. Bottom: the same tools offered as shell commands. Main: the corresponding gain in the main runs.}\n\\label{tab:gen}\n\\end{table}\n")
 
 # ---------------------------------------------------------------- valid-entry share by arm, placebo included (appendix; post hoc)
 VS = SC["valid_share"]
@@ -311,7 +311,7 @@ for key, label in (("identified", "Excluded, identified subset"), ("wide", "Excl
     r = ER["sets"][key]
     rows.append(errrow(label, f"{r['excluded_B1']:,}", r["H1_supported"], r["H1"]["qwen3-32b-fp8"]["ET"], r["H2_qwen3"]["lower95_one_sided"], r["H3_pooled_1250"]["lower95_one_sided"], r["H4_supported"]))
 write("tab_errrule", rows, ["Error-ended episodes", "$n$", "H1 (of 27)", "Qwen3-32B ET$-$G", "Holm $p$", "H2 bound", "H3 bound", "H4 (of 9)"], "lrrlrrrr",
-      caption="\\textbf{Sensitivity to the scoring of episodes that ended on a server error} (post hoc). The frozen analysis scores them 0; the registration form's summary says they are excluded. The released per-episode table cannot mark all " + f"{ER['n_error_endings_B1_from_raw_logs']:,}" + " such endings in the main runs, so two sets bracket them: episodes with no submission and no step-cap flag (a subset), and those plus every capped episode with at least 28,000 tokens (a superset). $n$: episodes removed from the main runs. Under exclusion the Qwen3-32B full-set test passes; H2, H3 and H4 keep their outcomes.",
+      caption="\\textbf{Sensitivity to the scoring of episodes that ended on a server error} (post hoc). The frozen analysis scores them 0, a choice the design document does not state; excluding them is the alternative. The released per-episode table cannot mark all " + f"{ER['n_error_endings_B1_from_raw_logs']:,}" + " such endings in the main runs, so two sets bracket them: episodes with no submission and no step-cap flag (a subset), and those plus every capped episode with at least 28,000 tokens (a superset). $n$: episodes removed from the main runs. Under exclusion the Qwen3-32B full-set test passes; H2, H3 and H4 keep their outcomes.",
       label="tab:errrule", star=True, size="footnotesize", sep=3)
 
 # ---------------------------------------------------------------- inline macros
@@ -356,20 +356,20 @@ mac("nEpisodesAll", f"{B['n_episodes'] + 13500 + 1800 + 10000 + 30000 + 2000:,}"
 mac("nEpisodesNoPostHoc", f"{B['n_episodes'] + 13500 + 1800 + 10000 + 30000:,}")
 # ---------------------------------------------------------------- episodes per block (appendix)
 rows = [[r["block"], r["content"].replace("x", "$\\times$"), str(r["tasks"]), str(r["seeds"]), f"{r['episodes']:,}"] for r in SC["blocks"]]
-rows.append(["\\midrule B1--B7", "registered study", "", "", f"{SC['n_episodes']:,}"])
+rows.append(["\\midrule B1--B7", "pre-specified study", "", "", f"{SC['n_episodes']:,}"])
 extra = [("B8", "S2: post-release tasks; 3 models; G, PL, ET", 300, 5, 13500), ("B8N", "S2: arm N on the post-release tasks; 3 models", 300, 2, 1800),
-         ("B9", "S3: shell harness; Qwen3-4B and 32B; SG, SET", 500, 5, 10000), ("M", "injection and masking (planned, not registered): 5 models; GI, GIP, ETM, ET", 500, 3, 30000),
+         ("B9", "S3: shell harness; Qwen3-4B and 32B; SG, SET", 500, 5, 10000), ("M", "injection and masking (planned): 5 models; GI, GIP, ETM, ET", 500, 3, 30000),
          ("F1", "post hoc: Gemma 4 12B, 60-step cap; G, ET", 500, 2, 2000)]
 rows += [[b, c, str(t), str(sd), f"{n:,}"] for b, c, t, sd, n in extra]
 rows.append(["\\midrule all", "", "", "", f"{SC['n_episodes'] + sum(e[4] for e in extra):,}"])
 write("tab_blocks", rows, ["Block", "Content", "Tasks", "Seeds", "Episodes"], "llrrr",
-      caption="\\textbf{Episodes per block.} B1--B7 are the registered study, B8--B9 its registered amendment (secondary analyses), M the planned but unregistered injection and masking runs, and F1 a post hoc run.", label="tab:blocks", star=True)
+      caption="\\textbf{Episodes per block.} B1--B7 are the pre-specified study, B8--B9 the secondary analyses added to the design during the main runs, M the planned injection and masking runs, and F1 a post hoc run.", label="tab:blocks", star=True)
 
 # ---------------------------------------------------------------- S1 decomposition (appendix; frozen secondary analysis)
 S1 = SEC["S1_exposure_uptake"]["ET_minus_G"]["per_model"]
 rows = [[NAME[t], f(S1[t]["total"])] + [f(S1[t][k]["est"]) + " " + ci(S1[t][k]["ci95"]) for k in ("exposure", "uptake", "unexposed")] for t in STUDY]
 write("tab_s1", rows, ["Model", "ET$-$G", "Exposure term", "Uptake term", "Unexposed term"], "lrlll",
-      caption="\\textbf{S1 (registered secondary analysis): the ET$-$G gain split into an exposure term} (the tools show every gold function more often), \\textbf{an uptake term} (the model submits it more often once shown) \\textbf{and an unexposed term.} Canonical Acc@10, 500 main tasks, seeds 1--5; the split conditions on a post-treatment variable and is descriptive. From Qwen3-14B to Qwen3-32B the exposure term barely moves and the uptake term disappears.", label="tab:s1", star=True)
+      caption="\\textbf{S1 (pre-specified secondary analysis): the ET$-$G gain split into an exposure term} (the tools show every gold function more often), \\textbf{an uptake term} (the model submits it more often once shown) \\textbf{and an unexposed term.} Canonical Acc@10, 500 main tasks, seeds 1--5; the split conditions on a post-treatment variable and is descriptive. From Qwen3-14B to Qwen3-32B the exposure term barely moves and the uptake term disappears.", label="tab:s1", star=True)
 
 # ---------------------------------------------------------------- development set (appendix; exploratory)
 DN = dict(NAME); DN["qwen3-14b-fp8"] = "Qwen3-14B-FP8"

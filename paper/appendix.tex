@@ -1,39 +1,37 @@
-\section{Registration: timeline, registered text and form errors}\label{app:reg}
+\section{Design freeze: timeline and record}\label{app:reg}
 
 \begin{table}[h]
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}p{0.27\columnwidth}p{0.68\columnwidth}@{}}
 \toprule
-Time (UTC, 2026) & Event \\
+UTC, 2026 & Event \\
 \midrule
-28 Oct 20:41 & Design frozen in a commit (first version) \\
+28 Oct 20:41 & Design document frozen in a commit (first version) \\
 28 Oct 21:05 & H4 and the placebo arm added; refrozen \\
-31 Oct 20:09 & Refrozen for a one-GPU platform; this is the registered design \\
+31 Oct 20:09 & Refrozen for a one-GPU platform; this is the design tested here \\
 1 Nov 04:16 & Test tasks drawn and committed; first episode starts \\
-1 Nov 19:26 & Amendment committed during the main runs: secondary analyses, post-release tasks, shell harness \\
+1 Nov 19:26 & Secondary analyses, post-release tasks and shell harness added to the design during the main runs \\
 3 Nov 16:28 & Last block of the main runs ends \\
 3 Nov 16:28--16:43 & Automatic analysis job writes its output \\
-3 Nov 19:41 & OSF registration submitted (design and amendment as one registration) \\
+3 Nov 19:41 & Copy of the design document deposited on OSF \\
 3 Nov 19:48 & First commit that reports results \\
 4 Nov & Post-release and shell-harness runs analyzed; hardware check and a companion probing study withdrawn \\
 3--6 Nov & Injection and masking runs designed after the main results were read; plan committed 6 Nov, then run \\
 6--9 Nov & Post hoc analyses and runs; hand-coded failure taxonomy dropped \\
-9 Nov 06:31 & Update to the registration submitted: replication in a third model family (not yet run) \\
+9 Nov & Design for a replication in a third model family deposited on OSF (not yet run) \\
 10 Dec & Post hoc checks before submission \\
 \bottomrule
 \end{tabular}
-\caption{Timeline. Commit times are from the repository history, run times from the job log, and the registration time from OSF.}
+\caption{Timeline. Commit times are from the repository history, run times from the job log, and deposit times from OSF.}
 \label{tab:timeline}
 \end{table}
 
-\paragraph{What precedes what.} The design was frozen before the test tasks were drawn, but in a private repository, so the freeze is not an independent timestamp. The registration is independent and was submitted about three hours after the automatic analysis job had written its output. That we did not open the output before submitting the registration is our statement.
+\paragraph{What the record supports.} The design document was frozen eight hours before the test tasks were drawn. The evidence is the commit history of a repository that was private at the time; commit dates are set by the committing machine and cannot be verified independently. The OSF copy is independently dated but was deposited after the main runs and after the automatic analysis job had written its output. We therefore make no pre-registration claim (\S\ref{sec:design}).
 
-\paragraph{Registered text.} The registration attaches a design document that reproduces two repository files. Byte-identical copies are in the anonymized repository under \code{registration/}. Their MD5 checksums, printed in the registered document, are {\footnotesize\code{7412f59d5e1cc7be0f8369d57360d9f2}} and {\footnotesize\code{648973e1431aada171ec903e598f0c24}}. The registered document's SHA-256 begins {\footnotesize\code{9c24eee422b635c3}}; the full value is in the repository. The registration URL will be added after review, since the registration names its author.
+\paragraph{Frozen text.} Byte-identical copies of the frozen design document and of the failure codebook are in the anonymized repository under \code{design\_freeze/}, with their MD5 checksums ({\footnotesize\code{7412f59d5e1cc7be0f8369d57360d9f2}} and {\footnotesize\code{648973e1431aada171ec903e598f0c24}}) and the commit record for the period of the study. The anonymized mirror shows files, not history; the public repository, whose history carries the commit dates above, will be linked after review.
 
-\paragraph{Errors in the registration form.} The registration consists of a form and the attached design document. The design document is the frozen text. The form's free-text answers summarize it and contain errors, which we list because a registration cannot be edited. (i) The data-status field selects ``data does not yet exist''; the main runs had finished, as another answer on the same form states. (ii) One answer describes the first run as on ``500 verified'' SWE-bench tasks; the test tasks are outside Verified. (iii) The form gives 155 source repositories for the post-release tasks; 155 repositories had an eligible pull request, and the 300 drawn tasks come from 123 of them. (iv) The form says that episodes ending on a server error are excluded from scoring; the design document does not say so, and the frozen code scores them 0 (Table~\ref{tab:errrule}).
-
-\paragraph{Power and the post-release task set.} The minimum detectable effect at the strictest Holm level is 0.026--0.071 for H1 and 0.035 for H2; H3 reaches 0.8 power at the development estimate only with the 750 extra tasks. Each post-release task is a pull request with exactly one closing issue opened in the collection window. Of the 215 SWE-bench-Live Python repositories screened, 155 had an eligible pull request.
+\paragraph{Power and the post-release task set.} The minimum detectable effect at the strictest Holm level is 0.026--0.071 for H1 and 0.035 for H2; H3 reaches 0.8 power at the development estimate only with the 750 extra tasks. Each post-release task is a pull request with exactly one closing issue opened in the collection window. Of the 215 SWE-bench-Live Python repositories screened, 155 had an eligible pull request, and the 300 drawn tasks come from 123 of them.
 
 \section{Harness details}\label{app:harness}
 \paragraph{System prompt (exact).} ``You are a code localization agent. Given a GitHub issue and a Python repository, find the functions, methods or classes that must be edited to resolve the issue. Explore with the tools, then call submit once with a ranked list of locations, most likely first, each as `\code{path/to/file.py:QualifiedName}' (e.g.\ `\code{pkg/mod.py:Class.method}'), or `\code{path/to/file.py}' for module-level code. Do not write a patch.'' The user message is \code{Issue:} followed by the problem statement truncated to 6,000 characters. A turn without a tool call receives ``Use a tool, or call submit with your ranked locations.'' and the next turn requires a tool call; malformed arguments are returned as an error message; a call to a tool outside the tool set returns ``tool \emph{name} is not available''. Requests use \code{max\_tokens} 2,048 (8,192 with thinking on), temperature 0.7 and a per-request seed.
@@ -48,7 +46,7 @@ Time (UTC, 2026) & Event \\
 
 \paragraph{Metric repair.} An entry \code{path:q} that is not a node id but whose path is a file is repaired in order: (a) if \code{q} is all digits, the innermost definition enclosing line \code{q}; (b) \code{::} becomes a dot and a trailing \code{(...)} is stripped; (c) if exactly one definition in the file has short name equal to the last segment, it is used; (d) otherwise the entry is unchanged. Entry $s$ matches gold $g$ if $s=g$, $g$ starts with $s$ followed by a dot, or $s$ starts with $g$ followed by a dot. Exact-id Acc@10 removes the nesting rule; strict Acc@10 removes the repair. Only the first ten entries that contain a colon are scored at function level.
 
-\section{Registered tests in full, and their sensitivity}\label{app:prereg}
+\section{Confirmatory tests in full, and their sensitivity}\label{app:prereg}
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_arms.pdf}
@@ -69,7 +67,7 @@ The gold-shown column of Table~\ref{tab:desc} is the exposure used by the decomp
 \input{tables/tab_endings}
 
 \section{Secondary and post hoc tables}\label{app:secondary}
-Tables~\ref{tab:s1}--\ref{tab:repair} hold the registered secondary analyses and the post hoc analyses cited in the main text.
+Tables~\ref{tab:s1}--\ref{tab:repair} hold the pre-specified secondary analyses and the post hoc analyses cited in the main text.
 \input{tables/tab_s1}
 \input{tables/tab_s2}
 \input{tables/tab_s3}
@@ -106,18 +104,18 @@ Activation patching on the injected first turn (clean: the injected gold line; c
 \section{Deviations log}\label{app:dev-log}
 \begin{itemize}\setlength{\itemsep}{1pt}
 \item \textbf{28 Oct 2026}, before any data: H4 and the placebo arm added; refrozen.
-\item \textbf{29--31 Oct}, before any data: platform changed to one GPU; a tool-output probe drafted and withdrawn; refrozen as the registered design.
-\item \textbf{1 Nov}: amendment (exposure decomposition, post-release tasks, shell harness, failure taxonomy) committed while the main runs were in progress and before any output was read; post-release task set collected (41,736 merged pull requests screened to 5,221 eligible; 300 drawn).
-\item \textbf{3 Nov}: registration submitted after the main runs and the automatic analysis job had finished (Table~\ref{tab:timeline}).
+\item \textbf{29--31 Oct}, before any data: platform changed to one GPU; a tool-output probe drafted and withdrawn; refrozen as the design tested here.
+\item \textbf{1 Nov}: secondary analyses (exposure decomposition, post-release tasks, shell harness, failure taxonomy) added to the design while the main runs were in progress, two days before the analysis job ran; post-release task set collected (41,736 merged pull requests screened to 5,221 eligible; 300 drawn).
+\item \textbf{3 Nov}: a copy of the design document deposited on OSF after the main runs and the automatic analysis job had finished (Table~\ref{tab:timeline}); the study is not presented as pre-registered.
 \item \textbf{4 Nov}: hardware-equivalence check not run (author decision after the results); companion probing study withdrawn. The shell harness logged exposure only from \code{path:LINE} references, so no decomposition is reported for it, and the exposure re-detection of \S\ref{sec:general} is post hoc.
-\item \textbf{6 Nov}: an amendment that would have registered the injection and masking runs was withdrawn before registration; they ran as planned, unregistered analyses on an AMD MI350X (the intended GPUs were unavailable). Patching pilot thresholds were fixed before the pilot; Gemma patching failed its gate.
+\item \textbf{6 Nov}: the injection and masking runs, first drafted as an amendment to the design, were run as planned analyses outside it, on an AMD MI350X (the intended GPUs were unavailable). Patching pilot thresholds were fixed before the pilot; Gemma patching failed its gate.
 \item \textbf{6--9 Nov}: post hoc analyses and runs (file-level H1, H2 and H4; the full set against the embedding set; cross-vendor comparison; corrected head ablation; 60-step run; repair check). Hand coding of the failure taxonomy dropped (author decision). The frozen overflow detector was found not to fire, and episode endings were relabeled from the raw logs.
-\item \textbf{9 Nov}: an update to the registration adds a replication in a third model family (Olmo~3 7B and 32B), filed after the results above were read and before any Olmo run; it has not been run. The injection runs at Qwen3-14B are planned and not registered.
-\item \textbf{10 Dec}: post hoc checks before submission: the H3 split by task sample; 90\% CIs of the FP8 control; seed-to-seed spread of the gain; valid-entry share by tool set, placebo included; file-level and strict injection effects; sensitivity to the form's exclusion rule for error-ended episodes; the planned slope of the injection effect not reported as a rate; errors in the registration form listed (Appendix~\ref{app:reg}). No registered test, criterion or outcome changed.
+\item \textbf{9 Nov}: the design for a replication in a third model family (Olmo~3 7B and 32B) was deposited on OSF after the results above were read and before any Olmo run; it has not been run. The injection runs at Qwen3-14B are planned.
+\item \textbf{10 Dec}: post hoc checks before submission: the H3 split by task sample; 90\% CIs of the FP8 control; seed-to-seed spread of the gain; valid-entry share by tool set, placebo included; file-level and strict injection effects; sensitivity to excluding error-ended episodes instead of scoring them 0; the planned slope of the injection effect not reported as a rate. No pre-specified test or criterion changed.
 \end{itemize}
 
 \section{Compute and environment}\label{app:compute}
-Blocks B1--B7 (\nEpisodesPartOne{} episodes; Table~\ref{tab:blocks}) took 60.4 GPU-hours on one NVIDIA RTX PRO 6000 (96\,GB; driver 580.159, CUDA 13.0; vLLM 0.32.0, transformers 5.19.0, torch 2.13.0), one model at a time with 16--32 concurrent episodes, \code{--max-model-len 32768}, prefix caching, \code{--seed 0}, the hermes tool parser for Qwen3 and the gemma4 tool and reasoning parsers for Gemma~4. Blocks B8, B8N and B9 (25,300 episodes) ran on the same instance. Block~M (30,000 episodes) took 8.1 GPU-hours on one AMD MI350X (288\,GB) with the official ROCm image of vLLM 0.32.0; the patching full run took about 1.4--6.5\,s per task and model on the same card. The post hoc runs (corrected ablation, block F1 and repair-patch generation) took about 10 GPU-hours on one A100 80\,GB. In all, the study ran \nEpisodesAll{} episodes. Every job writes an environment record (library versions, GPU, model revisions, md5 of every script and input, the exact \code{vllm serve} command) and an md5 manifest of its outputs, and passes an integrity check that the result and trace key sets agree. We release the frozen design and deviations log, the registered text, the harness and analysis code with self-tests, the test-set and post-release task lists, per-episode results for every block, the development runs' episode table, and the scripts that regenerate every table and figure of this paper; the raw traces (about 3\,GB) are archived with md5 manifests.
+Blocks B1--B7 (\nEpisodesPartOne{} episodes; Table~\ref{tab:blocks}) took 60.4 GPU-hours on one NVIDIA RTX PRO 6000 (96\,GB; driver 580.159, CUDA 13.0; vLLM 0.32.0, transformers 5.19.0, torch 2.13.0), one model at a time with 16--32 concurrent episodes, \code{--max-model-len 32768}, prefix caching, \code{--seed 0}, the hermes tool parser for Qwen3 and the gemma4 tool and reasoning parsers for Gemma~4. Blocks B8, B8N and B9 (25,300 episodes) ran on the same instance. Block~M (30,000 episodes) took 8.1 GPU-hours on one AMD MI350X (288\,GB) with the official ROCm image of vLLM 0.32.0; the patching full run took about 1.4--6.5\,s per task and model on the same card. The post hoc runs (corrected ablation, block F1 and repair-patch generation) took about 10 GPU-hours on one A100 80\,GB. In all, the study ran \nEpisodesAll{} episodes. Every job writes an environment record (library versions, GPU, model revisions, md5 of every script and input, the exact \code{vllm serve} command) and an md5 manifest of its outputs, and passes an integrity check that the result and trace key sets agree. We release the frozen design document with its commit record and deviations log, the harness and analysis code with self-tests, the test-set and post-release task lists, per-episode results for every block, the development runs' episode table, and the scripts that regenerate every table and figure of this paper; the raw traces (about 3\,GB) are archived with md5 manifests.
 
 \paragraph{Seed-to-seed spread (post hoc).} For each model we compute the 500-task mean of the full-set gain separately for each of the five seeds. Its standard deviation across seeds is \seedSDmin{} to \seedSDmax{} over the nine models. Every seed gives a positive gain for \seedAllPos{} models; the exception is Gemma~4 12B.
 \input{tables/tab_blocks}

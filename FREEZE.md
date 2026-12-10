@@ -10,7 +10,7 @@
 | A, amendment 3 (replication in a third family, OLMo) | registered on OSF as an update to the registration, submitted 2026-11-09 06:31 UTC (per the OSF record) | | | waits for a larger GPU and the final code commit; no OLMo test-set episode has been run |
 | B (representation) | not frozen | | | |
 
-**Registration link.** The OSF registration link is withheld while the paper is under anonymous review and will be published here and in the paper on acceptance (or on de-anonymization). Until then the registration is identified by the commits above. Byte-identical copies of the registered text, their MD5 checksums, the SHA-256 of the registered document, the timeline in UTC and the errors in the registration form are in `registration/`.
+**Registration link.** The OSF registration link is withheld while the paper is under anonymous review and will be published here and in the paper on acceptance (or on de-anonymization). Until then the registration is identified by the commits above. Byte-identical copies of the frozen text, their MD5 checksums, the timeline in UTC and the commit record are in `design_freeze/`. **The manuscript no longer presents the study as pre-registered (DESIGN §17, 2026-12-10, third entry)**: the freeze commits are in a repository that was private at the time, and the OSF deposit postdates the main runs and the automatic analysis job.
 
 The revision analyses of 2026-11-06 to 2026-11-09 and the dropped S4 Tier-2 coding are logged in `DESIGN.md` §17; none is a registered test.
 
