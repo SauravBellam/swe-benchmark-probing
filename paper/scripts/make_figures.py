@@ -73,7 +73,7 @@ def fig_gain():
 
 
 def fig_placebo():
-    fig, ax = plt.subplots(figsize=(3.3, 3.0))
+    fig, ax = plt.subplots(figsize=(3.3, 3.45))
     y = np.arange(len(STUDY))[::-1]
     series = [("ET $-$ G (tool gain)", C1, lambda m: row(B["H1_canonical"], model=m, arm="ET"), -0.22),
               ("ET $-$ PL (information)", C2, lambda m: row(B["H4_information_vs_placebo"], model=m), 0.0),
@@ -87,12 +87,12 @@ def fig_placebo():
     for s in ("top", "right"): ax.spines[s].set_visible(False)
     ax.grid(True, axis="x", color=GRID, linewidth=0.5); ax.set_axisbelow(True)
     ax.set_xlabel("difference in canonical function Acc@10 (95% CI)")
-    ax.legend(loc="lower right", handlelength=1.0, borderaxespad=0.2)
+    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), handlelength=1.0, borderaxespad=0.2)   # above the axes: clear of every row
     fig.tight_layout(); fig.savefig(os.path.join(OUT, "fig_placebo.pdf")); plt.close(fig)
 
 
 def fig_mechanism():
-    fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.5), gridspec_kw={"width_ratios": [1.15, 1]})
+    fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.8), gridspec_kw={"width_ratios": [1.15, 1]})
     # (a) exposure rate in G and ET per model (B1): how often the tools showed every gold definition
     ax = axes[0]
     desc = B["descriptive"]["by_size_arm"]
@@ -102,22 +102,21 @@ def fig_mechanism():
     x = np.arange(len(STUDY))
     for arm, col, off, lab in (("G", C1, -0.18, "G (grep, read, list)"), ("ET", C2, 0.18, "ET (+ embedding, graph)")):
         vals = [expo(m, arm) for m in STUDY]
-        ax.bar(x + off, vals, width=0.34, color=col, edgecolor="white", linewidth=0.8, label=lab, zorder=3)
-        for xi, v in zip(x + off, vals): ax.text(xi, v + 0.015, f"{v:.2f}", ha="center", va="bottom", fontsize=6, color=INK2)
+        ax.bar(x + off, vals, width=0.34, color=col, edgecolor="white", linewidth=0.8, label=lab, zorder=3)   # values are in the descriptive table
     ax.set_xticks(x); ax.set_xticklabels([LABEL[m] for m in STUDY]); ax.axvline(5.5, color=GRID, linewidth=0.6)
-    ax.text(2.5, 0.93, "Qwen3", ha="center", fontsize=7.5, color=INK2); ax.text(7, 0.93, "Gemma 4", ha="center", fontsize=7.5, color=INK2)
-    ax.set_ylim(0, 1.0); style(ax, "share of episodes with every gold definition shown"); ax.set_title("(a) exposure (headroom = 1 $-$ exposure in G)", loc="left")
-    ax.legend(loc="upper left", handlelength=1.0)
-    # (b) GI - GIP effect of one shown gold line, with the conversion rate as a direct label
+    tr = ax.get_xaxis_transform()
+    ax.text(2.5, -0.2, "Qwen3", ha="center", va="top", fontsize=7.5, color=INK2, transform=tr); ax.text(7, -0.2, "Gemma 4", ha="center", va="top", fontsize=7.5, color=INK2, transform=tr)
+    ax.set_ylim(0, 1.0); style(ax, "episodes with every gold\ndefinition shown (share)"); ax.set_title("(a) how often the gold code is shown", loc="left", pad=22)
+    ax.legend(loc="lower left", bbox_to_anchor=(0.0, 1.0), ncol=2, handlelength=1.0, borderaxespad=0.2, columnspacing=1.2)
+    # (b) GI - GIP effect of one shown gold line
     ax = axes[1]
     models = ["qwen3-1.7b", "qwen3-4b", "qwen3-32b-fp8", "gemma-e2b", "gemma-e4b"]
     xs = np.arange(len(models))
     for i, m in enumerate(models):
         r = M2["per_model"][m]["M1_exposure_effect"]; col = C1 if m.startswith("qwen") else C2
         ax.errorbar([i], [r["delta"]], yerr=[[r["delta"] - r["ci95"][0]], [r["ci95"][1] - r["delta"]]], fmt="o", color=col, markersize=4.5, elinewidth=0.9, capsize=2, zorder=3)
-        ax.annotate(f"conv. {M2['per_model'][m]['M1_conversion']:.2f}", (i, r["ci95"][1]), textcoords="offset points", xytext=(0, 4), ha="center", fontsize=6.5, color=INK2)
     ax.axhline(0, color=INK2, linewidth=0.6); ax.set_xticks(xs); ax.set_xticklabels([NAME[m].replace("Gemma 4 ", "G4 ") for m in models], fontsize=7)
-    ax.set_ylim(0, 0.3); style(ax, "GI $-$ GIP (canonical Acc@10, 95% CI)"); ax.set_title("(b) effect of one shown gold line", loc="left")
+    ax.set_ylim(0, 0.3); style(ax, "GI $-$ GIP (canonical Acc@10, 95% CI)"); ax.set_title("(b) effect of one injected gold line", loc="left", pad=22)
     fig.tight_layout(w_pad=1.5); fig.savefig(os.path.join(OUT, "fig_mechanism.pdf")); plt.close(fig)
 
 

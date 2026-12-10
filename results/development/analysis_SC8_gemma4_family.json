@@ -1,0 +1,63 @@
+{
+ "model": "gemma-12b",
+ "decodings": [
+  "greedy",
+  "t07_seed1",
+  "t07_seed2"
+ ],
+ "canonical: E vs G": {
+  "per_run": {
+   "greedy": {
+    "n": 295,
+    "G": 0.2847,
+    "E": 0.2712
+   }
+  }
+ },
+ "canonical: T vs G": {
+  "per_run": {
+   "greedy": {
+    "n": 295,
+    "G": 0.2847,
+    "T": 0.2678
+   }
+  }
+ },
+ "canonical: ET vs G": {
+  "per_run": {
+   "greedy": {
+    "n": 295,
+    "G": 0.2847,
+    "ET": 0.2508
+   }
+  }
+ },
+ "strict: E vs G": {
+  "per_run": {
+   "greedy": {
+    "n": 295,
+    "G": 0.1729,
+    "E": 0.1864
+   }
+  }
+ },
+ "strict: T vs G": {
+  "per_run": {
+   "greedy": {
+    "n": 295,
+    "G": 0.1729,
+    "T": 0.1932
+   }
+  }
+ },
+ "strict: ET vs G": {
+  "per_run": {
+   "greedy": {
+    "n": 295,
+    "G": 0.1729,
+    "ET": 0.1831
+   }
+  }
+ },
+ "tasks_without_graph_cache": []
+}

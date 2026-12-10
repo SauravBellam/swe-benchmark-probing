@@ -4,7 +4,9 @@ result files in results/. Nothing in the paper's tables is typed by hand.
 Sources: results/paperA/part1_B1-B7/behaviour/behaviour_analysis.json (frozen analysis, job REPORT),
          results/paperA/part2_mi350/mechanism_part2.json and patching/*_summary.json (Part 2),
          results/paperA/revision/revision.json, a100/ablate2_summary.json, a100/capsens.json, a100/repair/repair_summary.json,
-         endings/episode_endings.json (revision analyses), code/models.py (parameter counts)."""
+         endings/episode_endings.json (revision analyses), results/paperA/revision/submission_checks.json (run
+         code/analysis_submission_checks.py first), results/development/development_summary.json (code/analysis_development.py),
+         code/models.py (parameter counts)."""
 import json, os, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -22,6 +24,8 @@ AB = J("results", "paperA", "revision", "a100", "ablate2_summary.json")
 CS = J("results", "paperA", "revision", "a100", "capsens.json")
 RP = J("results", "paperA", "revision", "a100", "repair", "repair_summary.json")
 EN = J("results", "paperA", "revision", "endings", "episode_endings.json")
+SC = J("results", "paperA", "revision", "submission_checks.json")          # code/analysis_submission_checks.py
+DV = J("results", "development", "development_summary.json")                  # code/analysis_development.py
 
 STUDY = ["qwen3-0.6b", "qwen3-1.7b", "qwen3-4b", "qwen3-8b", "qwen3-14b", "qwen3-32b-fp8", "gemma-e2b", "gemma-e4b", "gemma-12b"]
 NAME = {"qwen3-0.6b": "Qwen3-0.6B", "qwen3-1.7b": "Qwen3-1.7B", "qwen3-4b": "Qwen3-4B", "qwen3-8b": "Qwen3-8B", "qwen3-14b": "Qwen3-14B",
@@ -149,16 +153,20 @@ for t in ("qwen3-4b", "qwen3-14b"):
                  f(th["difference_on_minus_off"]["delta"]), ci(th["difference_on_minus_off"]["ci95"])])
 write("tab_thinking", rows, ["Model", "Gain, thinking off", "Gain, thinking on", "95\\% CI", "On $-$ off", "95\\% CI"], "lrrlrl",
       caption="\\textbf{Thinking mode} (block B5; Qwen3-4B and 14B; arms G and ET; seeds 1--5; \\texttt{max\\_tokens} 8,192). The ET$-$G gain with thinking on, beside the thinking-off gain of B1.", label="tab:thinking", star=True)
-rows = [[a, f(B["fp8_control_14b"][a]["delta"]), ci(B["fp8_control_14b"][a]["ci95"]), f"{B['fp8_control_14b'][a]['p_signflip']:.2f}"] for a in ("G", "E", "T", "ET")]
-write("tab_fp8", rows, ["Arm", "FP8 $-$ BF16", "95\\% CI", "$p$"], "lrlr",
-      caption="\\textbf{Precision control} (block B3): Qwen3-14B-FP8 minus Qwen3-14B (BF16), canonical Acc@10, seeds 1--2, per arm.", label="tab:fp8")
+FP = SC["fp8_tost"]; yn = lambda x: "yes" if x else "no"
+rows = [[a, f(B["fp8_control_14b"][a]["delta"]), ci(B["fp8_control_14b"][a]["ci95"]), ci(FP["per_arm"][a]["ci90"]), yn(FP["per_arm"][a]["equivalent_within_margin"])] for a in ("G", "E", "T", "ET")]
+g = FP["gain_ET_minus_G"]; rows.append(["ET$-$G gain", f(g["delta"]), ci(g["ci95"]), ci(g["ci90"]), yn(g["equivalent_within_margin"])])
+write("tab_fp8", rows, ["Arm", "FP8 $-$ BF16", "95\\% CI", "90\\% CI", "Inside $\\pm0.03$"], "lrllc",
+      caption="\\textbf{Precision control} (block B3): Qwen3-14B-FP8 minus Qwen3-14B (BF16), canonical Acc@10, seeds 1--2, per arm, and the same difference for the ET$-$G gain (" + f(g["gain_FP8"]) + " in FP8, " + f(g["gain_BF16"]) + " in BF16). The 95\\% CIs are the registered check; the 90\\% CIs against the registered equivalence margin of $\\pm0.03$ are post hoc. Equivalence is shown for E and ET and is not shown for G, T or the gain.", label="tab:fp8", star=True)
 H3 = B["H3"]
-rows = [["main (1,250 tasks)", f(H3["delta"]), ci(H3["ci95"]), f(H3["lower95_one_sided"]), "no" if not H3["non_inferior"] else "yes"]]
-for p in ("main", "p1", "p2"):
-    w = H3["wording"][p]
-    rows.append([f"prompt {p} (500 tasks)", f(w["delta"]), ci(w["ci95"]), f(w["lower95_one_sided"]), "yes" if w["direction_holds"] else "no"])
-write("tab_h3", rows, ["Estimate", "4B-ET $-$ 32B-G", "95\\% CI", "One-sided LB", "Criterion holds"], "lrlrl",
-      caption="\\textbf{H3 (non-inferiority, margin $-0.05$) and the wording check.} Per-task differences, seeds 1--5. The first row pools the 500 main and 750 extension tasks; the wording rows use the 500 main tasks under the main prompt and the two pre-registered paraphrases.", label="tab:h3", star=True)
+HS, HW = SC["H3_split"], SC["wording"]
+def h3row(label, r): return [label, f(r["delta"]), ci(r["ci95"]), f(r["lower95_one_sided"]), yn(r["lower95_one_sided"] > -0.05), yn(r["delta"] > -0.05)]
+assert abs(HS["pooled_1250"]["delta"] - H3["delta"]) < 5e-4 and abs(HS["main_500"]["delta"] - H3["wording"]["main"]["delta"]) < 5e-4   # the recomputation agrees with the frozen analysis
+W = H3["wording"]   # rows other than the extension split are printed from the frozen analysis, so its bootstrap draws are the ones reported
+rows = [h3row("registered test: 1,250 tasks, main prompt", H3), h3row("\\quad 500 main tasks, main prompt", W["main"]),
+        h3row("\\quad 750 extension tasks, main prompt", HS["extension_750"]), h3row("500 main tasks, paraphrase p1", W["p1"]), h3row("500 main tasks, paraphrase p2", W["p2"])]
+write("tab_h3", rows, ["Tasks and prompt", "$\\Delta$", "95\\% CI", "LB", "LB $>-0.05$", "$\\Delta>-0.05$"], "lrlrcc",
+      caption="\\textbf{H3 (non-inferiority, margin $-0.05$) and the wording check.} $\\Delta$ is the per-task difference Qwen3-4B-ET minus Qwen3-32B-G (seeds 1--5) and LB its one-sided 95\\% lower bound. Non-inferiority is the registered criterion on the first row only: the one-sided 95\\% lower bound must exceed $-0.05$. The registered wording check asks only that the point estimate stay above the margin under each paraphrase (last column, last two rows). The split of the 1,250 tasks into the main and extension sets is post hoc.", label="tab:h3", star=True, size="footnotesize")
 
 # ---------------------------------------------------------------- descriptive by size and arm (appendix)
 rows = []
@@ -217,14 +225,15 @@ write("tab_xvendor", rows, ["Model", "$\\Delta$ strict", "90\\% CI", "$\\pm0.03$
 rows = []
 for t in ["qwen3-1.7b", "qwen3-4b", "qwen3-32b-fp8", "gemma-e2b", "gemma-e4b"]:
     r = M2["per_model"][t]; d = r["D_decomposition"]
-    sh = r["M2_share_of_tool_gain"]
-    rows.append([NAME[t], f(d["exposure_G"], 2, sign=False), f(d["exposure_ET"], 2, sign=False),
+    sh = r["M2_share_of_tool_gain"]; xc = r["exposure_change_ET_minus_G"]; tg = r["tool_gain_ET_minus_G"]
+    rows.append([NAME[t], f(d["exposure_ET"], 2, sign=False), f(xc["delta"]) + " " + ci(xc["ci95"]),
                  f(r["M1_exposure_effect"]["delta"]) + " " + ci(r["M1_exposure_effect"]["ci95"]), f"{r['M1_conversion']:.2f}",
-                 f(r["M2_masking_ET_minus_ETM"]["delta"]) + " " + ci(r["M2_masking_ET_minus_ETM"]["ci95"]),
+                 f(r["M2_masking_ET_minus_ETM"]["delta"]) + " " + ci(r["M2_masking_ET_minus_ETM"]["ci95"]), f(tg["delta"]),
                  (f"{sh['est']:.2f}" if abs(sh["ci95"][1] - sh["ci95"][0]) < 3 else "--")])
-write("tab_mech", rows, ["Model", "Exposure G", "Exposure ET", "GI$-$GIP [95\\% CI]", "Conversion", "ET$-$ETM [95\\% CI]", "Share"], "lrrlrlr",
-      caption="\\textbf{Part 2, block M (explanatory, not pre-registered; one AMD MI350X; 500 main tasks, seeds 1--3).} Exposure: share of G and ET episodes in which the tools showed every gold definition (B1 and block M). GI$-$GIP: the causal effect of one scripted grep line that shows the gold definitions (GI) against the same line with distractors (GIP), canonical Acc@10, Holm over the five models (all supported). Conversion: GI$-$GIP per unit of unexposed share (slope through the origin). ET$-$ETM: the part of the tool gain that passes through showing the gold (ETM masks gold lines in the structural tools' output), and its share of ET$-$G.",
+write("tab_mech", rows, ["Model", "Exp.\\ ET", "$\\Delta$ exposure [95\\% CI]", "GI$-$GIP [95\\% CI]", "Slope", "ET$-$ETM [95\\% CI]", "ET$-$G$^{\\dagger}$", "Share"], "lrllrlrr",
+      caption="\\textbf{Part 2, block M (explanatory, not pre-registered; one AMD MI350X; 500 main tasks, seeds 1--3).} Exp.\\ ET: share of block M's ET episodes in which the tools showed every gold definition; $\\Delta$ exposure: that share minus the same share in arm G (B1, seeds 1--3). GI$-$GIP: the effect of one scripted grep line that shows the gold definitions (GI) against the same line with distractors (GIP), canonical Acc@10, Holm over the five models (all supported). Slope: the planned summary, GI$-$GIP regressed through the origin on the task's unexposed share; Table~\\ref{tab:strata} shows why it should not be read as a rate. ET$-$ETM: the part of the tool gain that passes through showing the gold (ETM masks gold lines in the structural tools' output). $^{\\dagger}$ET in block M minus G in B1 on the same seeds, a cross-platform difference used only as the denominator of Share $=$ (ET$-$ETM)/(ET$-$G); -- where that denominator is near 0.",
       label="tab:mech", star=True, size="scriptsize")
+
 rows = []
 for t in ["qwen3-1.7b", "qwen3-4b", "qwen3-32b-fp8", "gemma-e2b", "gemma-e4b"]:
     r = M2["per_model"][t]["M1_by_own_exposure"]
@@ -316,7 +325,42 @@ cap = {t: sum(r["step_cap"] for r in EN if r["block"] == "B1" and r["model"] == 
 mac("gTwelveOverflowPct", pct(ov["gemma-12b"] / tot["gemma-12b"])); mac("gTwelveCapPct", pct(cap["gemma-12b"] / tot["gemma-12b"]))
 mac("bOneOverflows", f"{sum(ov.values()):,}")
 mac("nEpisodesPartOne", f"{B['n_episodes']:,}")
-mac("nEpisodesAll", f"{B['n_episodes'] + 13500 + 1800 + 10000 + 30000 + 2000:,}")   # + B8, B8N, B9, block M, F1
+mac("nEpisodesAll", f"{B['n_episodes'] + 13500 + 1800 + 10000 + 30000 + 2000:,}")   # + B8, B8N, B9, block M, F1 (post hoc)
+mac("nEpisodesNoPostHoc", f"{B['n_episodes'] + 13500 + 1800 + 10000 + 30000:,}")
+# ---------------------------------------------------------------- episodes per block (appendix)
+rows = [[r["block"], r["content"].replace("x", "$\\times$"), str(r["tasks"]), str(r["seeds"]), f"{r['episodes']:,}"] for r in SC["blocks"]]
+rows.append(["\\midrule B1--B7", "pre-registered study", "", "", f"{SC['n_episodes']:,}"])
+extra = [("B8", "S2: post-release tasks; 3 models; G, PL, ET", 300, 5, 13500), ("B8N", "S2: arm N on the post-release tasks; 3 models", 300, 2, 1800),
+         ("B9", "S3: shell harness; Qwen3-4B and 32B; SG, SET", 500, 5, 10000), ("M", "Part 2 (explanatory): 5 models; GI, GIP, ETM, ET", 500, 3, 30000),
+         ("F1", "post hoc: Gemma 4 12B, 60-step cap; G, ET", 500, 2, 2000)]
+rows += [[b, c, str(t), str(sd), f"{n:,}"] for b, c, t, sd, n in extra]
+rows.append(["\\midrule all", "", "", "", f"{SC['n_episodes'] + sum(e[4] for e in extra):,}"])
+write("tab_blocks", rows, ["Block", "Content", "Tasks", "Seeds", "Episodes"], "llrrr",
+      caption="\\textbf{Episodes per block.} B1--B7 are the pre-registered study, B8--B9 its registered amendment (secondary analyses), M the explanatory Part 2 and F1 a post hoc run.", label="tab:blocks", star=True)
+
+# ---------------------------------------------------------------- S1 decomposition (appendix; frozen secondary analysis)
+S1 = SEC["S1_exposure_uptake"]["ET_minus_G"]["per_model"]
+rows = [[NAME[t], f(S1[t]["total"])] + [f(S1[t][k]["est"]) + " " + ci(S1[t][k]["ci95"]) for k in ("exposure", "uptake", "unexposed")] for t in STUDY]
+write("tab_s1", rows, ["Model", "ET$-$G", "Exposure term", "Uptake term", "Unexposed term"], "lrlll",
+      caption="\\textbf{S1 (secondary): the ET$-$G gain split into an exposure term} (the tools show every gold definition more often), \\textbf{an uptake term} (the model submits it more often once shown) \\textbf{and an unexposed term.} Canonical Acc@10, 500 main tasks, seeds 1--5; the split conditions on a post-treatment variable and is descriptive. From Qwen3-14B to Qwen3-32B the exposure term barely moves and the uptake term disappears.", label="tab:s1", star=True)
+
+# ---------------------------------------------------------------- development set (appendix; exploratory)
+DN = dict(NAME); DN["qwen3-14b-fp8"] = "Qwen3-14B-FP8"
+rows = []
+for t, r in DV["per_model"].items():
+    rows.append([DN[t], str(len(r["decodings"])), f(r["G"], sign=False), f(r["ET"], sign=False), f(r["ET_minus_G"]), ci(r["ci95"]), f(r["exposure_G"], 2, sign=False), f(r["exposure_ET"], 2, sign=False),
+                 f"{r['steps_G']:.1f}", f"{r['steps_ET']:.1f}"])
+write("tab_dev", rows, ["Model", "Runs", "G", "ET", "ET$-$G", "95\\% CI", "Exp.\\ G", "Exp.\\ ET", "Steps G", "Steps ET"], "lrrrrlrrrr",
+      caption="\\textbf{Development set (SWE-bench Verified; exploratory, not a confirmatory result).} The development runs from which H1--H4 were written: canonical function Acc@10 on the 485 Verified tasks with a function-level gold target, one greedy run plus T$=$0.7 seeds (Runs), the pooled per-task ET$-$G gain with its 95\\% bootstrap CI, the share of episodes in which the tools showed every gold definition (Exp.), and mean steps. Qwen3-14B-FP8 is the precision control. One A100; same harness and tool sets as the main study.", label="tab:dev", star=True, size="footnotesize")
+
+he = HS["extension_750"]; hm = HS["main_500"]
+mac("HthreeExt", f(he["delta"])); mac("HthreeExtCI", ci(he["ci95"])); mac("HthreeExtLB", f(he["lower95_one_sided"]))
+mac("HthreeMain", f(W["main"]["delta"])); mac("HthreeMainCI", ci(W["main"]["ci95"]))
+mac("noiseShareMin", pct(SC["noise_share"]["min"], 0)); mac("noiseShareMax", pct(SC["noise_share"]["max"], 0))
+mac("fpGainDiff", f(g["delta"])); mac("fpGainDiffCI", ci(g["ci90"]))
+mac("eGeET", str(SC["e_vs_et"]["canonical_E_ge_ET"]))
+dq = DV["per_model"]; mac("devGainFourteen", f(dq["qwen3-14b"]["ET_minus_G"])); mac("devGainFourteenFP", f(dq["qwen3-14b-fp8"]["ET_minus_G"])); mac("devGainThirtyTwo", f(dq["qwen3-32b-fp8"]["ET_minus_G"]))
+mac("devGFourteen", f(dq["qwen3-14b"]["G"], sign=False)); mac("devGThirtyTwo", f(dq["qwen3-32b-fp8"]["G"], sign=False))
 open(os.path.join(ROOT, "paper", "numbers.tex"), "w").write("% generated by paper/scripts/make_tables.py; do not edit\n" +
                                                             "\n".join(f"\\newcommand{{\\{k}}}{{{v}}}" for k, v in macros.items()) + "\n")
 print(len(macros), "macros;", len(os.listdir(OUT)), "table files")

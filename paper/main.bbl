@@ -1,0 +1,374 @@
+\begin{thebibliography}{51}
+\providecommand{\natexlab}[1]{#1}
+
+\bibitem[{Ari{\~n}o de~la Rubia and Pafka(2026)}]{arino2026identical}
+Eduardo Ari{\~n}o de~la Rubia and Szilard Pafka. 2026.
+\newblock Identical runs, different results: Benchmarking {AI} coding agents on
+  {Open-Weight} models.
+\newblock \emph{arXiv preprint arXiv:2609.33812}.
+
+\bibitem[{Balepur et~al.(2026)Balepur, Tomlinson, and
+  Schnabel}]{balepur2026code}
+Nishant Balepur, Kiran Tomlinson, and Tobias Schnabel. 2026.
+\newblock Code understanding is a bottleneck for coding agents.
+\newblock \emph{arXiv preprint arXiv:2610.10610}.
+
+\bibitem[{Chai et~al.(2026)Chai, Li, Yu, and Yuan}]{chai2026reponav}
+Hongzheng Chai, Jiakun Li, Hongyue Yu, and Yuan Yuan. 2026.
+\newblock {RepoNav}: From snippet retrieval to {File-Centered} repository
+  navigation for code agents.
+\newblock In \emph{Proceedings of the 2026 Conference on Empirical Methods in
+  Natural Language Processing}.
+\newblock To appear. arXiv:2609.08355.
+
+\bibitem[{Chaudhari et~al.(2026)Chaudhari, Jacob, Cao, Rashid, Goswami, and
+  Bock}]{chaudhari2026spider}
+Shravan Chaudhari, Rahul~Thomas Jacob, Jiajun Cao, Shihab Rashid, Mononito
+  Goswami, and Christian Bock. 2026.
+\newblock {SpIDER}: Spatially informed dense embedding retrieval for software
+  issue localization.
+\newblock In \emph{Proceedings of the 2026 Conference on Empirical Methods in
+  Natural Language Processing}.
+\newblock To appear. arXiv:2512.16956.
+
+\bibitem[{Chen et~al.(2025)Chen, Tang, Deng, Wu, Wu, Jiang, Prasanna, Cohan,
+  and Wang}]{chen2025locagent}
+Zhaoling Chen, Xiangru Tang, Gangda Deng, Fang Wu, Jialong Wu, Zhiwei Jiang,
+  Viktor Prasanna, Arman Cohan, and Xingyao Wang. 2025.
+\newblock \href {https://doi.org/10.18653/v1/2025.acl-long.426} {{LocAgent}:
+  {Graph-Guided} {LLM} agents for code localization}.
+\newblock In \emph{Proceedings of the 63rd Annual Meeting of the Association
+  for Computational Linguistics (Volume 1: Long Papers)}.
+
+\bibitem[{Cho and Park(2026)}]{cho2026skill}
+Seonghyeon Cho and Chanjun Park. 2026.
+\newblock Skill following: Evaluating actual skill use in {Retrieval-Enabled}
+  {LLM} agents.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  EMNLP 2026}.
+\newblock To appear. arXiv:2609.00549.
+
+\bibitem[{Chowdhury et~al.(2024)Chowdhury, Aung, Shern, Jaffe, Sherburn,
+  Starace et~al.}]{chowdhury2024verified}
+Neil Chowdhury, James Aung, Chan~Jun Shern, Oliver Jaffe, Dane Sherburn, Giulio
+  Starace, et~al. 2024.
+\newblock Introducing {SWE-bench} {Verified}.
+\newblock OpenAI,
+  \url{https://openai.com/index/introducing-swe-bench-verified/}.
+
+\bibitem[{Ding(2026)}]{ding2026thousand}
+Fei Ding. 2026.
+\newblock The {Thousand-Graph} hypothesis: A testable hypothesis of
+  {Task-Conditioned} relation materialization in {Repository-Level} code
+  reasoning.
+\newblock \emph{arXiv preprint arXiv:2608.26602}.
+
+\bibitem[{Dror et~al.(2018)Dror, Baumer, Shlomov, and
+  Reichart}]{dror2018hitchhiker}
+Rotem Dror, Gili Baumer, Segev Shlomov, and Roi Reichart. 2018.
+\newblock \href {https://doi.org/10.18653/v1/P18-1128} {The hitchhiker's guide
+  to testing statistical significance in natural language processing}.
+\newblock In \emph{Proceedings of the 56th Annual Meeting of the Association
+  for Computational Linguistics (Volume 1: Long Papers)}, pages 1383--1392.
+
+\bibitem[{Du et~al.(2026)Du, Khan, Zhou, Liu, Chakrabarti, Suya, and
+  Li}]{du2026greedy}
+Gaoyuan Du, Anam~Nawaz Khan, Rex Zhou, Xiaoyang Liu, Deepayan Chakrabarti, Fnu
+  Suya, and Xueping Li. 2026.
+\newblock Greedy decoding is not {Precision-Invariant}: {Cross-Precision}
+  output divergence in {LLM} inference.
+\newblock \emph{Transactions on Machine Learning Research}.
+\newblock ArXiv:2609.26621.
+
+\bibitem[{{Gemma Team}(2026)}]{gemma4report}
+{Gemma Team}. 2026.
+\newblock {Gemma} 4 technical report.
+\newblock \emph{arXiv preprint arXiv:2607.02770}.
+
+\bibitem[{Hardy et~al.(2026)Hardy, Azam, Reuel, Kochenderfer, and
+  Koyejo}]{hardy2026reliability}
+Michael Hardy, Ruhana Azam, Anka Reuel, Mykel Kochenderfer, and Sanmi Koyejo.
+  2026.
+\newblock Agent evaluation reliability: More tasks won't (always) fix an agent
+  leaderboard.
+\newblock \emph{arXiv preprint arXiv:2610.00651}.
+
+\bibitem[{Holm(1979)}]{holm1979}
+Sture Holm. 1979.
+\newblock A simple sequentially rejective multiple test procedure.
+\newblock \emph{Scandinavian Journal of Statistics}, 6(2):65--70.
+
+\bibitem[{Hu et~al.(2026)Hu, Su, Zhao, Zhu, and Haque}]{hu2026larger}
+Yuntong Hu, Tongli Su, Liang Zhao, Bowen Zhu, and Hasibul Haque. 2026.
+\newblock {LARGER}: Lexically anchored repository graph exploration and
+  retrieval.
+\newblock \emph{arXiv preprint arXiv:2605.16352}.
+
+\bibitem[{Hydari and Iqbal(2026)}]{hydari2026token}
+Muhammad~Zia Hydari and Raja Iqbal. 2026.
+\newblock The token not taken: Sampling, state, and the stochasticity of {AI}
+  agents.
+\newblock \emph{arXiv preprint arXiv:2606.08998}.
+
+\bibitem[{Jha(2026)}]{jha2026placebo}
+Anik Jha. 2026.
+\newblock Does fault localization beat a fresh attempt? a {Placebo-Controlled}
+  study of {Test-Guided} code repair.
+\newblock \emph{arXiv preprint arXiv:2609.00854}.
+
+\bibitem[{Jiang et~al.(2025)Jiang, Ren, Yan, Jiang, Li, and
+  Liu}]{jiang2025cosil}
+Zhonghao Jiang, Xiaoxue Ren, Meng Yan, Wei Jiang, Yong Li, and Zhongxin Liu.
+  2025.
+\newblock \href {https://doi.org/10.1109/ASE63991.2025.00249} {Issue
+  localization via {LLM-Driven} iterative code graph searching}.
+\newblock In \emph{Proceedings of the 40th IEEE/ACM International Conference on
+  Automated Software Engineering (ASE)}.
+
+\bibitem[{Jimenez et~al.(2024)Jimenez, Yang, Wettig, Yao, Pei, Press, and
+  Narasimhan}]{jimenez2024swebench}
+Carlos~E. Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir
+  Press, and Karthik Narasimhan. 2024.
+\newblock {SWE-bench}: Can language models resolve real-world {GitHub} issues?
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}.
+
+\bibitem[{Knopov and Shvai(2026)}]{knopov2026equivalence}
+Dmytro Knopov and Nadiya Shvai. 2026.
+\newblock Equivalence testing and run-count design for stochastic
+  machine-learning experiments.
+\newblock \emph{arXiv preprint arXiv:2610.23700}.
+
+\bibitem[{Kram{\'a}r et~al.(2024)Kram{\'a}r, Lieberum, Shah, and
+  Nanda}]{kramar2024atp}
+J{\'a}nos Kram{\'a}r, Tom Lieberum, Rohin Shah, and Neel Nanda. 2024.
+\newblock {AtP}*: An efficient and scalable method for localizing {LLM}
+  behaviour to components.
+\newblock \emph{arXiv preprint arXiv:2403.00745}.
+
+\bibitem[{Kwon et~al.(2023)Kwon, Li, Zhuang, Sheng, Zheng, Yu, Gonzalez, Zhang,
+  and Stoica}]{kwon2023vllm}
+Woosuk Kwon, Zhuohan Li, Siyuan Zhuang, Ying Sheng, Lianmin Zheng, Cody~Hao Yu,
+  Joseph~E. Gonzalez, Hao Zhang, and Ion Stoica. 2023.
+\newblock \href {https://doi.org/10.1145/3600006.3613165} {Efficient memory
+  management for large language model serving with {PagedAttention}}.
+\newblock In \emph{Proceedings of the 29th Symposium on Operating Systems
+  Principles (SOSP)}.
+
+\bibitem[{Lakens(2017)}]{lakens2017}
+Dani{\"e}l Lakens. 2017.
+\newblock \href {https://doi.org/10.1177/1948550617697177} {Equivalence tests:
+  A practical primer for $t$ tests, correlations, and meta-analyses}.
+\newblock \emph{Social Psychological and Personality Science}, 8(4):355--362.
+
+\bibitem[{Lasbordes et~al.(2026)Lasbordes, Sinha, Sourty, Chatelain, and
+  Seddah}]{lasbordes2026small}
+Maxence Lasbordes, Aarush Sinha, Raphael Sourty, Am{\'e}lie Chatelain, and
+  Djam{\'e} Seddah. 2026.
+\newblock Small agents with semantic search: Efficient multilingual code
+  localization.
+\newblock \emph{arXiv preprint arXiv:2610.05099}.
+
+\bibitem[{Li et~al.(2026)Li, Zhang, Zhu, Su, Zhu, and Dong}]{li2026repomirage}
+Hanyu Li, Yichi Zhang, Speed Zhu, Hang Su, Jun Zhu, and Yinpeng Dong. 2026.
+\newblock {RepoMirage}: Probing repository context reasoning in code agents
+  with perturbations.
+\newblock \emph{arXiv preprint arXiv:2605.26177}.
+
+\bibitem[{Liang and Zeger(1986)}]{liang1986}
+Kung-Yee Liang and Scott~L. Zeger. 1986.
+\newblock \href {https://doi.org/10.1093/biomet/73.1.13} {Longitudinal data
+  analysis using generalized linear models}.
+\newblock \emph{Biometrika}, 73(1):13--22.
+
+\bibitem[{Lin et~al.(2026)Lin, Zhou, Yang, and Li}]{lin2026anchoring}
+Zhihao Lin, Mingyi Zhou, Yizhuo Yang, and Li~Li. 2026.
+\newblock How much static structure do code agents need? a study of
+  deterministic anchoring.
+\newblock In \emph{Proceedings of the ACM SIGSOFT International Symposium on
+  Software Testing and Analysis (ISSTA)}.
+\newblock ArXiv:2606.26979.
+
+\bibitem[{Ma et~al.(2025)Ma, Peng, Zeng, Gao, Zou, and Xie}]{ma2025tooltrain}
+Zexiong Ma, Chao Peng, Qunhong Zeng, Pengfei Gao, Yanzhen Zou, and Bing Xie.
+  2025.
+\newblock Tool-integrated reinforcement learning for repo deep search.
+\newblock \emph{arXiv preprint arXiv:2508.03012}.
+
+\bibitem[{Mandujano~Reyes(2026)}]{mandujano2026stat}
+Juan~Francisco Mandujano~Reyes. 2026.
+\newblock Statistical methods for multiple language model comparison on a
+  shared evaluation.
+\newblock \emph{arXiv preprint arXiv:2608.22659}.
+
+\bibitem[{Melo et~al.(2026)Melo, Catarino, Mamede, Pasareanu, and
+  Abreu}]{melo2026models}
+Rui Melo, Andre Catarino, Claudia Mamede, Corina Pasareanu, and Rui Abreu.
+  2026.
+\newblock When models know but can't linearly say: Relational encoding limits
+  linear vulnerability classification in code {LLMs}.
+\newblock In \emph{Findings of the Association for Computational Linguistics:
+  EMNLP 2026}.
+\newblock To appear. arXiv:2610.27257.
+
+\bibitem[{Miller(2024)}]{miller2024error}
+Evan Miller. 2024.
+\newblock Adding error bars to evals: A statistical approach to language model
+  evaluations.
+\newblock \emph{arXiv preprint arXiv:2411.00640}.
+
+\bibitem[{Nosek et~al.(2018)Nosek, Ebersole, DeHaven, and Mellor}]{nosek2018}
+Brian~A. Nosek, Charles~R. Ebersole, Alexander~C. DeHaven, and David~T. Mellor.
+  2018.
+\newblock \href {https://doi.org/10.1073/pnas.1708274114} {The preregistration
+  revolution}.
+\newblock \emph{Proceedings of the National Academy of Sciences},
+  115(11):2600--2606.
+
+\bibitem[{Paturi et~al.(2026)Paturi, Kenzhebayev, Sethi, Raina, Sheth, and
+  Raina}]{paturi2026tools}
+Saanvi Paturi, Arsen Kenzhebayev, Arham Sethi, Vyas Raina, Ivaxi Sheth, and
+  Vatsal Raina. 2026.
+\newblock When tools get in the way: The effect of unnecessary tool
+  availability on {LLM} answering.
+\newblock \emph{arXiv preprint arXiv:2609.14157}.
+
+\bibitem[{Schuirmann(1987)}]{schuirmann1987}
+Donald~J. Schuirmann. 1987.
+\newblock \href {https://doi.org/10.1007/BF01068419} {A comparison of the two
+  one-sided tests procedure and the power approach for assessing the
+  equivalence of average bioavailability}.
+\newblock \emph{Journal of Pharmacokinetics and Biopharmaceutics},
+  15(6):657--680.
+
+\bibitem[{S{\o}gaard et~al.(2023)S{\o}gaard, Hershcovich, and
+  de~Lhoneux}]{sogaard2023}
+Anders S{\o}gaard, Daniel Hershcovich, and Miryam de~Lhoneux. 2023.
+\newblock \href {https://doi.org/10.18653/v1/2023.eacl-main.6} {A two-sided
+  discussion of preregistration of {NLP} research}.
+\newblock In \emph{Proceedings of the 17th Conference of the European Chapter
+  of the Association for Computational Linguistics}.
+
+\bibitem[{Su and McMillan(2026)}]{su2026static}
+Chia-Yi Su and Collin McMillan. 2026.
+\newblock \href {https://doi.org/10.1007/s10664-026-10853-z} {Do code {LLMs} do
+  static analysis?}
+\newblock \emph{Empirical Software Engineering}.
+
+\bibitem[{Sun and Kazakov(2026)}]{sun2026toolcall}
+Tianda Sun and Dimitar Kazakov. 2026.
+\newblock {Tool-Call} dependency structure is linearly decodable in {LLM} agent
+  residual streams.
+\newblock \emph{arXiv preprint arXiv:2605.25310}.
+
+\bibitem[{Sutawika et~al.(2026)Sutawika, Soni, R~R, Gandhi, Yassine,
+  Vijayvargiya et~al.}]{sutawika2026codescout}
+Lintang Sutawika, Aditya~Bharat Soni, Bharath~Sriraam R~R, Apurva Gandhi, Taha
+  Yassine, Sanidhya Vijayvargiya, et~al. 2026.
+\newblock {CodeScout}: An effective recipe for reinforcement learning of code
+  search agents.
+\newblock \emph{arXiv preprint arXiv:2603.17829}.
+
+\bibitem[{{Team Olmo}(2025)}]{olmo3}
+{Team Olmo}. 2025.
+\newblock {Olmo} 3.
+\newblock \emph{arXiv preprint arXiv:2512.13961}.
+
+\bibitem[{Troshin and Chirkova(2022)}]{troshin2022probing}
+Sergey Troshin and Nadezhda Chirkova. 2022.
+\newblock \href {https://doi.org/10.18653/v1/2022.blackboxnlp-1.31} {Probing
+  pretrained models of source code}.
+\newblock In \emph{Proceedings of the Fifth BlackboxNLP Workshop on Analyzing
+  and Interpreting Neural Networks for NLP}.
+
+\bibitem[{van Miltenburg et~al.(2021)van Miltenburg, van~der Lee, and
+  Krahmer}]{vanmiltenburg2021}
+Emiel van Miltenburg, Chris van~der Lee, and Emiel Krahmer. 2021.
+\newblock \href {https://doi.org/10.18653/v1/2021.naacl-main.51}
+  {Preregistering {NLP} research}.
+\newblock In \emph{Proceedings of the 2021 Conference of the North American
+  Chapter of the Association for Computational Linguistics: Human Language
+  Technologies}.
+
+\bibitem[{Wang et~al.(2026)Wang, Xu, Li, Gao, Xie, Sun, and
+  Chen}]{wang2026memory}
+Boshi Wang, Weijian Xu, Yunsheng Li, Mei Gao, Yujia Xie, Huan Sun, and Dongdong
+  Chen. 2026.
+\newblock Improving code localization with repository memory.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}.
+\newblock ArXiv:2510.01003.
+
+\bibitem[{Wang(2025)}]{wang2025noise}
+Sida~I. Wang. 2025.
+\newblock Measuring all the noises of {LLM} evals.
+\newblock \emph{arXiv preprint arXiv:2512.21326}.
+
+\bibitem[{Wang et~al.(2025)Wang, Mao, Wang, Zhou, Zhou, Zhao, Lou, and
+  Peng}]{wang2025repolens}
+Ying Wang, Wenjun Mao, Chong Wang, Zhenhao Zhou, Yicheng Zhou, Wenyun Zhao,
+  Yiling Lou, and Xin Peng. 2025.
+\newblock Extracting conceptual knowledge to locate software issues.
+\newblock \emph{arXiv preprint arXiv:2509.21427}.
+
+\bibitem[{Wei et~al.(2026)Wei, Lei, and Li}]{wei2026semnav}
+Yunxiang Wei, Zhenyu Lei, and Jundong Li. 2026.
+\newblock Semantic navigation for issue localization in code repository.
+\newblock \emph{arXiv preprint arXiv:2609.31176}.
+
+\bibitem[{Yang et~al.(2025{\natexlab{a}})Yang, Li, Yang, Zhang, Hui, Zheng
+  et~al.}]{yang2025qwen3}
+An~Yang, Anfeng Li, Baosong Yang, Beichen Zhang, Binyuan Hui, Bo~Zheng, et~al.
+  2025{\natexlab{a}}.
+\newblock {Qwen3} technical report.
+\newblock \emph{arXiv preprint arXiv:2505.09388}.
+
+\bibitem[{Yang et~al.(2025{\natexlab{b}})Yang, Ren, Jin, Liu, Liu, Le, and
+  Tian}]{yang2025kgcompass}
+Boyang Yang, Jiadong Ren, Shunfu Jin, Yang Liu, Feng Liu, Bach Le, and Haoye
+  Tian. 2025{\natexlab{b}}.
+\newblock Enhancing repository-level software repair via repository-aware
+  knowledge graphs.
+\newblock \emph{arXiv preprint arXiv:2503.21710}.
+
+\bibitem[{Yu et~al.(2025)Yu, Zhang, Zhao, Huang, Yao, Ding, and
+  Zhao}]{yu2025orcaloca}
+Zhongming Yu, Hejia Zhang, Yujie Zhao, Hanxian Huang, Matrix Yao, Ke~Ding, and
+  Jishen Zhao. 2025.
+\newblock {OrcaLoca}: An {LLM} agent framework for software issue localization.
+\newblock In \emph{Proceedings of the 42nd International Conference on Machine
+  Learning (ICML)}.
+\newblock ArXiv:2502.00350.
+
+\bibitem[{Zhang et~al.(2026{\natexlab{a}})Zhang, Wan, Yu, Zhou, Zhao, Wu, Zhou,
+  and Tsang}]{zhang2026blindly}
+Chubin Zhang, Zhenglin Wan, Xingrui Yu, Pengfei Zhou, Wangbo Zhao, Jingxuan Wu,
+  Yaxin Zhou, and Ivor Tsang. 2026{\natexlab{a}}.
+\newblock Don't blindly trust it: How unreliable feedback breaks {Tool-Using}
+  {LLM} agents.
+\newblock \emph{arXiv preprint arXiv:2606.21409}.
+
+\bibitem[{Zhang et~al.(2025{\natexlab{a}})Zhang, He, Zhang, Kang, Li, Xie
+  et~al.}]{zhang2025swelive}
+Linghao Zhang, Shilin He, Chaoyun Zhang, Yu~Kang, Bowen Li, Chengxing Xie,
+  et~al. 2025{\natexlab{a}}.
+\newblock \href {https://doi.org/10.52202/085713-4923} {{SWE-bench} goes live!}
+\newblock In \emph{Advances in Neural Information Processing Systems 38
+  (Datasets and Benchmarks Track)}.
+
+\bibitem[{Zhang et~al.(2026{\natexlab{b}})Zhang, Wang, Liang, Shi, Zeng, Wang
+  et~al.}]{zhang2026sweexplore}
+Shaoqiu Zhang, Yuhang Wang, Jialiang Liang, Yuling Shi, Wenhao Zeng, Maoquan
+  Wang, et~al. 2026{\natexlab{b}}.
+\newblock {SWE-Explore}: Benchmarking how coding agents explore repositories.
+\newblock \emph{arXiv preprint arXiv:2606.07297}.
+
+\bibitem[{Zhang et~al.(2025{\natexlab{b}})Zhang, Li, Long, Zhang, Lin, Yang
+  et~al.}]{zhang2025qwen3emb}
+Yanzhao Zhang, Mingxin Li, Dingkun Long, Xin Zhang, Huan Lin, Baosong Yang,
+  et~al. 2025{\natexlab{b}}.
+\newblock {Qwen3} embedding: Advancing text embedding and reranking through
+  foundation models.
+\newblock \emph{arXiv preprint arXiv:2506.05176}.
+
+\end{thebibliography}

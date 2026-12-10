@@ -1,0 +1,110 @@
+\section{Registration timeline and claim criteria}\label{app:reg}
+
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{0.21\columnwidth}p{0.42\columnwidth}p{0.27\columnwidth}}
+\toprule
+Claim & Criterion (fixed before the runs) & Outcome \\
+\midrule
+Tools help model $m$ (H1) & Holm-adjusted $p<0.05$ over 27 tests and CI $>0$; reported with the arm-N flag and the format-conditional estimate & \HoneSupported{} of 27 supported \\
+Gain larger for small models (H2) & one-sided 95\% lower bound of [mean(1.7B, 4B) $-$ 32B] ET$-$G $>0$ & supported (\HtwoQwenLB); Gemma replication supported (\HtwoGemmaLB) \\
+4B with tools $\approx$ 32B without (H3) & lower bound $>-0.05$ on 1,250 tasks, and the point estimate stays above the margin under both alternative prompts & not supported (\HthreeLB); prompt-dependent \\
+Information causes the gain (H4) & ET$-$PL: Holm-adjusted $p<0.05$ over 9 models and CI $>0$ & \HfourSupported{} of 9 supported \\
+Results do not depend on the GPU & equivalence (TOST, $\pm0.03$) on an A100 & not run; claim not made \\
+\bottomrule
+\end{tabular}
+\caption{The pre-registered claim criteria and what happened.}
+\label{tab:claims}
+\end{table}
+
+\paragraph{Power.} The minimum detectable effect at the worst Holm level is 0.026--0.071 for H1 and 0.035 for H2; H3 reaches 0.8 power at the development estimate only with the 750 extra tasks. The post-release tasks of S2 each have exactly one closing issue opened in the collection window.
+
+\paragraph{Timeline.} 28 October 2026: design frozen in a timestamped commit; 28 October: H4 and the placebo arm added before any data (v2); 31 October: re-frozen as v3 (single-GPU platform; a companion probing study moved out); 1 November: test set drawn and committed; 1 November: amendment 1 (S1--S4, blocks B8 and B9) while B1 was running and before any output was read; 1--3 November: B1--B7; 3 November: OSF registration (v3 and amendment 1 as one registration) submitted before any confirmatory output was opened, then the frozen analysis run; 4 November: B8, B9 and S1--S4; 4 November: the cross-hardware check withdrawn and the companion probing study withdrawn; 6 November: Part~2 planned and committed, then run on the MI350X; 6--9 November: revision analyses; 9 November: Tier-2 coding dropped, overflow relabelling; 10 December: submission checks and the development appendix (Appendix~\ref{app:dev-log}). The frozen design, the deviations log and the commit record are in the anonymised repository; the registration is at \osflink.
+
+\section{Harness details}\label{app:harness}
+\paragraph{System prompt (exact).} ``You are a code localization agent. Given a GitHub issue and a Python repository, find the functions, methods or classes that must be edited to resolve the issue. Explore with the tools, then call submit once with a ranked list of locations, most likely first, each as `\code{path/to/file.py:QualifiedName}' (e.g.\ `\code{pkg/mod.py:Class.method}'), or `\code{path/to/file.py}' for module-level code. Do not write a patch.'' The user message is \code{Issue:} followed by the problem statement truncated to 6,000 characters. A turn without a tool call receives ``Use a tool, or call submit with your ranked locations.'' and the next turn requires a tool call; malformed arguments are returned as an error message; a call to a tool outside the arm returns ``tool \emph{name} is not available''. Requests use \code{max\_tokens} 2,048 (8,192 with thinking on), temperature 0.7 and a per-request seed.
+
+\paragraph{Prompt paraphrases (wording check).} \textbf{p1:} ``Your job is to localize code. You receive a GitHub issue and a Python repository. Identify which functions, methods or classes would have to change to fix the issue. Use the tools to explore, then call submit exactly once with your locations ranked from most to least likely, written as `\code{path/to/file.py:QualifiedName}' (for example `\code{pkg/mod.py:Class.method}'), or as `\code{path/to/file.py}' for module-level code. Do not write a fix.'' \textbf{p2:} ``Read the GitHub issue below and find where in this Python repository the fix belongs. Investigate with the available tools. When you are done, call submit one time with a ranked list (best guess first) of the functions, methods or classes to edit, each as `\code{path/to/file.py:QualifiedName}', e.g.\ `\code{pkg/mod.py:Class.method}' (`\code{path/to/file.py}' for module-level code). Do not produce a patch.''
+
+\paragraph{Tools.} \code{grep(pattern, path\_prefix)}: Python regex (literal fallback) over all \code{.py} files in path order, up to 40 matches as \code{path:line: text}. \code{read\_file(path, start, end)}: numbered lines, default 80, at most 120. \code{list\_dir(path)}: up to 100 immediate children containing \code{.py} files. \code{semantic\_search(query)}: the 10 definitions nearest the query by cosine similarity under Qwen3-Embedding-0.6B (a definition's text is its id plus its first 40 lines; the query carries a retrieval instruction prefix). \code{find\_entity(name)}: up to 20 definitions whose qualified name equals or ends with the name, with signatures. \code{graph\_neighbors(entity, hops)}: breadth-first expansion of one or two hops over all edge types in both directions, as \code{[hop h] u --relation--> v} followed by the signature, up to 50 lines. Every output is rendered up to 4,000 characters; a definition is \emph{shown} if it appears on a rendered line. \code{submit(locations)} ends the episode.
+
+\paragraph{Placebo and masking.} In arm PL every entity that \code{semantic\_search}, \code{find\_entity} or \code{graph\_neighbors} would show is replaced by a definition drawn uniformly at random from the same repository, with a random generator seeded by the episode and the call, so that the number of lines, the format and the headers are unchanged. In arm ETM (Part~2) only the lines that show a gold definition are rewritten this way; in GI the scripted first grep lists the definition lines of up to three gold definitions among ten lines whose other entries are definitions with unique short names drawn at random, and GIP uses the same draw with the gold lines replaced by further distractors in the same slots.
+
+\paragraph{Shell harness (S3).} One tool, \code{bash(command)}, runs in a read-only snapshot of the repository's \code{.py} files as an unprivileged user without network, with a 10\,s timeout and the same 4,000-character output budget. Allowed programs: grep, cat, head, tail, sed, ls, find, wc, sort, uniq and awk, combined with pipes only (no redirection, \code{;}, \code{\&} or substitution; \code{sed -i} and \code{find -exec} refused). SET adds \code{semsearch QUERY}, \code{find\_entity NAME} and \code{graph\_neighbors ENTITY [HOPS]} as commands that print exactly the ET tools' outputs.
+
+\paragraph{Metric repair.} An entry \code{path:q} that is not a node id but whose path is a file is repaired in order: (a) if \code{q} is all digits, the innermost definition enclosing line \code{q}; (b) \code{::} becomes a dot and a trailing \code{(...)} is stripped; (c) if exactly one definition in the file has short name equal to the last segment, it is used; (d) otherwise the entry is unchanged. Entry $s$ matches gold $g$ if $s=g$, $g$ starts with $s$ followed by a dot, or $s$ starts with $g$ followed by a dot. Exact-id Acc@10 removes the nesting rule; strict Acc@10 removes the repair.
+
+\section{Full pre-registered tables}\label{app:prereg}
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_arms.pdf}
+\caption{Every tool arm's gain over G (canonical Acc@10) against total parameters, per family. Filled markers are Holm-supported.}
+\label{fig:arms}
+\end{figure}
+\input{tables/tab_h1_all}
+\input{tables/tab_h4}
+\input{tables/tab_robust}
+\input{tables/tab_h3}
+\input{tables/tab_thinking}
+\input{tables/tab_fp8}
+
+\section{Descriptive results and episode endings}\label{app:desc}
+The gold-shown column of Table~\ref{tab:desc} is the exposure used by S1 and Part~2. The relabelled endings (Table~\ref{tab:endings}) replace the \code{overflow} column of the frozen format table, whose detector never matched vLLM's HTTP 400 message; the frozen table's step-cap rates count an episode that overflowed on its 30th step as a cap hit.
+\input{tables/tab_desc}
+\input{tables/tab_endings}
+
+\section{Secondary and post hoc tables}\label{app:secondary}
+\input{tables/tab_s1}
+\input{tables/tab_s2}
+\input{tables/tab_s3}
+\input{tables/tab_file5_all}
+\input{tables/tab_file5_h4}
+\input{tables/tab_ete}
+\input{tables/tab_xvendor}
+\begin{figure*}[h]
+\centering
+\includegraphics[width=0.9\textwidth]{figures/fig_mechanism.pdf}
+\caption{\textbf{Exposure and the use of a shown answer.} (a) The share of episodes in which the tools showed every gold definition, with (ET) and without (G) the structural tools (B1, seeds 1--5; values in Table~\ref{tab:desc}). (b) The effect of one injected grep line that shows the gold definitions (GI$-$GIP, Part~2): larger models act on a shown answer more often.}
+\label{fig:mech}
+\end{figure*}
+\input{tables/tab_mech_strata}
+\input{tables/tab_capsens}
+\input{tables/tab_repair}
+
+\section{Inside the model: patching and ablation}\label{app:patch}
+Activation patching on the GI first turn (clean: the injected gold line; corrupted: a distractor of equal token length in its place; metric: the logit of the gold location minus that of the swapped one at the first token where they differ) passes its pre-specified gate for the three Qwen3 models (a gap above one logit on 88--95\% of eligible tasks; Spearman $\rho$ between attribution-patching estimates and real patches 0.56--0.61) and fails it for both Gemma models (Table~\ref{tab:patch}), whose per-layer input embeddings make residual patches at the changed positions incomplete. Single-layer real patches of the gold line's positions restore most of the gap in the first three depth quartiles (median 0.85--0.98) and patches of the final positions restore it in the last quartile (0.90--0.92) at all three sizes, so the shown answer reaches the decision position in small models as in large ones. What differs is the readout: the clean input prefers the gold token on \cleanPrefOne\% of eligible tasks at 1.7B, \cleanPrefFour\% at 4B and \cleanPrefThirtyTwo\% at 32B. A corrected head ablation (heads in the first quarter of layers excluded; outcome conditional on a well-formed tool call; Table~\ref{tab:ablate}) finds a specific effect only at 32B, where ablating the ten heads with the largest patching effect lowers the gold-directed first action by \ablHitThirtyTwo{} \ablHitThirtyTwoCI{} beyond random heads with tool calls intact; at 4B it moves the logit but not the action, and at 1.7B every head set that carries the metric is also needed to emit any tool call, so a specific effect cannot be separated from generic breakage. We claim no more than the graded readout. A post hoc repair check is at floor: 2 of 100 tasks resolved even with the gold files (Table~\ref{tab:repair}).
+\input{tables/tab_patch}
+\input{tables/tab_ablate}
+
+\section{Part 2 details}\label{app:part2}
+\paragraph{Patching pilot and gate.} The pilot (50 development tasks; Qwen3-4B and 32B) fixed the inputs and thresholds before the full run: the clean$-$corrupted gap must exceed one logit on at least 60\% of tasks and Spearman $\rho$ between attribution-patching estimates and real restored fractions must be at least 0.5; both models passed (90\% and 96\%; $\rho$ 0.60 and 0.57), the pilot was flagged tight, and a resampling power analysis showed 100 tasks already give full power for the 4B--32B contrasts, so the full run used every eligible test task (238 per Qwen3 model). Patching uses the BF16 checkpoints under Hugging Face transformers (the agent served 32B in FP8). The metric position is the first token at which the submitted gold and swapped locations differ, inside the submit call. The position groups are the gold's grep line, the gold name in the grep pattern, the other nine lines, the issue, the tokens after the tool output (final) and the rest. The first ablation ranked heads over all layers and included two layer-0 heads for Qwen3-1.7B; its ``top'' condition produced no well-formed tool call in 100 of 100 tasks, so the reported ablation excludes the first quarter of layers and conditions on a well-formed call (the original records are released beside the corrected ones).
+
+\paragraph{Shares in Table~\ref{tab:mech}.} Block~M re-ran ET but not G. The share of the tool gain that passes through showing the gold is ET$-$ETM (both in block~M) divided by ET (block~M) minus G (B1, seeds 1--3). The denominator crosses platforms and is used only for this descriptive share; the cross-vendor comparison (Table~\ref{tab:xvendor}) bounds the platform difference in ET.
+
+\paragraph{Step-cap run (F1) and repair check.} Block F1 runs Gemma~4 12B with \code{--max-steps 60} on the 500 main tasks, arms G and ET, seeds 1--2, on one A100 (5.7 GPU-hours); 1,024 of 2,000 episodes submit, 279 hit the cap and 697 end at the context limit (median 32,321 tokens). The repair check prepares, for each of 100 test tasks, the first three distinct files that Qwen3-4B submitted in arm G and in arm ET (B1, seed 1), the gold files, and no files; Qwen3-32B-FP8 (temperature 0, thinking off) answers with SEARCH/REPLACE blocks that are applied to the base commit and scored with the SWE-bench harness 4.1.0.
+
+\section{Deviations log}\label{app:dev-log}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{28 Oct 2026}, before any data: H4, arm PL and block B7 added; re-frozen as v2.
+\item \textbf{29--31 Oct}, before any data: platform changed to one RTX PRO 6000 (no tensor parallelism); a tool-output probe drafted and withdrawn; re-frozen as v3.
+\item \textbf{31 Oct}: verification scope limited to the behavioural checks; smoke-run findings recorded (two Gemma E2B and seven Qwen3-0.6B turns with unusual tool-call closings, still parsed; embedding-cache rebuilds not bit-identical, top-10 changed in 0.6\% of simulated searches); \code{python3.12-dev} installed on the instance.
+\item \textbf{1 Nov}: amendment 1 (S1--S4, B8, B9) committed while B1 ran and before any output was read; B8 task set collected (41,736 merged PRs screened to 5,221 eligible; 300 drawn).
+\item \textbf{2 Nov}: secondary-analysis code and the shell sandbox implemented without reading any test result.
+\item \textbf{3 Nov}: an internal target-venue line removed from the design (editorial); OSF registration submitted after B1--B7 finished and before any output was opened.
+\item \textbf{4 Nov}: cross-hardware check (X2) not run (author decision after the results); companion probing study withdrawn; exploratory exposure re-detection added (the shell harness logged exposure only from \code{path:LINE} references, so no S1 split is reported for B9; the header-line re-detection of \S\ref{sec:general} is exploratory).
+\item \textbf{6 Nov}: amendment 2 (block M as a registered test) withdrawn before registration; block M and the activation patching run as the unregistered Part~2 on an MI350X (the planned RTX 4090 instances were unavailable); patching pilot thresholds fixed before the pilot; Gemma patching failed its gate.
+\item \textbf{6--9 Nov}: revision analyses (file-level H1/H2/H4, ET$-$E, cross-vendor comparison, corrected head ablation, block F1, repair check) on existing data and one A100; Tier-2 hand coding of S4 dropped (author decision); the frozen overflow detector found not to fire and the endings relabelled from the raw logs; the statement that error episodes were excluded from scoring corrected (they are no-submits scored 0).
+\item \textbf{10 Dec}: post hoc submission checks on existing data (the H3 main/extension split, 90\% CIs of the FP8 control against the registered margin, the run-to-run noise share, episodes per block); the development-set summary reported as an appendix, labelled exploratory; the conversion slope of Part~2 demoted to a planned summary after the always-found stratum showed it is not a rate; text corrections to counts and denominators. No registered test, criterion or outcome changed.
+\item \textbf{Planned}: a registered replication in a third model family (Olmo~3 7B and 32B) and block~M at Qwen3-14B, to be filed before any run.
+\end{itemize}
+
+\section{Compute and environment}\label{app:compute}
+Blocks B1--B7 (\nEpisodesPartOne{} episodes; Table~\ref{tab:blocks}) took 60.4 GPU-hours on one NVIDIA RTX PRO 6000 (96\,GB; driver 580.159, CUDA 13.0; vLLM 0.32.0, transformers 5.19.0, torch 2.13.0), one model at a time with 16--32 concurrent episodes, \code{--max-model-len 32768}, prefix caching, \code{--seed 0}, the hermes tool parser for Qwen3 and the gemma4 tool and reasoning parsers for Gemma~4. Blocks B8, B8N and B9 (25,300 episodes) ran on the same instance. Block~M (30,000 episodes) took 8.1 GPU-hours on one AMD MI350X (288\,GB) with the official ROCm image of vLLM 0.32.0; the patching full run took about 1.4--6.5\,s per task and model on the same card. The revision runs (corrected ablation, block F1 and repair-patch generation) took about 10 GPU-hours on one A100 80\,GB. Every job writes an environment record (library versions, GPU, model revisions, md5 of every script and input, the exact \code{vllm serve} command), an md5 manifest of its outputs, and passes an integrity check that the result and trace key sets agree. We release the frozen design and deviations log, the registration, the harness and analysis code with self-tests, the test-set and post-release task lists, per-episode results for every block, the development runs' episode table, and the scripts that regenerate every table and figure of this paper; the raw traces (about 3\,GB) are archived with md5 manifests.
+
+\paragraph{Run-to-run noise.} For each model we take the single-seed per-task difference ET$-$G on canonical Acc@10 in B1 and divide its mean within-task variance over the five seeds by its total variance over tasks and seeds. The share is \noiseShareMin--\noiseShareMax\% across the nine models (post hoc).
+\input{tables/tab_blocks}
+
+\section{Development set}\label{app:dev}
+The development runs (23--24 October 2026, one A100, vLLM 0.32.0) used the same harness, tool sets, step cap and context limit as the main study on all 500 SWE-bench Verified tasks, with one greedy run and T$=$0.7 seeds 1--4 for the six Qwen3 sizes and seeds 1--2 for the Qwen3-14B FP8 control; canonical scores are on the 485 tasks with a function-level gold target. Gemma~4 E2B and E4B were run with greedy and two seeds and are in the released episode table; the Gemma~4 12B session ended during its greedy run. These runs are exploratory: one harness version, no placebo arm, tasks that models may have seen, and no correction for the number of comparisons. They are reported because H1--H4 were written from them and because two of their features recur on the held-out tasks: the gain is in one band up to 14B and falls at 32B at equal grep-only accuracy, and FP8 serving at 14B leaves the gain unchanged (Table~\ref{tab:dev}). On the decodings both precisions share, the paired FP8$-$BF16 difference in strict Acc@10 has a 90\% CI inside $\pm0.03$ for all four arms. The development estimate of the H3 difference was $-0.025$, which the held-out tasks did not reproduce.
+\input{tables/tab_dev}

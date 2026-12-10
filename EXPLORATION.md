@@ -2,6 +2,8 @@
 
 All of this was produced in an earlier, separate exploration (rounds v1, v2, roadmap, SC1–SC7), mostly on the 500 SWE-bench Verified tasks, which are now the development set. These numbers justified design choices in `DESIGN.md`. **None may be reported as a result of the paper.** In the paper they appear only as development, labelled as such.
 
+The scale-curve part of that exploration (SC1–SC8, §2 and §3 below) is summarised in `results/development/` and in the manuscript's development appendix, labelled exploratory (DESIGN §17, 2026-12-10).
+
 Provenance (kept outside this repository):
 - the exploration's methods, files and harness bug history;
 - its recomputation plan and results;

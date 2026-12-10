@@ -4,3 +4,10 @@ __pycache__/
 runs/
 *.npz
 docs/
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
