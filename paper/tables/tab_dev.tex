@@ -1,0 +1,20 @@
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrlrrrr}
+\toprule
+Model & Runs & G & ET & ET$-$G & 95\% CI & Exp.\ G & Exp.\ ET & Steps G & Steps ET \\
+\midrule
+Qwen3-0.6B & 5 & 0.020 & 0.087 & +0.076 & [+0.061, +0.091] & 0.05 & 0.41 & 7.9 & 12.2 \\
+Qwen3-1.7B & 5 & 0.117 & 0.242 & +0.133 & [+0.107, +0.160] & 0.27 & 0.49 & 13.8 & 12.1 \\
+Qwen3-4B & 5 & 0.174 & 0.342 & +0.157 & [+0.129, +0.186] & 0.36 & 0.63 & 16.0 & 8.6 \\
+Qwen3-8B & 5 & 0.254 & 0.344 & +0.087 & [+0.059, +0.114] & 0.57 & 0.71 & 15.3 & 11.5 \\
+Qwen3-14B & 5 & 0.420 & 0.488 & +0.069 & [+0.044, +0.094] & 0.69 & 0.76 & 8.2 & 8.5 \\
+Qwen3-32B (FP8) & 5 & 0.422 & 0.442 & +0.022 & [+0.002, +0.043] & 0.66 & 0.71 & 5.2 & 6.0 \\
+Qwen3-14B-FP8 & 3 & 0.409 & 0.481 & +0.072 & [+0.044, +0.100] & 0.68 & 0.77 & 8.5 & 8.6 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Development set (SWE-bench Verified; exploratory, not a confirmatory result).} The development runs from which H1--H4 were written: function Acc@10 on the 485 Verified tasks with a function-level gold target, one greedy run plus T$=$0.7 seeds (Runs), the pooled per-task ET$-$G gain with its 95\% bootstrap CI, the share of episodes in which the tools showed every gold function (Exp.), and mean steps. Qwen3-14B-FP8 is the precision control. One A100; same harness and tool sets as the main study.}
+\label{tab:dev}
+\end{table*}

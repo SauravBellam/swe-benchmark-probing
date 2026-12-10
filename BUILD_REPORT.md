@@ -16,7 +16,7 @@ What was built, why, how each part was checked, and what is still to be checked 
   - the behavioural analysis for the final design;
   - the claim report;
   - instance setup.
-- **Fewer runs, not more.** No pre-registered reduction remains. The P5 reduction and the §12 budget fallback are removed, and X1 is a census of all 9 models (it was power-sized).
+- **Fewer runs, not more.** No pre-specified reduction remains. The P5 reduction and the §12 budget fallback are removed, and X1 is a census of all 9 models (it was power-sized).
 - **Found and fixed during the build.**
   - Four problems in the design or method:
     - the probe statistics gave false positives on null data;

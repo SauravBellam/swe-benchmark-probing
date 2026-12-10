@@ -1,4 +1,4 @@
-"""Paper A, exploratory (not pre-registered): exposure re-detected from the trajectories with ONE rule for both harnesses,
+"""Paper A, exploratory (not pre-specified): exposure re-detected from the trajectories with ONE rule for both harnesses,
 because the shell harness logs exposure only from 'path:LINE' references and the agents run `grep -r` without -n
 (REPORTING_CAVEATS.md). Gives the S1 exposure / uptake / unexposed split of ET - G (B1), SET - SG (B9) and ET - G (B8)
 with the uniform exposure, base exposure per arm, and its agreement with the logged exposure in the main harness.

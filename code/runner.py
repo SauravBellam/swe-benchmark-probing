@@ -39,7 +39,7 @@ BLOCKS = {"B1": (MD.STUDY, "G,E,T,ET", SEEDS5, ["main"], False),
           # amendment 1 (2026-11-01, before any test result): S2 post-release tasks (B8, B8N), S3 shell harness (B9)
           "B8": (["qwen3-4b", "qwen3-32b-fp8", "gemma-e4b"], "G,ET,PL", SEEDS5, ["main"], False),
           "B8N": (["qwen3-4b", "qwen3-32b-fp8", "gemma-e4b"], "N", SEEDS2, ["main"], False),
-          # Part 2 (PART2.md, not pre-registered): exposure arms with ET re-run, on 3 x RTX 4090 (--platform rtx4090)
+          # Part 2 (PART2.md, not pre-specified): exposure arms with ET re-run, on 3 x RTX 4090 (--platform rtx4090)
           "M": (["qwen3-1.7b", "qwen3-4b", "qwen3-32b-fp8", "gemma-e2b", "gemma-e4b"], "GI,GIP,ETM,ET", SEEDS3, ["main"], False),
           "B9": (["qwen3-4b", "qwen3-32b-fp8"], "SG,SET", SEEDS5, ["main"], False),
           "X2": (["qwen3-4b"], "G,ET", ["t07_seed1", "t07_seed2"], ["main"], False),

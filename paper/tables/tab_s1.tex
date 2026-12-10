@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrlll}
+\toprule
+Model & ET$-$G & Exposure term & Uptake term & Unexposed term \\
+\midrule
+Qwen3-0.6B & +0.058 & +0.049 [+0.032, +0.070] & $-$0.008 [$-$0.030, +0.011] & +0.018 [+0.009, +0.028] \\
+Qwen3-1.7B & +0.077 & +0.058 [+0.044, +0.072] & +0.010 [$-$0.007, +0.027] & +0.009 [$-$0.003, +0.022] \\
+Qwen3-4B & +0.101 & +0.072 [+0.056, +0.089] & +0.033 [+0.015, +0.051] & $-$0.004 [$-$0.015, +0.006] \\
+Qwen3-8B & +0.068 & +0.061 [+0.047, +0.076] & +0.009 [$-$0.011, +0.029] & $-$0.002 [$-$0.010, +0.006] \\
+Qwen3-14B & +0.073 & +0.039 [+0.023, +0.057] & +0.032 [+0.011, +0.053] & +0.001 [$-$0.009, +0.012] \\
+Qwen3-32B (FP8) & +0.026 & +0.031 [+0.019, +0.042] & $-$0.006 [$-$0.021, +0.010] & +0.001 [$-$0.011, +0.013] \\
+Gemma 4 E2B & +0.081 & +0.086 [+0.068, +0.105] & +0.009 [$-$0.013, +0.030] & $-$0.014 [$-$0.023, $-$0.005] \\
+Gemma 4 E4B & +0.066 & +0.063 [+0.050, +0.077] & +0.010 [$-$0.008, +0.027] & $-$0.007 [$-$0.016, +0.002] \\
+Gemma 4 12B & +0.012 & +0.009 [+0.003, +0.015] & +0.003 [$-$0.015, +0.021] & $-$0.000 [$-$0.001, +0.000] \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{S1 (pre-specified secondary analysis): the ET$-$G gain split into an exposure term} (the tools show every gold function more often), \textbf{an uptake term} (the model submits it more often once shown) \textbf{and an unexposed term.} Canonical Acc@10, 500 main tasks, seeds 1--5; the split conditions on a post-treatment variable and is descriptive. From Qwen3-14B to Qwen3-32B the exposure term barely moves and the uptake term disappears.}
+\label{tab:s1}
+\end{table*}
