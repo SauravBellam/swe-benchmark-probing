@@ -7,6 +7,14 @@ that the manuscript states but that no earlier analysis file held:
                 and the same for the ET-G gain
   noise_share   share of the variance of a single-seed per-task ET-G difference that is run-to-run noise (B1)
   e_vs_et       number of models whose E arm is at least as accurate as ET (canonical Acc@10, file Acc@5)
+  valid_share   share of episodes with at least one valid submitted entry, per model and arm, placebo included (B1, B7)
+  seed_spread   the 500-task ET-G gain of each single seed, and its SD over the five seeds (B1)
+  injection     Part 2, block M: GI-GIP on file Acc@5 and on strict function Acc@10 (the two scores stored per episode for
+                block M), size contrasts, and the share of GI episodes that submit a line number instead of a name
+  error_rule    sensitivity to the registered form's exclusion rule (episodes ending in a server error are excluded from
+                scoring; the frozen analysis scores them 0). The per-episode table cannot mark all 1,199 such endings, so two
+                sets bracket them: 'identified' (no submission and no step-cap flag; a subset) and 'wide' (identified plus
+                every capped no-submit episode with at least 28,000 tokens; a superset)
 None of this is a registered test. Percentile bootstrap over tasks, 10,000 resamples, fixed seed.
   python code/analysis_submission_checks.py        (from the repository root; writes results/paperA/revision/submission_checks.json)"""
 import json, os
@@ -14,6 +22,7 @@ import numpy as np, pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "results", "paperA", "part1_B1-B7", "behaviour", "episodes.csv.gz")
+SRC_M = os.path.join(ROOT, "results", "paperA", "part2_mi350", "episodes_M.csv.gz")
 OUT = os.path.join(ROOT, "results", "paperA", "revision", "submission_checks.json")
 STUDY = ["qwen3-0.6b", "qwen3-1.7b", "qwen3-4b", "qwen3-8b", "qwen3-14b", "qwen3-32b-fp8", "gemma-e2b", "gemma-e4b", "gemma-12b"]
 MARGIN = 0.03
@@ -76,6 +85,69 @@ def main():
     t = B1.groupby(["model", "arm"])[["canonical", "file5", "revealed"]].mean().unstack("arm")
     out["e_vs_et"] = {"canonical_E_ge_ET": int((t["canonical"]["E"] >= t["canonical"]["ET"]).sum()), "file5_E_ge_ET": int((t["file5"]["E"].round(3) >= t["file5"]["ET"].round(3)).sum()), "n_models": len(STUDY)}
     out["exposure_B1"] = {m: {a: round(float(t["revealed"][a][m]), 4) for a in ("G", "E", "T", "ET")} for m in STUDY}
+    # ---- added 2026-12-10 (second pass); appended so that the random stream of the checks above is unchanged ----
+    main_ep = ep[ep.block.isin(["B1", "B7"]) & (ep.variant == "main") & (~ep.think)]
+    v = main_ep.groupby(["model", "arm"])[["valid", "canonical"]].mean()
+    out["valid_share"] = {m: {a: {"valid": round(float(v.loc[(m, a), "valid"]), 3), "canonical": round(float(v.loc[(m, a), "canonical"]), 3)} for a in ("G", "E", "T", "ET", "PL")} for m in STUDY}
+    ss = {}
+    for m in STUDY:
+        x = B1[B1.model == m].pivot_table(index=["task", "dec"], columns="arm", values="canonical")
+        g = (x["ET"] - x["G"]).groupby("dec").mean()
+        ss[m] = {"per_seed": [round(float(t), 3) for t in g.values], "sd": round(float(g.std(ddof=1)), 3), "min": round(float(g.min()), 3), "max": round(float(g.max()), 3), "all_positive": bool((g > 0).all())}
+    out["seed_spread"] = {"definition": "mean over the 500 main tasks of the single-seed difference ET-G (canonical Acc@10), per seed", "per_model": ss,
+                          "sd_min": min(r["sd"] for r in ss.values()), "sd_max": max(r["sd"] for r in ss.values()), "models_all_seeds_positive": int(sum(r["all_positive"] for r in ss.values()))}
+    M = pd.read_csv(SRC_M); M = M[M.arm.isin(["GI", "GIP"])].copy()
+    M["lineno"] = M.submitted.fillna("[]").map(lambda t: any(str(e).rsplit(":", 1)[-1].isdigit() for e in json.loads(t)[:10] if ":" in str(e)))
+    inj = {"note": "block M stores strict function Acc@10 and file Acc@5 per episode; the canonical values are in mechanism_part2.json", "per_model": {}, "contrasts": {}}
+    diff = {}
+    for m in ("qwen3-1.7b", "qwen3-4b", "qwen3-32b-fp8", "gemma-e2b", "gemma-e4b"):
+        r = {}
+        for metric, col in (("file5", "file_acc5"), ("strict", "func_acc10")):
+            t = M[M.model == m].groupby(["instance_id", "arm"])[col].mean().unstack("arm")
+            diff[(m, metric)] = (t["GI"] - t["GIP"]).dropna(); r[metric] = est(diff[(m, metric)].values)
+        gi = M[(M.model == m) & (M.arm == "GI")]
+        r["lineno_share_GI"] = round(float(gi.lineno.mean()), 3)                     # episodes that submit at least one line number
+        ent = [str(e) for t in gi.submitted.fillna("[]") for e in json.loads(t)[:10]]
+        r["lineno_share_of_entries_GI"] = round(float(np.mean([(":" in e) and e.rsplit(":", 1)[-1].strip().isdigit() for e in ent])), 3)
+        r["file5_GI"] = round(float(gi.file_acc5.mean()), 3); r["strict_given_file5_GI"] = round(float(gi[gi.file_acc5 == 1].func_acc10.mean()), 3)
+        inj["per_model"][m] = r
+    for name, (a, b) in {"32B_minus_1.7B": ("qwen3-32b-fp8", "qwen3-1.7b"), "32B_minus_4B": ("qwen3-32b-fp8", "qwen3-4b"), "E4B_minus_E2B": ("gemma-e4b", "gemma-e2b")}.items():
+        inj["contrasts"][name] = {metric: est((diff[(a, metric)] - diff[(b, metric)]).dropna().values) for metric in ("file5", "strict")}
+    out["injection"] = inj
+    nosub = ep.no_submit & (ep.variant == "main") & (~ep.think)
+    sets = {"identified": nosub & (~ep.step_cap), "wide": nosub & ((~ep.step_cap) | (ep.tokens >= 28000))}
+    er = {"registered_form_rule": "episodes ending in a server or harness error, context overflow included, are recorded, counted and excluded from scoring",
+          "frozen_analysis": "such episodes are no-submits scored 0", "n_error_endings_B1_from_raw_logs": 1199, "sets": {}}
+    def gain(e, blocks, ma, aa, mb, ab):
+        x = e[e.block.isin(blocks)]
+        a = x[(x.model == ma) & (x.arm == aa)].set_index(["task", "dec"]).canonical; b = x[(x.model == mb) & (x.arm == ab)].set_index(["task", "dec"]).canonical
+        return (a - b).dropna().groupby("task").mean()     # only the (task, seed) cells present in both conditions
+    for name, mask in sets.items():
+        e = ep[(ep.variant == "main") & (~ep.think) & (~mask)]
+        r = {"excluded_B1": int((mask & (ep.block == "B1")).sum()), "excluded_B1_by_model": {m: int((mask & (ep.block == "B1") & (ep.model == m)).sum()) for m in STUDY},
+             "excluded_B7": int((mask & (ep.block == "B7")).sum()), "excluded_B6": int((mask & (ep.block == "B6")).sum())}
+        def family(tests):        # the registered H1/H4 procedure: sign-flip p (10,000 flips), Holm, supported if Holm p < 0.05 and CI > 0
+            res = []
+            for key, d in tests:
+                x = est(d); d = np.asarray(d, float)
+                flips = RNG.choice([-1.0, 1.0], (10000, len(d))); null = np.abs((flips * d).mean(1))
+                x["p_signflip"] = float((1 + (null >= abs(d.mean()) - 1e-12).sum()) / 10001); res.append((key, x))
+            order = np.argsort([x["p_signflip"] for _, x in res]); run = 0.0
+            for rank, i in enumerate(order):
+                run = max(run, min(1.0, (len(res) - rank) * res[i][1]["p_signflip"])); res[i][1]["p_holm"] = round(run, 4)
+            for _, x in res: x["supported"] = bool(x["p_holm"] < 0.05 and x["ci95"][0] > 0)
+            return res
+        h1 = family([((m, a), gain(e, ["B1"], m, a, m, "G").values) for m in STUDY for a in ("E", "T", "ET")])
+        r["H1"] = {m: {a: x for (mm, a), x in h1 if mm == m} for m in STUDY}; r["H1_supported"] = int(sum(x["supported"] for _, x in h1))
+        r["H1_ET_minus_G"] = {m: r["H1"][m]["ET"] for m in STUDY}
+        h4 = family([(m, gain(e, ["B1", "B7"], m, "ET", m, "PL").values) for m in STUDY])
+        r["H4_ET_minus_PL"] = dict(h4); r["H4_supported"] = int(sum(x["supported"] for _, x in h4))
+        gq = {m: gain(e, ["B1"], m, "ET", m, "G") for m in STUDY}
+        r["H2_qwen3"] = est(((gq["qwen3-1.7b"] + gq["qwen3-4b"]) / 2 - gq["qwen3-32b-fp8"]).dropna().values)
+        r["H2_gemma"] = est(((gq["gemma-e2b"] + gq["gemma-e4b"]) / 2 - gq["gemma-12b"]).dropna().values)
+        r["H3_pooled_1250"] = est(gain(e, ["B1", "B6"], "qwen3-4b", "ET", "qwen3-32b-fp8", "G").values)
+        er["sets"][name] = r
+    out["error_rule"] = er
     json.dump(out, open(OUT, "w"), indent=1); print("wrote", os.path.relpath(OUT, ROOT))
 
 

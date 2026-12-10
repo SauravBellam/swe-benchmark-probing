@@ -1,18 +1,18 @@
-\begin{table*}[t]
+\begin{table}[t]
 \centering
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrlrcc}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrlr}
 \toprule
-Tasks and prompt & $\Delta$ & 95\% CI & LB & LB $>-0.05$ & $\Delta>-0.05$ \\
+Tasks and prompt & $\Delta$ & 95\% CI & Bound \\
 \midrule
-registered test: 1,250 tasks, main prompt & $-$0.046 & [$-$0.063, $-$0.030] & $-$0.060 & no & yes \\
-\quad 500 main tasks, main prompt & $-$0.074 & [$-$0.100, $-$0.048] & $-$0.096 & no & no \\
-\quad 750 extension tasks, main prompt & $-$0.028 & [$-$0.049, $-$0.007] & $-$0.045 & yes & yes \\
-500 main tasks, paraphrase p1 & $-$0.043 & [$-$0.070, $-$0.016] & $-$0.066 & no & yes \\
-500 main tasks, paraphrase p2 & $-$0.004 & [$-$0.030, +0.023] & $-$0.026 & yes & yes \\
+1,250 tasks (registered) & $-$0.046 & [$-$0.063, $-$0.030] & $-$0.060 \\
+\quad 500 main & $-$0.074 & [$-$0.100, $-$0.048] & $-$0.096 \\
+\quad 750 extension & $-$0.028 & [$-$0.049, $-$0.007] & $-$0.045 \\
+\midrule Paraphrase 1, 500 main & $-$0.043 & [$-$0.070, $-$0.016] & $-$0.066 \\
+Paraphrase 2, 500 main & $-$0.004 & [$-$0.030, +0.023] & $-$0.026 \\
 \bottomrule
 \end{tabular}
-\caption{\textbf{H3 (non-inferiority, margin $-0.05$) and the wording check.} $\Delta$ is the per-task difference Qwen3-4B-ET minus Qwen3-32B-G (seeds 1--5) and LB its one-sided 95\% lower bound. Non-inferiority is the registered criterion on the first row only: the one-sided 95\% lower bound must exceed $-0.05$. The registered wording check asks only that the point estimate stay above the margin under each paraphrase (last column, last two rows). The split of the 1,250 tasks into the main and extension sets is post hoc.}
+\caption{\textbf{H3.} Qwen3-4B with the full tool set minus Qwen3-32B with grep only, function Acc@10, five seeds. Bound: one-sided 95\% lower bound; non-inferiority requires it to exceed $-0.05$ on the first row. The registered wording condition is that $\Delta$ stay above $-0.05$ under both paraphrases, which it does. The main/extension split is post hoc.}
 \label{tab:h3}
-\end{table*}
+\end{table}

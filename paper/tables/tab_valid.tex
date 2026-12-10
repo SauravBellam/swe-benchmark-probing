@@ -1,0 +1,22 @@
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Model & G & E & T & ET & PL & Acc.\ G & Acc.\ PL & Acc.\ ET \\
+\midrule
+Qwen3-0.6B & 0.07 & 0.42 & 0.16 & 0.32 & 0.29 & 0.013 & 0.012 & 0.072 \\
+Qwen3-1.7B & 0.35 & 0.80 & 0.44 & 0.70 & 0.51 & 0.089 & 0.068 & 0.166 \\
+Qwen3-4B & 0.44 & 0.83 & 0.67 & 0.83 & 0.65 & 0.114 & 0.121 & 0.214 \\
+Qwen3-8B & 0.53 & 0.72 & 0.74 & 0.81 & 0.69 & 0.157 & 0.168 & 0.225 \\
+Qwen3-14B & 0.84 & 0.96 & 0.88 & 0.94 & 0.87 & 0.282 & 0.282 & 0.354 \\
+Qwen3-32B (FP8) & 0.86 & 0.93 & 0.90 & 0.92 & 0.90 & 0.289 & 0.293 & 0.314 \\
+Gemma 4 E2B & 0.84 & 0.90 & 0.90 & 0.92 & 0.84 & 0.146 & 0.101 & 0.226 \\
+Gemma 4 E4B & 0.89 & 0.93 & 0.93 & 0.94 & 0.90 & 0.188 & 0.199 & 0.254 \\
+Gemma 4 12B & 0.42 & 0.43 & 0.43 & 0.47 & 0.46 & 0.216 & 0.215 & 0.227 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Share of episodes with at least one valid submitted entry, by tool set} (main runs, five seeds; post hoc), and function Acc@10 for grep-only, placebo and the full set. The placebo raises the valid-entry share of small Qwen3 models well above grep-only without raising accuracy.}
+\label{tab:valid}
+\end{table*}

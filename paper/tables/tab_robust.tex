@@ -4,7 +4,7 @@
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrrrrrr}
 \toprule
-Model & Canonical & Strict & Exact id & Excl.\ hop-0 & Valid-only & File Acc@5 \\
+Model & Primary & Strict & Exact id & Excl.\ hop-0 & Valid-only & File Acc@5 \\
 \midrule
 Qwen3-0.6B & +0.058 & +0.065 & +0.032 & +0.047 ($n$=295) & +0.023$^{\circ}$ ($n$=43) & +0.152 \\
 Qwen3-1.7B & +0.077 & +0.127 & +0.056 & +0.043 ($n$=295) & +0.020$^{\circ}$ ($n$=324) & +0.171 \\
@@ -17,6 +17,6 @@ Gemma 4 E4B & +0.066 & +0.097 & +0.054 & +0.069 ($n$=295) & +0.060 ($n$=484) & +
 Gemma 4 12B & +0.012$^{\circ}$ & +0.019$^{\circ}$ & +0.012$^{\circ}$ & +0.018$^{\circ}$ ($n$=295) & $-$0.005$^{\circ}$ ($n$=263) & +0.033 \\
 \bottomrule
 \end{tabular}
-\caption{\textbf{The ET$-$G gain under the pre-registered sensitivity variants and the file-level metric.} Canonical (primary), strict (no repair), exact-id (no nesting match), hop-0 tasks excluded, episodes with a valid entry only ($n$ = tasks retained), and file Acc@5 (a pre-specified secondary metric that id formatting cannot inflate). $^{\circ}$: not Holm-supported within its family of 27 tests.}
+\caption{\textbf{The ET$-$G gain under the registered sensitivity variants and the file-level metric.} Primary (with the format repair), strict (no repair), exact-id (no nesting match), hop-0 tasks excluded, episodes with a valid entry only ($n$ = tasks retained), and file Acc@5 (a registered secondary metric that id formatting cannot inflate). $^{\circ}$: not Holm-supported within its family of 27 tests.}
 \label{tab:robust}
 \end{table*}

@@ -16,6 +16,7 @@ Code, frozen design, results and table scripts for the paper above. Licence: MIT
 | `results/paperA/` | Results: per-episode outputs for every block, analyses, logs and md5 manifests (index in its `README.md`). |
 | `results/power_analysis/` | Power analysis behind the sample sizes. |
 | `paper/scripts/` | `make_tables.py` and `make_figures.py`: regenerate every table, inline number (`paper/numbers.tex`) and figure of the paper from `results/`. |
+| `registration/` | Byte-identical copies of the registered design and failure codebook with their checksums, the timeline in UTC, and the errors in the registration form. |
 | `paper/` | Manuscript source: `main.tex`, `appendix.tex`, `references.bib` (every entry checked against its registry record), the ACL style files, and the generated `tables/`, `figures/` and `numbers.tex`. |
 | `results/development/` | Development set (SWE-bench Verified): episode table and summary of the runs from which H1–H4 were written. Exploratory; reported only in the paper's development appendix. |
 | `code/` | Harness, runner, analyses and tests (below). |
@@ -30,7 +31,7 @@ python paper/scripts/make_tables.py    # paper/tables/*.tex, paper/numbers.tex
 python paper/scripts/make_figures.py   # paper/figures/*.pdf
 cd paper && latexmk -pdf main          # paper/main.pdf
 ```
-Before submitting, set `\osflink` at the top of `paper/main.tex` to the anonymised view-only OSF link.
+The registration link is withheld in the review version (`\osflink` at the top of `paper/main.tex` prints "link withheld for anonymous review"); the registered text and its checksums are in `registration/`. For the camera-ready, replace the macro with the registration URL.
 
 **`code/`** (map and roles in DESIGN §15). Every script has a `selftest`. The study's pre-run checks (DESIGN §17, 2026-10-31 entry): compile, the `loc_agent`, `hop_depth`, `testset` and `runner` selftests, `test/edge_cases.py` (30 edge cases, CPU, seconds), `test/synth_behaviour.py` (planted-structure validation of the behavioural analysis), and after the smoke run `test/render_check.py` (rendered prompt sizes equal the logged ones), the GPU fit checks and the failed-jobs check. `test/verify_vm.sh WORK pre|post` runs them in order on the instance. `test/replay_equivalence.py`, `test/tiny_models.py`, `test/hf_server_sim.py`, `test/synth_tooldag.py` and `test/causal_cpu.py` belong to the withdrawn probing study. What was built and how it was checked: `BUILD_REPORT.md`.
 

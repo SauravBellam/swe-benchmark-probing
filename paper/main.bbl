@@ -1,4 +1,4 @@
-\begin{thebibliography}{52}
+\begin{thebibliography}{53}
 \providecommand{\natexlab}[1]{#1}
 
 \bibitem[{Ari{\~n}o de~la Rubia and Pafka(2026)}]{arino2026identical}
@@ -239,6 +239,12 @@ Donald~J. Schuirmann. 1987.
   equivalence of average bioavailability}.
 \newblock \emph{Journal of Pharmacokinetics and Biopharmaceutics},
   15(6):657--680.
+
+\bibitem[{Shahzad(2026)}]{shahzad2026structure}
+Ayesha Shahzad. 2026.
+\newblock When structure hurts and meaning helps: Auditing the {Gemma} 4 code
+  graph for bug localization.
+\newblock \emph{arXiv preprint arXiv:2612.04270}.
 
 \bibitem[{S{\o}gaard et~al.(2023)S{\o}gaard, Hershcovich, and
   de~Lhoneux}]{sogaard2023}

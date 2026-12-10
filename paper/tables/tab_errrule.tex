@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrlrrrr}
+\toprule
+Error-ended episodes & $n$ & H1 (of 27) & Qwen3-32B ET$-$G & Holm $p$ & H2 bound & H3 bound & H4 (of 9) \\
+\midrule
+Scored 0 (frozen analysis) & 0 & 20 & +0.026 [+0.007, +0.045] & 0.056 & +0.043 & $-$0.060 & 8 \\
+Excluded, identified subset & 790 & 21 & +0.028 [+0.010, +0.047] & 0.020 & +0.040 & $-$0.060 & 8 \\
+Excluded, wide superset & 3,217 & 22 & +0.028 [+0.010, +0.047] & 0.030 & +0.039 & $-$0.059 & 8 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Sensitivity to the scoring of episodes that ended on a server error} (post hoc). The frozen analysis scores them 0; the registration form's summary says they are excluded. The released per-episode table cannot mark all 1,199 such endings in the main runs, so two sets bracket them: episodes with no submission and no step-cap flag (a subset), and those plus every capped episode with at least 28,000 tokens (a superset). $n$: episodes removed from the main runs. Under exclusion the Qwen3-32B full-set test passes; H2, H3 and H4 keep their outcomes.}
+\label{tab:errrule}
+\end{table*}

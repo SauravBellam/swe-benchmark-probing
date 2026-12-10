@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrlr}
+\toprule
+Setting and model & Gain & 95\% CI & Main \\
+\midrule
+\multicolumn{4}{l}{\emph{Post-release tasks, same harness}} \\
+\quad Qwen3-4B & +0.114 & [+0.083, +0.146] & +0.101 \\
+\quad Gemma 4 E4B & +0.051 & [+0.031, +0.073] & +0.066 \\
+\quad Qwen3-32B & +0.007 & [$-$0.014, +0.027] & +0.026 \\
+\midrule \multicolumn{4}{l}{\emph{Main tasks, shell harness}} \\
+\quad Qwen3-4B & +0.128 & [+0.102, +0.156] & +0.101 \\
+\quad Qwen3-32B & +0.102 & [+0.078, +0.126] & +0.026 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Generalization (registered secondary analyses).} Gain on function Acc@10 from adding the structural tools to the harness's own search tools, five seeds. Top: 300 tasks created after every model's release. Bottom: the same tools offered as shell commands. Main: the corresponding gain in the main runs.}
+\label{tab:gen}
+\end{table}
