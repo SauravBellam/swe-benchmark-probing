@@ -280,7 +280,7 @@ S2, S3 = SEC["S2_post_release"], SEC["S3_shell_harness"]
 rows = [[NAME[t], f(S2[t]["ET_minus_G"]["delta"]), ci(S2[t]["ET_minus_G"]["ci95"]), f(S2[t]["arm_N_post_release"]["N"], sign=False),
          f(S2[t]["arm_N_post_release"]["G_same_decodings"], sign=False)] for t in ("qwen3-4b", "gemma-e4b", "qwen3-32b-fp8")]
 write("tab_s2", rows, ["Model", "ET$-$G (post-release)", "95\\% CI", "N (post-release)", "G (post-release)"], "lrlrr",
-      caption="\\textbf{S2, tasks created after every model's release} (block B8; 300 tasks from 155 repositories, PRs merged June--October 2026; seeds 1--5; N and G on the same decodings, seeds 1--2).",
+      caption="\\textbf{S2, tasks created after every model's release} (block B8; 300 tasks from 123 repositories, PRs merged June--October 2026; seeds 1--5; N and G on the same decodings, seeds 1--2).",
       label="tab:s2", star=True)
 rows = [[NAME[t], f(S3[t]["SET_minus_SG"]["delta"]), ci(S3[t]["SET_minus_SG"]["ci95"]), f(S3[t]["ET_minus_G_same_seeds"]["delta"])] for t in ("qwen3-4b", "qwen3-32b-fp8")]
 write("tab_s3", rows, ["Model", "SET$-$SG (shell)", "95\\% CI", "ET$-$G (main harness)"], "lrlr",

@@ -1,4 +1,4 @@
-\begin{thebibliography}{51}
+\begin{thebibliography}{52}
 \providecommand{\natexlab}[1]{#1}
 
 \bibitem[{Ari{\~n}o de~la Rubia and Pafka(2026)}]{arino2026identical}
@@ -15,38 +15,37 @@ Nishant Balepur, Kiran Tomlinson, and Tobias Schnabel. 2026.
 
 \bibitem[{Chai et~al.(2026)Chai, Li, Yu, and Yuan}]{chai2026reponav}
 Hongzheng Chai, Jiakun Li, Hongyue Yu, and Yuan Yuan. 2026.
-\newblock {RepoNav}: From snippet retrieval to {File-Centered} repository
-  navigation for code agents.
+\newblock \href {https://aclanthology.org/2026.emnlp-main.1474} {{RepoNav}:
+  From snippet retrieval to file-centered repository navigation for code
+  agents}.
 \newblock In \emph{Proceedings of the 2026 Conference on Empirical Methods in
-  Natural Language Processing}.
-\newblock To appear. arXiv:2609.08355.
+  Natural Language Processing}, pages 33711--33726.
 
 \bibitem[{Chaudhari et~al.(2026)Chaudhari, Jacob, Cao, Rashid, Goswami, and
   Bock}]{chaudhari2026spider}
 Shravan Chaudhari, Rahul~Thomas Jacob, Jiajun Cao, Shihab Rashid, Mononito
   Goswami, and Christian Bock. 2026.
-\newblock {SpIDER}: Spatially informed dense embedding retrieval for software
-  issue localization.
+\newblock \href {https://aclanthology.org/2026.emnlp-main.1938} {{SpIDER}:
+  Spatially informed dense embedding retrieval for software issue
+  localization}.
 \newblock In \emph{Proceedings of the 2026 Conference on Empirical Methods in
-  Natural Language Processing}.
-\newblock To appear. arXiv:2512.16956.
+  Natural Language Processing}, pages 44096--44131.
 
 \bibitem[{Chen et~al.(2025)Chen, Tang, Deng, Wu, Wu, Jiang, Prasanna, Cohan,
   and Wang}]{chen2025locagent}
-Zhaoling Chen, Xiangru Tang, Gangda Deng, Fang Wu, Jialong Wu, Zhiwei Jiang,
+Zhaoling Chen, Robert Tang, Gangda Deng, Fang Wu, Jialong Wu, Zhiwei Jiang,
   Viktor Prasanna, Arman Cohan, and Xingyao Wang. 2025.
 \newblock \href {https://doi.org/10.18653/v1/2025.acl-long.426} {{LocAgent}:
-  {Graph-Guided} {LLM} agents for code localization}.
+  Graph-guided {LLM} agents for code localization}.
 \newblock In \emph{Proceedings of the 63rd Annual Meeting of the Association
-  for Computational Linguistics (Volume 1: Long Papers)}.
+  for Computational Linguistics (Volume 1: Long Papers)}, pages 8697--8727.
 
 \bibitem[{Cho and Park(2026)}]{cho2026skill}
 Seonghyeon Cho and Chanjun Park. 2026.
-\newblock Skill following: Evaluating actual skill use in {Retrieval-Enabled}
-  {LLM} agents.
+\newblock \href {https://aclanthology.org/2026.findings-emnlp.244} {Skill
+  following: Evaluating actual skill use in retrieval-enabled {LLM} agents}.
 \newblock In \emph{Findings of the Association for Computational Linguistics:
-  EMNLP 2026}.
-\newblock To appear. arXiv:2609.00549.
+  EMNLP 2026}, pages 5134--5155.
 
 \bibitem[{Chowdhury et~al.(2024)Chowdhury, Aung, Shern, Jaffe, Sherburn,
   Starace et~al.}]{chowdhury2024verified}
@@ -121,9 +120,9 @@ Anik Jha. 2026.
 Zhonghao Jiang, Xiaoxue Ren, Meng Yan, Wei Jiang, Yong Li, and Zhongxin Liu.
   2025.
 \newblock \href {https://doi.org/10.1109/ASE63991.2025.00249} {Issue
-  localization via {LLM-Driven} iterative code graph searching}.
+  localization via {LLM}-driven iterative code graph searching}.
 \newblock In \emph{Proceedings of the 40th IEEE/ACM International Conference on
-  Automated Software Engineering (ASE)}.
+  Automated Software Engineering (ASE)}, pages 3034--3045.
 
 \bibitem[{Jimenez et~al.(2024)Jimenez, Yang, Wettig, Yao, Pei, Press, and
   Narasimhan}]{jimenez2024swebench}
@@ -173,7 +172,9 @@ Maxence Lasbordes, Aarush Sinha, Raphael Sourty, Am{\'e}lie Chatelain, and
 Hanyu Li, Yichi Zhang, Speed Zhu, Hang Su, Jun Zhu, and Yinpeng Dong. 2026.
 \newblock {RepoMirage}: Probing repository context reasoning in code agents
   with perturbations.
-\newblock \emph{arXiv preprint arXiv:2605.26177}.
+\newblock In \emph{Advances in Neural Information Processing Systems 39
+  (NeurIPS 2026)}.
+\newblock To appear. arXiv:2605.26177.
 
 \bibitem[{Liang and Zeger(1986)}]{liang1986}
 Kung-Yee Liang and Scott~L. Zeger. 1986.
@@ -183,11 +184,9 @@ Kung-Yee Liang and Scott~L. Zeger. 1986.
 
 \bibitem[{Lin et~al.(2026)Lin, Zhou, Yang, and Li}]{lin2026anchoring}
 Zhihao Lin, Mingyi Zhou, Yizhuo Yang, and Li~Li. 2026.
-\newblock How much static structure do code agents need? a study of
-  deterministic anchoring.
-\newblock In \emph{Proceedings of the ACM SIGSOFT International Symposium on
-  Software Testing and Analysis (ISSTA)}.
-\newblock ArXiv:2606.26979.
+\newblock \href {https://doi.org/10.1145/3832115} {How much static structure do
+  code agents need? {A} study of deterministic anchoring}.
+\newblock \emph{Proceedings of the ACM on Software Engineering (ISSTA)}.
 
 \bibitem[{Ma et~al.(2025)Ma, Peng, Zeng, Gao, Zou, and Xie}]{ma2025tooltrain}
 Zexiong Ma, Chao Peng, Qunhong Zeng, Pengfei Gao, Yanzhen Zou, and Bing Xie.
@@ -205,11 +204,11 @@ Juan~Francisco Mandujano~Reyes. 2026.
   Abreu}]{melo2026models}
 Rui Melo, Andre Catarino, Claudia Mamede, Corina Pasareanu, and Rui Abreu.
   2026.
-\newblock When models know but can't linearly say: Relational encoding limits
-  linear vulnerability classification in code {LLMs}.
+\newblock \href {https://aclanthology.org/2026.findings-emnlp.1252} {When
+  models know but can't linearly say: Relational encoding limits linear
+  vulnerability classification in code {LLMs}}.
 \newblock In \emph{Findings of the Association for Computational Linguistics:
-  EMNLP 2026}.
-\newblock To appear. arXiv:2610.27257.
+  EMNLP 2026}, pages 26461--26497.
 
 \bibitem[{Miller(2024)}]{miller2024error}
 Evan Miller. 2024.
@@ -277,9 +276,9 @@ Lintang Sutawika, Aditya~Bharat Soni, Bharath~Sriraam R~R, Apurva Gandhi, Taha
 \bibitem[{Troshin and Chirkova(2022)}]{troshin2022probing}
 Sergey Troshin and Nadezhda Chirkova. 2022.
 \newblock \href {https://doi.org/10.18653/v1/2022.blackboxnlp-1.31} {Probing
-  pretrained models of source code}.
+  pretrained models of source codes}.
 \newblock In \emph{Proceedings of the Fifth BlackboxNLP Workshop on Analyzing
-  and Interpreting Neural Networks for NLP}.
+  and Interpreting Neural Networks for NLP}, pages 371--383.
 
 \bibitem[{van Miltenburg et~al.(2021)van Miltenburg, van~der Lee, and
   Krahmer}]{vanmiltenburg2021}
@@ -331,14 +330,21 @@ Boyang Yang, Jiadong Ren, Shunfu Jin, Yang Liu, Feng Liu, Bach Le, and Haoye
   knowledge graphs.
 \newblock \emph{arXiv preprint arXiv:2503.21710}.
 
+\bibitem[{Yu et~al.(2026)Yu, Yu, Yuan, Zhao, Chen, Dokania
+  et~al.}]{yu2026codenib}
+Zhongming Yu, Hengjia Yu, Boqin Yuan, Shuting Zhao, Yizhao Chen, Aryan Dokania,
+  et~al. 2026.
+\newblock {CodeNib}: A multi-view data system for serving repository context to
+  coding agents.
+\newblock \emph{arXiv preprint arXiv:2607.25431}.
+
 \bibitem[{Yu et~al.(2025)Yu, Zhang, Zhao, Huang, Yao, Ding, and
   Zhao}]{yu2025orcaloca}
 Zhongming Yu, Hejia Zhang, Yujie Zhao, Hanxian Huang, Matrix Yao, Ke~Ding, and
   Jishen Zhao. 2025.
 \newblock {OrcaLoca}: An {LLM} agent framework for software issue localization.
 \newblock In \emph{Proceedings of the 42nd International Conference on Machine
-  Learning (ICML)}.
-\newblock ArXiv:2502.00350.
+  Learning (ICML), volume 267 of Proceedings of Machine Learning Research}.
 
 \bibitem[{Zhang et~al.(2026{\natexlab{a}})Zhang, Wan, Yu, Zhou, Zhao, Wu, Zhou,
   and Tsang}]{zhang2026blindly}

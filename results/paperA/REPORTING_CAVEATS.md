@@ -180,3 +180,5 @@ None of these is a registered confirmatory test. Label them secondary or explora
 - **Block M shares.** The share (ET − ETM)/(ET − G) uses ET from block M and G from B1 on seeds 1–3 (cross-platform); state the denominator.
 - **S2 arm N.** Gemma 4 E4B: N 0.120 against G 0.257 on the post-release tasks (0.027 is its main-set value).
 - **Licences.** The Hugging Face cards of all three Gemma 4 checkpoints list Apache 2.0 (checked 2026-12-10).
+- **S2 task provenance.** 215 SWE-bench-Live Python repositories screened; 155 had an eligible pull request; the 300 drawn tasks come from 123 of them (`data/postrelease_ids.txt`). Write "123 repositories", not 155.
+- **F1 endings: one episode differs between sources.** `revision/README.md` and the paper give 279 cap hits and 697 context-limit endings; the `end` column of `a100/episodes_F1.csv.gz` gives 280 and 696 (1,024 submitted in both). The paper keeps the README's rule (an overflow on the last allowed step counts as an overflow); check which labelling the released file should carry.
