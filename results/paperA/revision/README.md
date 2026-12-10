@@ -76,4 +76,4 @@ Exploratory. Hardware differs from Part 1 (RTX PRO 6000) and Part 2 (MI350X). Ea
 - **This check is uninformative, not a null result.** Even with the gold files the repairer resolves 2 of 100 tasks, so the one-shot SEARCH/REPLACE repairer sits at a floor and cannot show whether better localisation helps repair. Do not report it as "localisation does not help repair". The only difference it shows is that ET yields more patches that apply (63 vs 42).
 
 ## Still open
-- **A third model family:** waits for a GPU instance and for the OSF update.
+- **A third model family:** waits for a GPU instance.

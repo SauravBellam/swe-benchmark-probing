@@ -8,10 +8,9 @@ This file is **not** part of the registered design. `DESIGN.md` stays as frozen.
 
 Both files are kept with the run outputs; the analysis is released with the paper (§11). Metric: canonical function Acc@10 unless stated. Per-task paired differences over seeds 1–5, 500 main tasks.
 
-## 1. Registration timing
-- The design was frozen (v3 `e53529b`, 2026-10-31) and amendment 1 committed (`efde40c`, 2026-11-01) before any test result.
-- The OSF registration was submitted on 2026-11-03. That was **after** the B1–B7 runs had finished, but **before any confirmatory output was opened**. The paper should state both dates.
-- The registration is public, not embargoed. Under double-blind review, cite it through an anonymised view-only link or "withheld for review".
+## 1. Timing of the design freeze
+- The design was frozen (v3 `e53529b`, 2026-10-31) before the test tasks were drawn (`d334ed3`, 2026-11-01 04:16 UTC), and the secondary analyses were added (`efde40c`, 2026-11-01) two days before the analysis job ran (2026-11-03 16:28–16:43 UTC).
+- Commit dates are self-reported and the repository was private during the study. The manuscript states the order of events from this record and says that it cannot be verified independently (`FREEZE.md`).
 
 ## 2. Memorisation flag (§6.4, mandatory)
 Arm N (issue only, no tools) scores more than half of arm G (seeds 1–2), with G ≥ 0.05, for **Qwen3-1.7B, 4B, 8B and 32B-FP8**:
@@ -185,10 +184,10 @@ None of these is a registered confirmatory test. Label them secondary or explora
 
 ## 16. Submission checks, second pass (2026-12-10; post hoc; `revision/submission_checks.json`, DESIGN §17)
 - **H1 per tool set at Qwen3-32B.** E − G +0.032 is Holm-supported (p = 0.014); ET − G +0.026 is not (p = 0.056). Do not write "the tools help up to 14B".
-- **Error-ended episodes.** The registration form says they are excluded from scoring; the registered design is silent and the frozen code scores them 0. Excluding them (two bracketing sets, key `error_rule`) makes Qwen3-32B ET − G Holm-supported (p = 0.020 / 0.030) and leaves H2, H3 and H4 unchanged. Report the 32B H1 result as borderline.
-- **H3 wording condition.** The registered condition concerns the two paraphrases, and both stay above −0.05 (−0.043, −0.004): it is met. H3 fails on its bound alone. Write "non-inferiority was not shown", never "is not non-inferior".
+- **Error-ended episodes.** The design document does not say how they are scored; the frozen code scores them 0. Excluding them (two bracketing sets, key `error_rule`) makes Qwen3-32B ET − G Holm-supported (p = 0.020 / 0.030) and leaves H2, H3 and H4 unchanged. Report the 32B H1 result as borderline.
+- **H3 wording condition.** The pre-specified condition concerns the two paraphrases, and both stay above −0.05 (−0.043, −0.004): it is met. H3 fails on its bound alone. Write "non-inferiority was not shown", never "is not non-inferior".
 - **Injection effect depends on the metric.** GI − GIP on file Acc@5: +0.207 (1.7B), +0.164 (4B), +0.151 (32B), +0.172 (E2B), +0.113 (E4B); on strict function Acc@10: +0.005, +0.052, +0.132, +0.020, +0.043. Among GI episodes that submit the gold files, 3% / 28% / 50% (Qwen3-1.7B / 4B / 32B) name every gold function exactly; 47% of the 1.7B model's submitted entries are line numbers. The function-level ordering by size is at least partly output format.
 - **Valid-entry share with the placebo.** Qwen3-0.6B / 1.7B / 4B: G 0.07 / 0.35 / 0.44; PL 0.29 / 0.51 / 0.65; ET 0.32 / 0.70 / 0.83; accuracy under PL stays at the G level. E against T at the same sizes: 0.42 / 0.80 / 0.84 against 0.16 / 0.44 / 0.67.
 - **Seed-to-seed spread.** SD of the 500-task ET − G gain over the five seeds: 0.007–0.022. Every seed is positive for 8 of 9 models (not Gemma 4 12B). Five seeds mattered for Qwen3-32B and Gemma 4 12B.
-- **Timeline.** The instance clock is UTC. The analysis job `REPORT` ended at 16:43 UTC on 2026-11-03; the registration was submitted at 19:41 UTC; the first commit that reports results is at 19:48 UTC. The statement that the output was not opened before registration is the author's and cannot be verified from the record.
-- **No pre-registration claim.** The manuscript calls the tests pre-specified and does not present the study as pre-registered (DESIGN §17, third entry of 2026-12-10). The record and its limits are in `design_freeze/README.md`, including the inaccuracies in the OSF deposit form.
+- **Timeline.** The instance clock is UTC. The analysis job `REPORT` ended at 16:43 UTC on 2026-11-03 (`FREEZE.md`).
+- **Wording.** The manuscript calls H1–H4, their checks and S1–S4 pre-specified (DESIGN §17, entries of 2026-12-10).

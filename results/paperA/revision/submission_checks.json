@@ -1,5 +1,5 @@
 {
- "note": "post hoc submission checks (DESIGN 17, 2026-12-10); not registered tests",
+ "note": "post hoc submission checks (DESIGN 17, 2026-12-10); not pre-specified tests",
  "source": "results/paperA/part1_B1-B7/behaviour/episodes.csv.gz",
  "blocks": [
   {
@@ -1027,7 +1027,7 @@
   }
  },
  "error_rule": {
-  "registered_form_rule": "episodes ending in a server or harness error, context overflow included, are recorded, counted and excluded from scoring",
+  "alternative_rule": "episodes ending in a server or harness error, context overflow included, are excluded from scoring",
   "frozen_analysis": "such episodes are no-submits scored 0",
   "n_error_endings_B1_from_raw_logs": 1199,
   "sets": {

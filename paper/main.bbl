@@ -1,4 +1,4 @@
-\begin{thebibliography}{53}
+\begin{thebibliography}{50}
 \providecommand{\natexlab}[1]{#1}
 
 \bibitem[{Ari{\~n}o de~la Rubia and Pafka(2026)}]{arino2026identical}
@@ -216,14 +216,6 @@ Evan Miller. 2024.
   evaluations.
 \newblock \emph{arXiv preprint arXiv:2411.00640}.
 
-\bibitem[{Nosek et~al.(2018)Nosek, Ebersole, DeHaven, and Mellor}]{nosek2018}
-Brian~A. Nosek, Charles~R. Ebersole, Alexander~C. DeHaven, and David~T. Mellor.
-  2018.
-\newblock \href {https://doi.org/10.1073/pnas.1708274114} {The preregistration
-  revolution}.
-\newblock \emph{Proceedings of the National Academy of Sciences},
-  115(11):2600--2606.
-
 \bibitem[{Paturi et~al.(2026)Paturi, Kenzhebayev, Sethi, Raina, Sheth, and
   Raina}]{paturi2026tools}
 Saanvi Paturi, Arsen Kenzhebayev, Arham Sethi, Vyas Raina, Ivaxi Sheth, and
@@ -245,14 +237,6 @@ Ayesha Shahzad. 2026.
 \newblock When structure hurts and meaning helps: Auditing the {Gemma} 4 code
   graph for bug localization.
 \newblock \emph{arXiv preprint arXiv:2612.04270}.
-
-\bibitem[{S{\o}gaard et~al.(2023)S{\o}gaard, Hershcovich, and
-  de~Lhoneux}]{sogaard2023}
-Anders S{\o}gaard, Daniel Hershcovich, and Miryam de~Lhoneux. 2023.
-\newblock \href {https://doi.org/10.18653/v1/2023.eacl-main.6} {A two-sided
-  discussion of preregistration of {NLP} research}.
-\newblock In \emph{Proceedings of the 17th Conference of the European Chapter
-  of the Association for Computational Linguistics}.
 
 \bibitem[{Su and McMillan(2026)}]{su2026static}
 Chia-Yi Su and Collin McMillan. 2026.
@@ -285,15 +269,6 @@ Sergey Troshin and Nadezhda Chirkova. 2022.
   pretrained models of source codes}.
 \newblock In \emph{Proceedings of the Fifth BlackboxNLP Workshop on Analyzing
   and Interpreting Neural Networks for NLP}, pages 371--383.
-
-\bibitem[{van Miltenburg et~al.(2021)van Miltenburg, van~der Lee, and
-  Krahmer}]{vanmiltenburg2021}
-Emiel van Miltenburg, Chris van~der Lee, and Emiel Krahmer. 2021.
-\newblock \href {https://doi.org/10.18653/v1/2021.naacl-main.51}
-  {Preregistering {NLP} research}.
-\newblock In \emph{Proceedings of the 2021 Conference of the North American
-  Chapter of the Association for Computational Linguistics: Human Language
-  Technologies}.
 
 \bibitem[{Wang et~al.(2026)Wang, Xu, Li, Gao, Xie, Sun, and
   Chen}]{wang2026memory}

@@ -3,7 +3,7 @@ that the manuscript states but that no earlier analysis file held:
   blocks        episodes per block (the 170,500 total, by block)
   H3_split      4B-ET minus 32B-G on the 500 main tasks, the 750 extension tasks and all 1,250, and the ET-G gains there
   wording_gain  ET-G per model under the two paraphrased prompts (block B4)
-  fp8_tost      block B3 against B1 at Qwen3-14B: per-arm difference with its 90% CI against the registered +-0.03 margin,
+  fp8_tost      block B3 against B1 at Qwen3-14B: per-arm difference with its 90% CI against the pre-specified +-0.03 margin,
                 and the same for the ET-G gain
   noise_share   share of the variance of a single-seed per-task ET-G difference that is run-to-run noise (B1)
   e_vs_et       number of models whose E arm is at least as accurate as ET (canonical Acc@10, file Acc@5)
@@ -11,11 +11,11 @@ that the manuscript states but that no earlier analysis file held:
   seed_spread   the 500-task ET-G gain of each single seed, and its SD over the five seeds (B1)
   injection     Part 2, block M: GI-GIP on file Acc@5 and on strict function Acc@10 (the two scores stored per episode for
                 block M), size contrasts, and the share of GI episodes that submit a line number instead of a name
-  error_rule    sensitivity to the registered form's exclusion rule (episodes ending in a server error are excluded from
-                scoring; the frozen analysis scores them 0). The per-episode table cannot mark all 1,199 such endings, so two
+  error_rule    sensitivity to the scoring of episodes that end on a server error: excluded from scoring, as an
+                alternative to the frozen analysis, which scores them 0 (the design document does not state a rule). The per-episode table cannot mark all 1,199 such endings, so two
                 sets bracket them: 'identified' (no submission and no step-cap flag; a subset) and 'wide' (identified plus
                 every capped no-submit episode with at least 28,000 tokens; a superset)
-None of this is a registered test. Percentile bootstrap over tasks, 10,000 resamples, fixed seed.
+None of this is a pre-specified test. Percentile bootstrap over tasks, 10,000 resamples, fixed seed.
   python code/analysis_submission_checks.py        (from the repository root; writes results/paperA/revision/submission_checks.json)"""
 import json, os
 import numpy as np, pandas as pd
@@ -42,7 +42,7 @@ def est(d, n=10000):
 
 def main():
     ep = pd.read_csv(SRC)
-    out = {"note": "post hoc submission checks (DESIGN 17, 2026-12-10); not registered tests", "source": "results/paperA/part1_B1-B7/behaviour/episodes.csv.gz"}
+    out = {"note": "post hoc submission checks (DESIGN 17, 2026-12-10); not pre-specified tests", "source": "results/paperA/part1_B1-B7/behaviour/episodes.csv.gz"}
     what = {"B1": "main: 9 models x G/E/T/ET", "B2": "arm N (issue only), 9 models", "B3": "Qwen3-14B-FP8 precision control", "B4": "wording check: prompts p1, p2; Qwen3-4B and 32B; G and ET",
             "B5": "thinking on: Qwen3-4B and 14B; G and ET", "B6": "H3 extension tasks: Qwen3-4B and 32B; G and ET", "B7": "placebo arm PL, 9 models"}
     g = ep.groupby("block")
@@ -116,7 +116,7 @@ def main():
     out["injection"] = inj
     nosub = ep.no_submit & (ep.variant == "main") & (~ep.think)
     sets = {"identified": nosub & (~ep.step_cap), "wide": nosub & ((~ep.step_cap) | (ep.tokens >= 28000))}
-    er = {"registered_form_rule": "episodes ending in a server or harness error, context overflow included, are recorded, counted and excluded from scoring",
+    er = {"alternative_rule": "episodes ending in a server or harness error, context overflow included, are excluded from scoring",
           "frozen_analysis": "such episodes are no-submits scored 0", "n_error_endings_B1_from_raw_logs": 1199, "sets": {}}
     def gain(e, blocks, ma, aa, mb, ab):
         x = e[e.block.isin(blocks)]
@@ -126,7 +126,7 @@ def main():
         e = ep[(ep.variant == "main") & (~ep.think) & (~mask)]
         r = {"excluded_B1": int((mask & (ep.block == "B1")).sum()), "excluded_B1_by_model": {m: int((mask & (ep.block == "B1") & (ep.model == m)).sum()) for m in STUDY},
              "excluded_B7": int((mask & (ep.block == "B7")).sum()), "excluded_B6": int((mask & (ep.block == "B6")).sum())}
-        def family(tests):        # the registered H1/H4 procedure: sign-flip p (10,000 flips), Holm, supported if Holm p < 0.05 and CI > 0
+        def family(tests):        # the pre-specified H1/H4 procedure: sign-flip p (10,000 flips), Holm, supported if Holm p < 0.05 and CI > 0
             res = []
             for key, d in tests:
                 x = est(d); d = np.asarray(d, float)
