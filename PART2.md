@@ -1,6 +1,6 @@
-# Part 2: why the tool gain shrinks with size (explanatory, not pre-registered)
+# Part 2: why the tool gain shrinks with size (explanatory, not pre-specified)
 
-Part 1 is the pre-registered study (`DESIGN.md`, H1–H4, S1–S4). This part explains one of its results, H2: the structural tools help small models more. It was planned after the Part 1 results were read and is **not pre-registered**. The paper reports it as exploratory. This plan is committed before any Part 2 test data are collected; any later change is logged at the end of this file.
+Part 1 is the pre-specified study (`DESIGN.md`, H1–H4, S1–S4). This part explains one of its results, H2: the structural tools help small models more. It was planned after the Part 1 results were read and is **not pre-specified**. The paper reports it as exploratory. This plan is committed before any Part 2 test data are collected; any later change is logged at the end of this file.
 
 **Motivation.** A development check on SWE-bench Verified (not the test set; 300 tasks with a function or class gold; Qwen3-1.7B, 4B, 32B-FP8; seeds 1–3) found:
 - the tool-gain contrast mean(1.7B, 4B) − 32B is +0.127 [0.086, 0.168];
@@ -73,7 +73,7 @@ Results are reported per model, with the size comparison done descriptively.
 - Part 2 runs on different hardware from Part 1.
 
 ## Change log
-- 2026-11-06: plan written; supersedes the unregistered amendment 2 (`d8e4498`, `cf198c5`).
+- 2026-11-06: plan written; supersedes the draft amendment 2 (`d8e4498`, `cf198c5`).
 - 2026-11-06: platform: the RTX 4090 instances were taken; Part 2 runs on one MI350X (above).
 - 2026-11-06: patching pilot inputs and pass thresholds fixed (§2.4) before the pilot ran; Qwen3-32B is patched in BF16.
 - 2026-11-06: power-analysis rule for a tight pilot added (§2.4), before the pilot ran (author request).

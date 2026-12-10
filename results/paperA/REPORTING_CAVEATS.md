@@ -1,6 +1,6 @@
 # Paper A: caveats the paper must report (B1–B7 confirmatory run)
 
-This file is **not** part of the registered design. `DESIGN.md` stays as frozen. It lists each caveat that the design (§6.4, §9, §11, §17), or the B1–B7 results read against it, requires the paper to state. Each item gives the measured values and the rule that makes it mandatory.
+This file is **not** part of the pre-specified design. The hypotheses, tests and criteria of `DESIGN.md` stay as frozen. It lists each caveat that the design (§6.4, §9, §11, §17), or the B1–B7 results read against it, requires the paper to state. Each item gives the measured values and the rule that makes it mandatory.
 
 **Source.** Frozen analysis job `REPORT` of the B1–B7 run on one RTX PRO 6000. Checkout `d334ed3` (frozen code `1465981` + test ids), finished 2026-11-03 16:43 UTC. 170,500 episodes, 0 failed jobs, 0 tasks without a code graph.
 - `analysis/report.json` (md5 `ea624c27f2da820a88659b5901aba426`)
@@ -31,7 +31,7 @@ Arm N (issue only, no tools) scores more than half of arm G (seeds 1–2), with 
     - Gemma E2B and E4B: all three arms supported.
     - Gemma 12B: none supported.
     - No conclusion changes direction.
-  - **H2 without flagged models:** the pre-registered Qwen3 contrast, mean(1.7B, 4B) − 32B, **cannot be computed**, because 1.7B, 4B and 32B are all flagged. The unflagged Qwen3 models are 0.6B (ET − G +0.058) and 14B (+0.073); they have no small-vs-32B contrast, so this is descriptive only. The **Gemma replication has no flagged models and is supported**: mean(E2B, E4B) − 12B = +0.062, one-sided lower bound +0.041. It is therefore the unflagged evidence for H2.
+  - **H2 without flagged models:** the pre-specified Qwen3 contrast, mean(1.7B, 4B) − 32B, **cannot be computed**, because 1.7B, 4B and 32B are all flagged. The unflagged Qwen3 models are 0.6B (ET − G +0.058) and 14B (+0.073); they have no small-vs-32B contrast, so this is descriptive only. The **Gemma replication has no flagged models and is supported**: mean(E2B, E4B) − 12B = +0.062, one-sided lower bound +0.041. It is therefore the unflagged evidence for H2.
 
 ## 3. Format validity drives part of the canonical gain (§6.4, mandatory)
 On episodes with at least one valid submitted entry (`H1_canonical_valid_only`), the ET − G gains shrink:
@@ -80,7 +80,7 @@ Several E and T results drop out:
 
 - So the result is also **prompt-dependent** (`holds_under_all_prompts = false`). The paper reports the estimate as it is, with no claim.
 
-## 7. Thinking mode (§6.4, pre-registered wording required)
+## 7. Thinking mode (§6.4, pre-specified wording required)
 - Qwen3-4B: gain with thinking on is +0.052 vs +0.101 off (difference −0.048, CI [−0.074, −0.023]).
 - Qwen3-14B: +0.048 vs +0.073 (difference −0.025, CI [−0.053, 0.002]).
 - Both are flagged `depends_on_thinking`. The paper must state that **the tool benefit depends on thinking mode**. The gain stays positive with thinking on for both models.
@@ -132,7 +132,7 @@ These are listed in §17 and should be mentioned in the appendix:
 
 For Gemma 12B the 730 are part of the 55.5% that never submit (§5): 48.2% of its episodes end at the step cap and 7.3% at the context limit, and all of them score as failures.
 
-## 13a. Exploratory exposure re-detection (not pre-registered; `code/analysis_exposure.py`, orx run ad57e9cf, 2026-11-04)
+## 13a. Exploratory exposure re-detection (not pre-specified; `code/analysis_exposure.py`, orx run ad57e9cf, 2026-11-04)
 One rule for both harnesses: a definition counts as shown when its def/class header line appears with a known file. It is precise against the logged exposure in the main harness (P(logged | re-detected) ≥ 0.998) with recall 0.71–0.78.
 - **S3 (shell) is consistent with exposure headroom.** Qwen3-32B finds the gold half as often with the plain shell as with the main grep tool (base exposure SG 0.116 vs G 0.254). Its shell gain SET − SG +0.102 is carried by exposure (+0.189 [0.166, 0.212]); the main-harness gain ET − G +0.026 by exposure +0.044 [0.030, 0.057].
 - **S2 (post-release) at 32B is not headroom.** The tools still add exposure (+0.042 [0.025, 0.061]); the total +0.007 comes from small negative uptake (−0.013) and unexposed (−0.022) terms.
@@ -157,23 +157,23 @@ One rule for both harnesses: a definition counts as shown when its def/class hea
   - Both count as "robust to the harness". For 32B the shell gain is **larger** than the main-harness gain: the difference is +0.076 [0.050, 0.102]. The small 32B gain in H1 is therefore specific to the main harness.
 - **Shell exposure is under-measured (found 2026-11-04 by the exploratory exposure re-detection, `code/analysis_exposure.py`).** The shell harness detects exposure only from `path:LINE` references and printed entity ids (§6.6 S3, "S1 on B9"). But the models almost always run `grep -r` without `-n`, so `path:def name(...)` lines are not counted. In B9 SG, 1 of 500 Qwen3-32B episodes and 0 of 500 Qwen3-4B episodes register exposure, despite 1,384 and 4,514 grep calls. Any exposure / uptake split on B9 is therefore not reported. SET − SG itself (S3) is unaffected: it uses only Acc@10.
 - **S1's uptake term depends on the exposure definition.** S1 uses the logged exposure: a gold definition shown on any rendered line of its span. Re-detecting exposure from the traces with header lines only (`code/analysis_exposure.py`, exploratory; orx run ad57e9cf) agrees in direction (re-detected ⊂ logged in ≥ 99.8% of cases) but moves the uptake term of ET − G for Qwen3-4B from +0.033 to −0.008 [−0.027, 0.012]; the exposure terms stay positive and dominant. Report S1's uptake terms as definition-sensitive; the "gain is mostly exposure" reading is robust.
-- **S4.** Tier-1 failure categories are in `secondary_analysis.json` (`S4_tier1`). **The registered Tier-2 hand coding was not done** (author decision, 2026-11-09; DESIGN §17), so S4 is reported at Tier 1 only, with no inter-coder agreement.
+- **S4.** Tier-1 failure categories are in `secondary_analysis.json` (`S4_tier1`). **The pre-specified Tier-2 hand coding was not done** (author decision, 2026-11-09; DESIGN §17), so S4 is reported at Tier 1 only, with no inter-coder agreement.
 
 ## 14. Revision analyses and platforms (2026-11-06 to 2026-11-09; `results/paperA/revision/README.md`)
-None of these is a registered confirmatory test. Label them secondary or exploratory.
-- **File Acc@5** H1, H2 and H4: a pre-specified secondary metric, outside the registered Holm families.
+None of these is a pre-specified confirmatory test. Label them secondary or exploratory.
+- **File Acc@5** H1, H2 and H4: a pre-specified secondary metric, outside the pre-specified Holm families.
 - **ET − E:** the embedding index carries the gain; the graph tools add nothing measurable on top of it for most sizes.
-- **Exploratory cross-vendor comparison:** not the registered X2 check.
+- **Exploratory cross-vendor comparison:** not the pre-specified X2 check.
 - **Head ablation, fixed:** specific at Qwen3-32B only; not separable from breakage at 1.7B.
 - **Gemma 12B 60-step run (block F1).**
 - **Repair check:** 2 of 100 resolved even with gold files, so it is at floor and uninformative about whether localisation helps repair.
 
-**State once in the paper:** "Results come from three GPU platforms: the pre-registered study on an NVIDIA RTX PRO 6000, the explanatory block M and activation patching on an AMD MI350X, and the revision analyses (fixed head ablation, 60-step run, repair patch generation) on an NVIDIA A100 80 GB. Every comparison is within one platform, except where stated: the 60-step run is compared with B1 only through the ET − G gain computed within each platform, Part 2's conversion estimate uses B1's own-exposure rate as a covariate, and the cross-vendor appendix compares platforms on purpose."
+**State once in the paper:** "Results come from three GPU platforms: the pre-specified study on an NVIDIA RTX PRO 6000, the explanatory block M and activation patching on an AMD MI350X, and the revision analyses (fixed head ablation, 60-step run, repair patch generation) on an NVIDIA A100 80 GB. Every comparison is within one platform, except where stated: the 60-step run is compared with B1 only through the ET − G gain computed within each platform, Part 2's conversion estimate uses B1's own-exposure rate as a covariate, and the cross-vendor appendix compares platforms on purpose."
 
 ## 15. Submission checks (2026-12-10; post hoc; `revision/submission_checks.json`, DESIGN §17)
-- **H3 by task sample.** 500 main tasks −0.074 [−0.100, −0.048]; 750 extension tasks −0.028 [−0.049, −0.007] (one-sided lower bound −0.045, inside the margin on its own); all 1,250 (the registered test) −0.046, lower bound −0.060. The difference is negative under every prompt and on both samples; do not write that its sign depends on the prompt. The wording check's criterion is the point estimate above −0.05 (§6.4), not the lower bound.
+- **H3 by task sample.** 500 main tasks −0.074 [−0.100, −0.048]; 750 extension tasks −0.028 [−0.049, −0.007] (one-sided lower bound −0.045, inside the margin on its own); all 1,250 (the pre-specified test) −0.046, lower bound −0.060. The difference is negative under every prompt and on both samples; do not write that its sign depends on the prompt. The wording check's criterion is the point estimate above −0.05 (§6.4), not the lower bound.
 - **FP8 control is not an equivalence result.** 90% CIs against ±0.03: G [−0.038, 0.000] no; E [−0.009, +0.023] yes; T [−0.039, −0.003] no; ET [−0.026, +0.009] yes; ET − G gain +0.010 [−0.016, +0.035] no. Qwen3-32B is the only FP8 study model, so precision is not excluded as a contributor to the 32B result. Development evidence against it: on Verified the 14B gain is +0.072 in FP8 and +0.069 in BF16 (`results/development/`).
-- **Headroom.** Grep-only exposure is higher at Qwen3-14B (0.69) than at 32B (0.63), and S1's exposure terms are close (+0.039, +0.031); the uptake term differs (+0.032, −0.006). Headroom explains about half of the registered H2 contrast and not the 14B → 32B step.
+- **Headroom.** Grep-only exposure is higher at Qwen3-14B (0.69) than at 32B (0.63), and S1's exposure terms are close (+0.039, +0.031); the uptake term differs (+0.032, −0.006). Headroom explains about half of the pre-specified H2 contrast and not the 14B → 32B step.
 - **Conversion slope.** E1 on tasks where G always shows the gold is +0.073 / +0.092 / +0.162 (Qwen3-1.7B / 4B / 32B), so the through-origin slope is a planned summary, not a rate.
 - **Counts.** E ≥ ET at 5 of 9 models (canonical and file Acc@5). Run-to-run noise is 65–93% of the variance of a single-seed per-task ET − G difference. The 227,800-episode total includes the post hoc block F1 (2,000); without it 225,800.
 - **Block M shares.** The share (ET − ETM)/(ET − G) uses ET from block M and G from B1 on seeds 1–3 (cross-platform); state the denominator.

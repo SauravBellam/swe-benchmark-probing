@@ -1,4 +1,4 @@
-"""Part 2 §2 (PART2.md, not pre-registered): activation patching of the GI first turn.
+"""Part 2 §2 (PART2.md, not pre-specified): activation patching of the GI first turn.
 
 Clean input: GI's first turn (system, issue, the scripted grep and its 10 definition lines; seed 1's draw), followed by the
 model's own rendering of a submit call, up to the first token where submitting the gold and submitting a swapped

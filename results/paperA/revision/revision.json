@@ -886,7 +886,7 @@
     "equivalent": true
    }
   ],
-  "note": "exploratory, not the registered X2 check (A100, Qwen3-4B, G and ET, seeds 1-2); margin +-0.03 from DESIGN 12"
+  "note": "exploratory, not the pre-specified X2 check (A100, Qwen3-4B, G and ET, seeds 1-2); margin +-0.03 from DESIGN 12"
  },
  "D_localize": {
   "Qwen/Qwen3-1.7B": {

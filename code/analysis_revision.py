@@ -1,5 +1,5 @@
 """Revision analyses (CPU), from the compact episode tables in results/paperA (no raw traces needed).
-All of these are outside the registered Holm families: file Acc@5 is a pre-specified secondary metric (DESIGN 6.2); the
+All of these are outside the pre-specified Holm families: file Acc@5 is a pre-specified secondary metric (DESIGN 6.2); the
 rest is exploratory and is labelled so in the paper.
   A  file      H1 (E/T/ET vs G), H2 (Qwen small - 32B, Gemma replication) and H4 (ET vs PL) on file Acc@5
   B  ete       ET - E (what the graph tools add on top of the embedding index), canonical Acc@10 and file Acc@5
@@ -37,7 +37,7 @@ def holm_flag(tests):
 
 
 def file_level(D, reps):
-    """A: H1 / H2 / H4 on file Acc@5 (secondary metric; Holm within each family as in the registered tests)"""
+    """A: H1 / H2 / H4 on file Acc@5 (secondary metric; Holm within each family as in the pre-specified tests)"""
     B1, B17 = D[D.block == "B1"], D[D.block.isin(["B1", "B7"])]
     study = [m for m in MD.STUDY if m in set(B1.model)]
     h1 = holm_flag([{"model": m, "arm": arm, **boot(per_task(B1, m, arm, "file5")[0], reps)} for m in study for arm in ("E", "T", "ET")])
@@ -74,7 +74,7 @@ def xvendor(D, M, reps, margin=0.03):
             r["equivalent"] = -margin < r["ci90"][0] and r["ci90"][1] < margin
             rows.append(r)
         out[metric] = rows
-    out["note"] = f"exploratory, not the registered X2 check (A100, Qwen3-4B, G and ET, seeds 1-2); margin +-{margin} from DESIGN 12"
+    out["note"] = f"exploratory, not the pre-specified X2 check (A100, Qwen3-4B, G and ET, seeds 1-2); margin +-{margin} from DESIGN 12"
     return out
 
 

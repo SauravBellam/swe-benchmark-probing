@@ -110,7 +110,7 @@ write("tab_h1_main", rows,
       caption="\\textbf{H1: gain of each tool set over grep-only.} Function Acc@10 with grep, read and list only (G) and with the full tool set (ET); gains of the embedding (E), graph (T) and full sets over G (per-task paired differences, five seeds, 500 held-out tasks) with the 95\\% bootstrap CI of ET$-$G; accuracy with no repository access (N, two seeds); and the pre-specified memorization flag (N $> 0.5\\,$G with G $\\geq 0.05$). Params: total parameters of the checkpoint in billions, which exceed the nominal size in the model's name; the Gemma counts include vision and audio towers. $^{\\circ}$: not supported after Holm correction over the 27 tests.",
       label="tab:h1", star=True, size="footnotesize")
 
-# ---------------------------------------------------------------- H1 all arms (appendix), canonical + the pre-registered variants
+# ---------------------------------------------------------------- H1 all arms (appendix), canonical + the pre-specified variants
 rows = []
 for t in STUDY:
     for a in ("E", "T", "ET"):

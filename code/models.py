@@ -16,7 +16,7 @@ MODELS = {
     "gemma-e2b":      ("google/gemma-4-E2B-it",   "gemma",   "E2B",    5_123_178_979,   1,    32),
     "gemma-e4b":      ("google/gemma-4-E4B-it",   "gemma",   "E4B",    7_996_157_418,   1,    32),
     "gemma-12b":      ("google/gemma-4-12B-it",   "gemma",   "12B",    11_959_730_224,  1,    32),
-    # amendment 3 (replication in a third family; not in STUDY, so the registered H1-H4 families are unchanged)
+    # amendment 3 (replication in a third family; not in STUDY, so the pre-specified H1-H4 families are unchanged)
     "olmo-7b":        ("allenai/Olmo-3-7B-Instruct", "olmo", "7B",   7_298_011_136,   1,    32),
     "olmo-32b-fp8":   ("kaitchup/Olmo-3.1-32B-Instruct-fp8-dynamic", "olmo", "32B", 32_233_522_176, 1, 8),
 }

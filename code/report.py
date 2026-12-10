@@ -1,4 +1,4 @@
-"""Claim table (DESIGN 9) across models from the analysis outputs: Holm within each pre-registered family (H1-H4 are done in
+"""Claim table (DESIGN 9) across models from the analysis outputs: Holm within each pre-specified family (H1-H4 are done in
 analysis_behaviour.py; Paper B: tool-output probe (H5), its causal test (H6), PR1, PR2 components and PR6 here), PR3 descriptive summaries, PR4 power flags, the seed
 replicate, the untrained network, replay-serving agreement, cross-hardware equivalence and the label audit.
   python report.py --analysis ANALYSIS_DIR --out report.json"""
