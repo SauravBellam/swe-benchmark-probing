@@ -1,0 +1,19 @@
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrlll}
+\toprule
+Model & Tasks & No sub.\ (\%) & All & Names a gold definition & Names a neighbor & Neither \\
+\midrule
+Qwen3-4B & main & 0.0 & 0.058 & 0.107 (44/410) & 0.047 (11/232) & 0.008 (3/358) \\
+ & post-release & 0.0 & 0.152 & 0.236 (82/348) & 0.090 (9/100) & 0.000 (0/152) \\
+Gemma 4 E4B & main & 76.8 & 0.019 & 0.037 (15/410) & 0.017 (4/232) & 0.000 (0/358) \\
+ & post-release & 55.2 & 0.098 & 0.158 (55/348) & 0.040 (4/100) & 0.000 (0/152) \\
+Qwen3-32B & main & 0.1 & 0.143 & 0.215 (88/410) & 0.125 (29/232) & 0.073 (26/358) \\
+ & post-release & 0.2 & 0.175 & 0.273 (95/348) & 0.100 (10/100) & 0.000 (0/152) \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Accuracy without repository access, by how the issue mentions the target} (post hoc; arm N, seeds 1--2; groups: the issue names a gold definition, names a graph neighbor of one, or neither; strict function Acc@10, the function-level score stored for both task sets; correct episodes over episodes in parentheses). The main set has 205, 116 and 179 tasks in the three groups and the post-release set 174, 50 and 76. Where the issue names neither a gold definition nor a neighbor of one, Qwen3-32B is still correct in 7\% of main-set episodes and in none on the post-release tasks. Gemma~4 E4B submits in under half of its no-access episodes.}
+\label{tab:nbucket}
+\end{table*}

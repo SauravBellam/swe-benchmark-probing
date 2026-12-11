@@ -1,16 +1,16 @@
 \begin{table*}[t]
 \centering
-\small
+\scriptsize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrlrr}
+\begin{tabular}{llllrrrrr}
 \toprule
-Model & ET$-$G (post-release) & 95\% CI & N (post-release) & G (post-release) \\
+Model & ET$-$G, primary & ET$-$G, strict & ET$-$G, file Acc@5 & File G & No sub.\ G (\%) & No sub.\ ET (\%) & N & G \\
 \midrule
-Qwen3-4B & +0.114 & [+0.083, +0.146] & 0.177 & 0.187 \\
-Gemma 4 E4B & +0.051 & [+0.031, +0.073] & 0.120 & 0.257 \\
-Qwen3-32B (FP8) & +0.007 & [$-$0.014, +0.027] & 0.207 & 0.328 \\
+Qwen3-4B & +0.114 [+0.083, +0.146] & +0.138 [+0.106, +0.172] & +0.144 [+0.105, +0.183] & 0.366 & 27.4 & 7.9 & 0.177 & 0.187 \\
+Gemma 4 E4B & +0.051 [+0.031, +0.073] & +0.089 [+0.065, +0.114] & +0.018 [$-$0.003, +0.039] & 0.557 & 0.1 & 0.3 & 0.120 & 0.257 \\
+Qwen3-32B & +0.007 [$-$0.014, +0.027] & +0.033 [+0.011, +0.055] & +0.013 [$-$0.006, +0.031] & 0.589 & 0.3 & 0.9 & 0.207 & 0.328 \\
 \bottomrule
 \end{tabular}
-\caption{\textbf{S2, tasks created after every model's release} (block B8; 300 tasks from 123 repositories, PRs merged June--October 2026; seeds 1--5; N and G on the same decodings, seeds 1--2).}
+\caption{\textbf{S2, tasks created after every model's release} (added to the design during data collection; block B8; 300 tasks from 123 repositories, PRs merged June--October 2026; seeds 1--5). Gains with 95\% CIs on the primary metric (frozen secondary analysis) and, post hoc, on strict function Acc@10 and file Acc@5; file Acc@5 with grep only; the share of episodes without a submit call; and function Acc@10 without repository access (N) and with grep only (G) on the same decodings (seeds 1--2). Only these three of the nine models were run on the post-release tasks. At file level the gain is clear only for Qwen3-4B, whose grep-only arm often fails to submit.}
 \label{tab:s2}
 \end{table*}

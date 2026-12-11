@@ -1,0 +1,26 @@
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrrrrrr}
+\toprule
+Repository & $n$ & 0.6B & 1.7B & 4B & 8B & 14B & 32B & E2B & E4B & 12B \\
+\midrule
+django & 172 & +0.07 & +0.11 & +0.14 & +0.07 & +0.07 & +0.05 & +0.07 & +0.08 & $-$0.00 \\
+sympy & 87 & +0.08 & +0.08 & +0.10 & +0.07 & +0.07 & +0.01 & +0.12 & +0.07 & +0.00 \\
+scikit-learn & 55 & +0.08 & +0.01 & +0.07 & +0.05 & +0.05 & +0.05 & +0.08 & +0.01 & +0.05 \\
+matplotlib & 42 & +0.02 & +0.09 & +0.08 & +0.06 & +0.13 & +0.02 & +0.08 & +0.07 & +0.00 \\
+sphinx-doc & 40 & +0.06 & +0.07 & +0.07 & +0.03 & +0.14 & +0.04 & +0.04 & +0.06 & +0.01 \\
+pytest-dev & 28 & +0.00 & $-$0.01 & +0.06 & +0.09 & +0.06 & +0.02 & +0.04 & +0.05 & +0.04 \\
+pydata & 24 & +0.10 & +0.03 & $-$0.01 & +0.13 & +0.03 & $-$0.05 & +0.07 & +0.07 & +0.02 \\
+astropy & 20 & +0.02 & +0.06 & +0.19 & +0.02 & $-$0.03 & $-$0.05 & +0.13 & $-$0.02 & +0.05 \\
+pylint-dev & 13 & +0.02 & +0.05 & +0.06 & +0.09 & +0.09 & +0.03 & +0.11 & +0.14 & +0.02 \\
+psf & 10 & +0.06 & +0.14 & +0.14 & $-$0.00 & +0.14 & +0.06 & +0.12 & +0.04 & $-$0.08 \\
+mwaskom & 6 & +0.07 & +0.33 & +0.10 & +0.20 & +0.13 & +0.07 & +0.00 & +0.27 & $-$0.03 \\
+pallets & 3 & +0.07 & +0.00 & +0.00 & $-$0.13 & $-$0.13 & $-$0.27 & $-$0.07 & +0.07 & +0.20 \\
+\midrule All tasks & 500 & +0.06 & +0.08 & +0.10 & +0.07 & +0.07 & +0.03 & +0.08 & +0.07 & +0.01 \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{The ET$-$G gain by repository} (function Acc@10, main tasks, five seeds; columns are the six Qwen3 and three Gemma~4 models; post hoc presentation of a breakdown the design lists). Rows with few tasks are noisy.}
+\label{tab:repo}
+\end{table*}

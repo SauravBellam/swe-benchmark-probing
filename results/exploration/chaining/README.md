@@ -1,6 +1,6 @@
 # Chaining of graph expansions in the exploratory runs
 
-Development evidence from the earlier exploration on SWE-bench Verified (see `EXPLORATION.md`); not a result of the pre-registered study. It backs the paper's statement that small agents rarely chain graph expansions.
+Development evidence from the earlier exploration on SWE-bench Verified (see `EXPLORATION.md`); not a result of the pre-specified study. It backs the paper's statement that small agents rarely chain graph expansions.
 
 **Question.** In the T and ET arms, how often does an agent follow one `graph_neighbors` call with another on a node the first call returned?
 

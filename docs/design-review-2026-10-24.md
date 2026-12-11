@@ -27,7 +27,7 @@ DESIGN §8 patches "the residual at m's boundary token" with the donor from "the
 Fix: patch a position that has read output_m and precedes call j, e.g. the last token of tool response m (the `<|im_end|>` closing its `<tool_response>` block) or the boundary of call m+1, with the donor from the perturbed replay at that position; or patch the span of output_m's token positions. Re-derive the controls for that position.
 
 ### A3. "BCa" in the design, percentile bootstrap in the code
-DESIGN §6.3, §10 and the proposal promise BCa intervals with 2,000 resamples. `code/analysis_behaviour.py:86-93` (`boot`) and `code/tooldag_probe.py:309-317` (`cluster_boot`) compute plain percentile intervals, and `boot` uses 10,000 resamples for both the CI and the flips. Either implement BCa (e.g. `scipy.stats.bootstrap(method="BCa")` on the per-task vector) or change the text. Pre-registration loses credibility when the frozen code contradicts the frozen design.
+DESIGN §6.3, §10 and the proposal promise BCa intervals with 2,000 resamples. `code/analysis_behaviour.py:86-93` (`boot`) and `code/tooldag_probe.py:309-317` (`cluster_boot`) compute plain percentile intervals, and `boot` uses 10,000 resamples for both the CI and the flips. Either implement BCa (e.g. `scipy.stats.bootstrap(method="BCa")` on the per-task vector) or change the text. A frozen design loses credibility when the frozen code contradicts the frozen design.
 
 ### A4. The training-cutoff split is empty
 DESIGN §2.2 promises results "split at each model family's documented training-data cutoff". SWE-bench instances are pull requests from 2012–2023 and all nine models were released in 2025–26, so every task is before every cutoff. Keep arm N; replace the split with a hop0-excluded (issue names the target) sensitivity.
@@ -53,13 +53,13 @@ Re-generating with HF hooks and replaying "the same token sequence" compares the
 ## B. Design issues most likely to draw a reject or a weak score
 
 ### B1. Two papers in eight pages
-A pre-registered 9-model behavioural scale study (H1–H3, four built-in checks, five secondary metrics) plus a probing method (PR1–PR6, eight control families, a human audit, synthetic validation) plus a cross-hardware equivalence study. ARR reviewers reliably score this as "unfocused, neither half fully developed". Recommend: the relational probe and its controls are the headline (that is the novel method), the behavioural result is the motivation for Q3, and §12 goes to the appendix in one paragraph.
+A pre-specified 9-model behavioural scale study (H1–H3, four built-in checks, five secondary metrics) plus a probing method (PR1–PR6, eight control families, a human audit, synthetic validation) plus a cross-hardware equivalence study. ARR reviewers reliably score this as "unfocused, neither half fully developed". Recommend: the relational probe and its controls are the headline (that is the novel method), the behavioural result is the motivation for Q3, and §12 goes to the appendix in one paragraph.
 
 ### B2. Novelty against Sun & Kazakov (arXiv 2605.25310)
 They already decode the tool-call DAG with Hewitt–Liang and positional controls, counterfactuals and patching. The paper's distinct claims are (i) the signal may be string overlap, (ii) per-call vs pairwise, (iii) small scale, (iv) behavioural causal outcome. Make (i)–(ii) the framing and run their exact linear probe as a baseline in the same pipeline, so the comparison is direct.
 
 ### B3. H2 is nearly unfalsifiable as written
-A 5-df omnibus Wald test of arm×size with 500 tasks × 4 seeds rejects for any heterogeneity. The claim the paper wants is directional (gain at 1.7–4B exceeds gain at 32B). Pre-register that contrast as primary and keep the omnibus as a gate.
+A 5-df omnibus Wald test of arm×size with 500 tasks × 4 seeds rejects for any heterogeneity. The claim the paper wants is directional (gain at 1.7–4B exceeds gain at 32B). Pre-specify that contrast as primary and keep the omnibus as a gate.
 
 ### B4. Thinking off for hybrid Qwen3
 Reviewers will ask whether tool gains survive thinking mode, especially for the "small model + tools ≈ big model" claim. The optional 100-task check (§6.4) will be read as dodging it. Either make a thinking-on run non-optional for two sizes and arm ET/G, or use the non-hybrid 2507 Instruct checkpoints consistently.
@@ -73,8 +73,8 @@ The non-Verified SWE-bench split is the part Verified removed; SWE-bench+ docume
 ### B7. PR3 has six points
 A slope over six Qwen3 sizes with a task-cluster bootstrap CI: the CI does not contain between-model variance, and model identity is confounded with size. State PR3 as descriptive with all points shown; do not attach a claim criterion to the slope CI.
 
-### B8. Pre-registration credibility
-A git commit in a private repo is not a timestamped pre-registration. Use OSF or an equivalent timestamp for the frozen DESIGN and claim table, and fix A3/A7 first, since reviewers who open the code will compare.
+### B8. Credibility of the advance specification
+A git commit in a private repo is not an independently verifiable timestamp. Use an external timestamp for the frozen DESIGN and claim table, and fix A3/A7 first, since reviewers who open the code will compare.
 
 ### B9. Compute for P5 is under-sized
 §13: 9 × 150 × 6 conditions × 5 α × 3 depths ≈ 120k teacher-forced partial replays plus a decoding run per Y3. At 32B this is tens of GPU-hours on its own; §14 budgets 37 GPU-h for all of P1–P6. If the smoke run forces cuts after the freeze, the causal claim is what goes. Size it now (cache the prefix up to m; α only for the structural donor).

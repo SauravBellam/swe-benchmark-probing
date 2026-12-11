@@ -1,4 +1,4 @@
-\begin{thebibliography}{50}
+\begin{thebibliography}{48}
 \providecommand{\natexlab}[1]{#1}
 
 \bibitem[{Ari{\~n}o de~la Rubia and Pafka(2026)}]{arino2026identical}
@@ -39,13 +39,6 @@ Zhaoling Chen, Robert Tang, Gangda Deng, Fang Wu, Jialong Wu, Zhiwei Jiang,
   Graph-guided {LLM} agents for code localization}.
 \newblock In \emph{Proceedings of the 63rd Annual Meeting of the Association
   for Computational Linguistics (Volume 1: Long Papers)}, pages 8697--8727.
-
-\bibitem[{Cho and Park(2026)}]{cho2026skill}
-Seonghyeon Cho and Chanjun Park. 2026.
-\newblock \href {https://aclanthology.org/2026.findings-emnlp.244} {Skill
-  following: Evaluating actual skill use in retrieval-enabled {LLM} agents}.
-\newblock In \emph{Findings of the Association for Computational Linguistics:
-  EMNLP 2026}, pages 5134--5155.
 
 \bibitem[{Chowdhury et~al.(2024)Chowdhury, Aung, Shern, Jaffe, Sherburn,
   Starace et~al.}]{chowdhury2024verified}
@@ -216,14 +209,6 @@ Evan Miller. 2024.
 \newblock Adding error bars to evals: A statistical approach to language model
   evaluations.
 \newblock \emph{arXiv preprint arXiv:2411.00640}.
-
-\bibitem[{Paturi et~al.(2026)Paturi, Kenzhebayev, Sethi, Raina, Sheth, and
-  Raina}]{paturi2026tools}
-Saanvi Paturi, Arsen Kenzhebayev, Arham Sethi, Vyas Raina, Ivaxi Sheth, and
-  Vatsal Raina. 2026.
-\newblock When tools get in the way: The effect of unnecessary tool
-  availability on {LLM} answering.
-\newblock \emph{arXiv preprint arXiv:2609.14157}.
 
 \bibitem[{Schuirmann(1987)}]{schuirmann1987}
 Donald~J. Schuirmann. 1987.

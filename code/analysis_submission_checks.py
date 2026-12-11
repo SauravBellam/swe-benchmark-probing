@@ -15,15 +15,24 @@ that the manuscript states but that no earlier analysis file held:
                 alternative to the frozen analysis, which scores them 0 (the design document does not state a rule). The per-episode table cannot mark all 1,199 such endings, so two
                 sets bracket them: 'identified' (no submission and no step-cap flag; a subset) and 'wide' (identified plus
                 every capped no-submit episode with at least 28,000 tokens; a superset)
+  third pass   submit_rates (no-submit and valid-entry share per model and tool set, arms PL and N included), thinking_levels
+                (accuracy and no-submit share with thinking off and on), paraphrase_contrast (4B gain minus 32B gain under
+                each paraphrased prompt), h2_steps (each smaller Qwen3 gain minus the 32B gain; the 32B gain and the H2
+                contrast without django), cluster (repository-cluster bootstrap, 12 clusters, of the gains, H2 and H3),
+                per_repo (ET-G per repository), h3_blocks (main against extension tasks), mc_precision (the Qwen3-32B
+                full-set sign-flip test with 1,000,000 flips), generalization (blocks B8 and B9 on strict function Acc@10 and
+                file Acc@5, the two scores stored per episode there, with no-submit shares), arm_N_buckets (no-access
+                accuracy by how the issue mentions a gold function, main and post-release tasks)
 None of this is a pre-specified test. Percentile bootstrap over tasks, 10,000 resamples, fixed seed.
   python code/analysis_submission_checks.py        (from the repository root; writes results/paperA/revision/submission_checks.json)"""
-import json, os
+import glob, gzip, json, os
 import numpy as np, pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "results", "paperA", "part1_B1-B7", "behaviour", "episodes.csv.gz")
 SRC_M = os.path.join(ROOT, "results", "paperA", "part2_mi350", "episodes_M.csv.gz")
 OUT = os.path.join(ROOT, "results", "paperA", "revision", "submission_checks.json")
+RAW = os.path.join(ROOT, "results", "paperA", "amendment1_B8-B9")
 STUDY = ["qwen3-0.6b", "qwen3-1.7b", "qwen3-4b", "qwen3-8b", "qwen3-14b", "qwen3-32b-fp8", "gemma-e2b", "gemma-e4b", "gemma-12b"]
 MARGIN = 0.03
 RNG = np.random.default_rng(20261210)
@@ -38,6 +47,26 @@ def est(d, n=10000):
     lo, hi = np.percentile(m, [2.5, 97.5]); l90, h90 = np.percentile(m, [5, 95])
     return {"n_tasks": int(len(d)), "delta": round(float(d.mean()), 4), "ci95": [round(float(lo), 4), round(float(hi), 4)],
             "ci90": [round(float(l90), 4), round(float(h90), 4)], "lower95_one_sided": round(float(l90), 4)}
+
+
+def raw(block):
+    """per-episode records of block B8, B8N or B9 (strict function Acc@10 and file Acc@5 are the scores stored there)"""
+    rows = []
+    for fn in sorted(glob.glob(os.path.join(RAW, block, "*", "*", "results.jsonl.gz"))):
+        model, dec = fn.split(os.sep)[-3], fn.split(os.sep)[-2]
+        for line in gzip.open(fn, "rt"):
+            r = json.loads(line)
+            rows.append({"model": model, "dec": dec, "task": r["instance_id"], "arm": r["arm"], "bucket": r["bucket"], "file5": r["file_acc5"],
+                         "strict": r["func_acc10"], "no_call": r["submitted"] is None, "empty": r["submitted"] is not None and len(r["submitted"]) == 0})
+    return pd.DataFrame(rows)
+
+
+def cluster_est(d, repo, n=10000):
+    """percentile bootstrap that resamples repositories (not tasks) with replacement; d: per-task values indexed by task"""
+    g = pd.DataFrame({"x": d, "r": repo.reindex(d.index)}).groupby("r").x.agg(["sum", "count"]).values
+    i = RNG.integers(0, len(g), (n, len(g))); m = g[i][:, :, 0].sum(1) / g[i][:, :, 1].sum(1)
+    lo, hi = np.percentile(m, [2.5, 97.5])
+    return {"n_tasks": int(len(d)), "n_clusters": int(len(g)), "delta": round(float(d.mean()), 4), "ci95": [round(float(lo), 4), round(float(hi), 4)], "lower95_one_sided": round(float(np.percentile(m, 5)), 4)}
 
 
 def main():
@@ -148,6 +177,67 @@ def main():
         r["H3_pooled_1250"] = est(gain(e, ["B1", "B6"], "qwen3-4b", "ET", "qwen3-32b-fp8", "G").values)
         er["sets"][name] = r
     out["error_rule"] = er
+    # ---- added 2026-12-10 (third pass); appended so that the random stream of the checks above is unchanged ----
+    r3 = lambda x: round(float(x), 4)
+    me = ep[(ep.variant == "main") & (~ep.think) & ep.block.isin(["B1", "B2", "B7"]) & ep.model.isin(STUDY)]
+    sr = me.groupby(["model", "arm"]).agg(no_submit=("no_submit", "mean"), valid=("valid", "mean"), canonical=("canonical", "mean"), strict=("strict", "mean"), n=("task", "size"))
+    out["submit_rates"] = {m: {a: {k: (int(sr.loc[(m, a), k]) if k == "n" else r3(sr.loc[(m, a), k])) for k in sr.columns} for a in ("G", "E", "T", "ET", "PL", "N")} for m in STUDY}
+    tl = {}
+    for m in ("qwen3-4b", "qwen3-14b"):
+        tl[m] = {}
+        for mode, d in (("off", ep[(ep.block == "B1") & (ep.model == m)]), ("on", ep[(ep.block == "B5") & (ep.model == m)])):
+            tl[m][mode] = {a: {k: r3(d[d.arm == a][k].mean()) for k in ("canonical", "no_submit", "valid")} for a in ("G", "ET")}
+    out["thinking_levels"] = tl
+    gq = {m: (tmean(sel(["B1"], m, "ET")) - tmean(sel(["B1"], m, "G"))).dropna() for m in STUDY}
+    out["paraphrase_contrast"] = {v: est(((tmean(sel(["B4"], "qwen3-4b", "ET", v)) - tmean(sel(["B4"], "qwen3-4b", "G", v))) - (tmean(sel(["B4"], "qwen3-32b-fp8", "ET", v)) - tmean(sel(["B4"], "qwen3-32b-fp8", "G", v)))).dropna().values) for v in ("p1", "p2")}
+    repo = ep[ep.block.isin(["B1", "B6"])].drop_duplicates("task").set_index("task").repo
+    h2c = ((gq["qwen3-1.7b"] + gq["qwen3-4b"]) / 2 - gq["qwen3-32b-fp8"]).dropna()
+    nd = repo.reindex(h2c.index) != "django"
+    out["h2_steps"] = {"smaller_minus_32B": {m: est((gq[m] - gq["qwen3-32b-fp8"]).dropna().values) for m in STUDY[:5]},
+                       "django_tasks": int((~nd).sum()), "gain_32B_without_django": est(gq["qwen3-32b-fp8"][nd.values].values), "H2_without_django": est(h2c[nd.values].values)}
+    h3d = (tmean(sel(["B1", "B6"], "qwen3-4b", "ET")) - tmean(sel(["B1", "B6"], "qwen3-32b-fp8", "G"))).dropna()
+    out["cluster"] = {"note": "repositories resampled with replacement (12 clusters, so the intervals are rough)", "gain_ET_minus_G": {m: cluster_est(gq[m], repo) for m in STUDY},
+                      "H2_qwen3": cluster_est(h2c, repo), "H3_pooled_1250": cluster_est(h3d, repo)}
+    reps = repo.reindex(gq[STUDY[0]].index).value_counts()
+    out["per_repo"] = {"n_tasks": {r: int(n) for r, n in reps.items()}, "gain_ET_minus_G": {m: {r: r3(gq[m][(repo.reindex(gq[m].index) == r).values].mean()) for r in reps.index} for m in STUDY}}
+    from scipy import stats
+    hm = (tmean(sel(["B1"], "qwen3-4b", "ET")) - tmean(sel(["B1"], "qwen3-32b-fp8", "G"))).dropna().values; he = (tmean(sel(["B6"], "qwen3-4b", "ET")) - tmean(sel(["B6"], "qwen3-32b-fp8", "G"))).dropna().values
+    bm = hm[RNG.integers(0, len(hm), (10000, len(hm)))].mean(1); be = he[RNG.integers(0, len(he), (10000, len(he)))].mean(1)
+    out["h3_blocks"] = {"note": "main (B1) and extension (B6) tasks are disjoint draws from one random order and ran in different sessions, so a difference between task samples cannot be separated from a difference between sessions",
+                        "extension_minus_main": r3(he.mean() - hm.mean()), "ci95": [r3(np.percentile(be - bm, 2.5)), r3(np.percentile(be - bm, 97.5))], "welch_p": r3(stats.ttest_ind(he, hm, equal_var=False).pvalue),
+                        "levels": {b: {"4B_ET": r3(sel([b], "qwen3-4b", "ET").canonical.mean()), "4B_G": r3(sel([b], "qwen3-4b", "G").canonical.mean()), "32B_G": r3(sel([b], "qwen3-32b-fp8", "G").canonical.mean()), "32B_ET": r3(sel([b], "qwen3-32b-fp8", "ET").canonical.mean())} for b in ("B1", "B6")}}
+    d32 = gq["qwen3-32b-fp8"].values.astype(np.float32); hits = 0; NF = 1_000_000
+    for _ in range(NF // 20000):
+        fl = (RNG.integers(0, 2, (20000, len(d32)), dtype=np.int8) * 2 - 1).astype(np.float32)
+        hits += int((np.abs(fl @ d32) / len(d32) >= abs(float(d32.mean())) - 1e-7).sum())
+    p_big = (1 + hits) / (NF + 1)
+    fro = json.load(open(os.path.join(ROOT, "results", "paperA", "part1_B1-B7", "behaviour", "behaviour_analysis.json")))["H1_canonical"]
+    mine = next(r for r in fro if r["model"] == "qwen3-32b-fp8" and r["arm"] == "ET"); mult = sum(1 for r in fro if r["p_signflip"] >= mine["p_signflip"])
+    out["mc_precision"] = {"test": "H1, Qwen3-32B, ET minus G", "flips": NF, "p_signflip": round(p_big, 5), "holm_multiplier_from_frozen_order": mult, "p_holm": round(min(1.0, mult * p_big), 4),
+                           "frozen_p_signflip_10000_flips": round(mine["p_signflip"], 5), "frozen_p_holm": round(mine["p_holm"], 4)}
+    b8, b8n, b9 = raw("B8"), raw("B8N"), raw("B9")
+    def gen(d, tool, basearm, models):
+        res = {}
+        for m in models:
+            x = d[d.model == m]; r = {}
+            for metric in ("strict", "file5"):
+                t = x.groupby(["task", "arm"])[metric].mean().unstack("arm")
+                r[metric] = est((t[tool] - t[basearm]).dropna().values); r[metric]["level_base"] = r3(x[x.arm == basearm][metric].mean()); r[metric]["level_tools"] = r3(x[x.arm == tool][metric].mean())
+            r["no_submit"] = {a: r3(x[x.arm == a].no_call.mean()) for a in sorted(x.arm.unique())}
+            r["no_submit_or_empty"] = {a: r3((x[x.arm == a].no_call | x[x.arm == a].empty).mean()) for a in sorted(x.arm.unique())}
+            res[m] = r
+        return res
+    b1s = ep[ep.block == "B1"].groupby(["model", "arm"])[["strict", "file5"]].mean()
+    out["generalization"] = {"note": "blocks B8 and B9 store strict function Acc@10 and file Acc@5 per episode; the primary-metric gains are in secondary_analysis.json",
+                             "post_release": gen(b8, "ET", "G", ("qwen3-4b", "gemma-e4b", "qwen3-32b-fp8")), "shell": gen(b9, "SET", "SG", ("qwen3-4b", "qwen3-32b-fp8")),
+                             "main_harness_levels": {m: {a: {k: r3(b1s.loc[(m, a), k]) for k in ("strict", "file5")} for a in ("G", "ET")} for m in ("qwen3-4b", "gemma-e4b", "qwen3-32b-fp8")}}
+    grp = lambda b: "named" if b == "hop0" else ("one_hop" if b == "hop1" else "farther_or_absent")
+    nb = {}
+    for m in ("qwen3-4b", "gemma-e4b", "qwen3-32b-fp8"):
+        a = ep[(ep.block == "B2") & (ep.model == m)]; b = b8n[b8n.model == m]; nb[m] = {}
+        for name, d, nosub in (("main", a.assign(g=a.bucket.map(grp)), a.no_submit), ("post_release", b.assign(g=b.bucket.map(grp)), b.no_call)):
+            nb[m][name] = {"no_submit": r3(nosub.mean()), "strict_all": r3(d.strict.mean()), "by_mention": {k: {"n_tasks": int(v.task.nunique()), "n_episodes": int(len(v)), "strict": r3(v.strict.mean()), "correct_episodes": int(v.strict.sum())} for k, v in d.groupby("g")}}
+    out["arm_N_buckets"] = {"note": "arm N (issue only), seeds 1-2, strict function Acc@10 (the score stored for both task sets); named: the issue names a gold definition (hop0); one_hop: it names a graph neighbour of one (hop1); farther_or_absent: hop2, hop3+, no_mention, unreachable", "per_model": nb}
     json.dump(out, open(OUT, "w"), indent=1); print("wrote", os.path.relpath(OUT, ROOT))
 
 
