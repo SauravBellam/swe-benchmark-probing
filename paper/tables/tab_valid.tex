@@ -1,22 +1,24 @@
 \begin{table*}[t]
 \centering
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrrrrrrrr}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrrrrrrrrrr}
 \toprule
-Model & G & E & T & ET & PL & Acc.\ G & Acc.\ PL & Acc.\ ET \\
+& \multicolumn{6}{c}{Valid entry (share)} & \multicolumn{6}{c}{No submission (\%)} & \multicolumn{3}{c}{Function Acc@10} \\
+\cmidrule(lr){2-7}\cmidrule(lr){8-13}\cmidrule(lr){14-16}
+Model & G & E & T & ET & PL & N & G & E & T & ET & PL & N & G & PL & ET \\
 \midrule
-Qwen3-0.6B & 0.07 & 0.42 & 0.16 & 0.32 & 0.29 & 0.013 & 0.012 & 0.072 \\
-Qwen3-1.7B & 0.35 & 0.80 & 0.44 & 0.70 & 0.51 & 0.089 & 0.068 & 0.166 \\
-Qwen3-4B & 0.44 & 0.83 & 0.67 & 0.83 & 0.65 & 0.114 & 0.121 & 0.214 \\
-Qwen3-8B & 0.53 & 0.72 & 0.74 & 0.81 & 0.69 & 0.157 & 0.168 & 0.225 \\
-Qwen3-14B & 0.84 & 0.96 & 0.88 & 0.94 & 0.87 & 0.282 & 0.282 & 0.354 \\
-Qwen3-32B (FP8) & 0.86 & 0.93 & 0.90 & 0.92 & 0.90 & 0.289 & 0.293 & 0.314 \\
-Gemma 4 E2B & 0.84 & 0.90 & 0.90 & 0.92 & 0.84 & 0.146 & 0.101 & 0.226 \\
-Gemma 4 E4B & 0.89 & 0.93 & 0.93 & 0.94 & 0.90 & 0.188 & 0.199 & 0.254 \\
-Gemma 4 12B & 0.42 & 0.43 & 0.43 & 0.47 & 0.46 & 0.216 & 0.215 & 0.227 \\
+Qwen3-0.6B & 0.07 & 0.42 & 0.16 & 0.32 & 0.29 & 0.01 & 6.4 & 8.2 & 18.8 & 17.5 & 16.9 & 0.2 & 0.013 & 0.012 & 0.072 \\
+Qwen3-1.7B & 0.35 & 0.80 & 0.44 & 0.70 & 0.51 & 0.17 & 13.6 & 4.2 & 22.0 & 8.2 & 10.7 & 0.5 & 0.089 & 0.068 & 0.166 \\
+Qwen3-4B & 0.44 & 0.84 & 0.67 & 0.83 & 0.65 & 0.24 & 29.7 & 3.6 & 18.2 & 8.2 & 11.5 & 0.0 & 0.114 & 0.121 & 0.214 \\
+Qwen3-8B & 0.53 & 0.72 & 0.74 & 0.81 & 0.69 & 0.36 & 34.4 & 19.6 & 18.8 & 13.1 & 20.8 & 0.0 & 0.157 & 0.168 & 0.225 \\
+Qwen3-14B & 0.84 & 0.96 & 0.88 & 0.94 & 0.87 & 0.45 & 0.7 & 0.2 & 1.5 & 0.2 & 0.3 & 0.4 & 0.282 & 0.282 & 0.354 \\
+Qwen3-32B & 0.86 & 0.93 & 0.90 & 0.92 & 0.90 & 0.56 & 0.4 & 1.1 & 1.6 & 1.4 & 0.7 & 0.1 & 0.289 & 0.293 & 0.314 \\
+Gemma 4 E2B & 0.84 & 0.90 & 0.90 & 0.92 & 0.84 & 0.27 & 1.8 & 2.2 & 1.6 & 1.5 & 2.0 & 2.1 & 0.146 & 0.101 & 0.226 \\
+Gemma 4 E4B & 0.89 & 0.93 & 0.93 & 0.94 & 0.90 & 0.11 & 0.1 & 0.1 & 0.4 & 0.3 & 0.5 & 76.8 & 0.188 & 0.199 & 0.254 \\
+Gemma 4 12B & 0.42 & 0.43 & 0.43 & 0.47 & 0.46 & 0.01 & 57.0 & 56.3 & 56.1 & 52.6 & 53.7 & 98.9 & 0.216 & 0.215 & 0.227 \\
 \bottomrule
 \end{tabular}
-\caption{\textbf{Share of episodes with at least one valid submitted entry, by tool set} (main runs, five seeds; post hoc), and function Acc@10 for grep-only, placebo and the full set. The placebo raises the valid-entry share of small Qwen3 models well above grep-only without raising accuracy.}
+\caption{\textbf{Valid entries and missing submissions by tool set} (main runs; five seeds, two for N; post hoc). Left: share of episodes with at least one valid submitted entry. Middle: percentage of episodes that end without a submission. Right: function Acc@10 for grep-only, placebo and the full set. With grep only, Qwen3-4B and 8B fail to submit in about a third of their episodes. The placebo raises the valid-entry share of small Qwen3 models well above grep-only without raising accuracy. Without repository access, Gemma~4 E4B and 12B mostly do not answer.}
 \label{tab:valid}
 \end{table*}

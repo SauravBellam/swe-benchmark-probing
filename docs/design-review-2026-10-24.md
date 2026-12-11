@@ -53,13 +53,13 @@ Re-generating with HF hooks and replaying "the same token sequence" compares the
 ## B. Design issues most likely to draw a reject or a weak score
 
 ### B1. Two papers in eight pages
-A pre-registered 9-model behavioural scale study (H1–H3, four built-in checks, five secondary metrics) plus a probing method (PR1–PR6, eight control families, a human audit, synthetic validation) plus a cross-hardware equivalence study. ARR reviewers reliably score this as "unfocused, neither half fully developed". Recommend: the relational probe and its controls are the headline (that is the novel method), the behavioural result is the motivation for Q3, and §12 goes to the appendix in one paragraph.
+A pre-specified 9-model behavioural scale study (H1–H3, four built-in checks, five secondary metrics) plus a probing method (PR1–PR6, eight control families, a human audit, synthetic validation) plus a cross-hardware equivalence study. ARR reviewers reliably score this as "unfocused, neither half fully developed". Recommend: the relational probe and its controls are the headline (that is the novel method), the behavioural result is the motivation for Q3, and §12 goes to the appendix in one paragraph.
 
 ### B2. Novelty against Sun & Kazakov (arXiv 2605.25310)
 They already decode the tool-call DAG with Hewitt–Liang and positional controls, counterfactuals and patching. The paper's distinct claims are (i) the signal may be string overlap, (ii) per-call vs pairwise, (iii) small scale, (iv) behavioural causal outcome. Make (i)–(ii) the framing and run their exact linear probe as a baseline in the same pipeline, so the comparison is direct.
 
 ### B3. H2 is nearly unfalsifiable as written
-A 5-df omnibus Wald test of arm×size with 500 tasks × 4 seeds rejects for any heterogeneity. The claim the paper wants is directional (gain at 1.7–4B exceeds gain at 32B). Pre-register that contrast as primary and keep the omnibus as a gate.
+A 5-df omnibus Wald test of arm×size with 500 tasks × 4 seeds rejects for any heterogeneity. The claim the paper wants is directional (gain at 1.7–4B exceeds gain at 32B). Pre-specify that contrast as primary and keep the omnibus as a gate.
 
 ### B4. Thinking off for hybrid Qwen3
 Reviewers will ask whether tool gains survive thinking mode, especially for the "small model + tools ≈ big model" claim. The optional 100-task check (§6.4) will be read as dodging it. Either make a thinking-on run non-optional for two sizes and arm ET/G, or use the non-hybrid 2507 Instruct checkpoints consistently.
@@ -73,8 +73,8 @@ The non-Verified SWE-bench split is the part Verified removed; SWE-bench+ docume
 ### B7. PR3 has six points
 A slope over six Qwen3 sizes with a task-cluster bootstrap CI: the CI does not contain between-model variance, and model identity is confounded with size. State PR3 as descriptive with all points shown; do not attach a claim criterion to the slope CI.
 
-### B8. Pre-registration credibility
-A git commit in a private repo is not a timestamped pre-registration. Use OSF or an equivalent timestamp for the frozen DESIGN and claim table, and fix A3/A7 first, since reviewers who open the code will compare.
+### B8. Credibility of the advance specification
+A git commit in a private repo is not an independently verifiable timestamp. Use an external timestamp for the frozen DESIGN and claim table, and fix A3/A7 first, since reviewers who open the code will compare.
 
 ### B9. Compute for P5 is under-sized
 §13: 9 × 150 × 6 conditions × 5 α × 3 depths ≈ 120k teacher-forced partial replays plus a decoding run per Y3. At 32B this is tens of GPU-hours on its own; §14 budgets 37 GPU-h for all of P1–P6. If the smoke run forces cuts after the freeze, the causal claim is what goes. Size it now (cache the prefix up to m; α only for the structural donor).

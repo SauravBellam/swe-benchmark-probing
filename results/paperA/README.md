@@ -30,7 +30,7 @@ Compact results and analysis outputs. Per-episode results for every block are he
 - **Raw outputs** (`results.jsonl` and `traces.jsonl` per model and seed): Drive `My Drive/Swe_Graphs_Prob_part2_mi350/`, 88 files, md5-checked against the VM (`MANIFEST_vm.md5`).
 
 ## `revision/submission_checks.json`: post hoc checks before submission (2026-12-10)
-Written by `code/analysis_submission_checks.py` from `part1_B1-B7/behaviour/episodes.csv.gz`: episodes per block, the H3 main/extension split, the FP8 control's 90% CIs against ±0.03, the run-to-run noise share and the E-against-ET count. Read by `paper/scripts/make_tables.py`. See `REPORTING_CAVEATS.md` §15.
+Written by `code/analysis_submission_checks.py` from `part1_B1-B7/behaviour/episodes.csv.gz`: episodes per block, the H3 main/extension split, the FP8 control's 90% CIs against ±0.03, the run-to-run noise share and the E-against-ET count. Read by `paper/scripts/make_tables.py`. See `REPORTING_CAVEATS.md` §15. A third pass the same day added `submit_rates`, `thinking_levels`, `paraphrase_contrast`, `h2_steps`, `cluster`, `per_repo`, `h3_blocks`, `mc_precision`, `generalization` (from the per-episode files of blocks B8 and B9) and `arm_N_buckets` (blocks B2 and B8N); see `REPORTING_CAVEATS.md` §17.
 
 ## `../development/`: development set (SWE-bench Verified), exploratory
 See `results/development/README.md`.

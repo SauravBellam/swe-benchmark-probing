@@ -1,7 +1,7 @@
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{3pt}
+\small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lrlr}
 \toprule
 Tasks and prompt & $\Delta$ & 95\% CI & Bound \\
@@ -15,4 +15,4 @@ Paraphrase 2, 500 main & $-$0.004 & [$-$0.030, +0.023] & $-$0.026 \\
 \end{tabular}
 \caption{\textbf{H3.} Qwen3-4B with the full tool set minus Qwen3-32B with grep only, function Acc@10, five seeds. Bound: one-sided 95\% lower bound; non-inferiority requires it to exceed $-0.05$ on the first row. The pre-specified wording condition is that $\Delta$ stay above $-0.05$ under both paraphrases, which it does. The main/extension split is post hoc.}
 \label{tab:h3}
-\end{table}
+\end{table*}

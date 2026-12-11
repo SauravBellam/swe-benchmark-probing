@@ -190,4 +190,18 @@ None of these is a pre-specified confirmatory test. Label them secondary or expl
 - **Valid-entry share with the placebo.** Qwen3-0.6B / 1.7B / 4B: G 0.07 / 0.35 / 0.44; PL 0.29 / 0.51 / 0.65; ET 0.32 / 0.70 / 0.83; accuracy under PL stays at the G level. E against T at the same sizes: 0.42 / 0.80 / 0.84 against 0.16 / 0.44 / 0.67.
 - **Seed-to-seed spread.** SD of the 500-task ET − G gain over the five seeds: 0.007–0.022. Every seed is positive for 8 of 9 models (not Gemma 4 12B). Five seeds mattered for Qwen3-32B and Gemma 4 12B.
 - **Timeline.** The instance clock is UTC. The analysis job `REPORT` ended at 16:43 UTC on 2026-11-03 (`FREEZE.md`).
-- **Wording.** The manuscript calls H1–H4, their checks and S1–S4 pre-specified (DESIGN §17, entries of 2026-12-10).
+- **Wording.** The manuscript calls H1–H4, their checks and S1–S4 pre-specified (DESIGN §17, entries of 2026-12-10). Superseded for S1–S3 by §17 below: they are labelled "added during collection".
+
+## 17. Submission checks, third pass (2026-12-10; post hoc; `revision/submission_checks.json`, DESIGN §17)
+- **The grep-only baseline often does not answer.** No-submit share with grep only: Qwen3-4B 29.7%, 8B 34.4% (full set: 8.2%, 13.1%). Among episodes with a valid entry the ET − G gain is +0.020 to +0.026 for Qwen3 0.6B–8B (unsupported) and +0.052 to +0.078 for Qwen3-14B and Gemma 4 E2B and E4B (supported). With thinking on, Qwen3-4B's grep-only accuracy rises from 0.114 to 0.170 and the gain falls to +0.052. Do not quote "6 to 10 points" without this.
+- **"Structural tools".** The embedding search carries the gain; ET − E is Holm-supported only at Qwen3-14B. Define the term on first use and name the two components.
+- **What the placebo shows.** It rules out tool presence, extra actions and the printing of ids. It does not compare the embedding search with a lexical ranker; none was run. It keeps the hop prefix of `graph_neighbors` lines and lines without a definition.
+- **Masking.** Arm ETM rewrites gold lines of the three structural tools only; `grep` and `read_file` are unchanged. Do not write that every tool-output line showing a gold function is replaced.
+- **Secondary analyses.** S1–S3 were added to the design on 2026-11-01, 15 hours after the first test episode. Label them "added during collection".
+- **Arm N.** Gemma 4 12B and E4B do not submit in 98.9% and 76.8% of arm-N episodes; their flags are not applicable. Where the issue names neither a gold definition nor a graph neighbour of one, Qwen3-32B is correct without access in 26 of 358 main-set episodes and 0 of 152 post-release episodes (strict Acc@10); Qwen3-4B in 3 of 358 and 0 of 152.
+- **H2.** Each of the five smaller Qwen3 models gains more than 32B (+0.033 to +0.075, CIs above 0); 14B − 32B is +0.047. Under the paraphrases the 32B gain is +0.039 and +0.030 and the 4B − 32B contrast +0.087 and +0.119. Without django the 32B gain is +0.015 [−0.008, +0.039].
+- **Repositories.** Resampling the 12 repositories gives [−0.000, +0.039] for the 32B gain, [+0.032, +0.084] for H2 and a one-sided bound of −0.054 for H3.
+- **H3 samples.** Extension minus main: +0.047 [+0.013, +0.081] (Welch p = 0.007). The tasks are disjoint and ran in different sessions, so the cause cannot be assigned.
+- **Post-release and shell runs on other metrics.** Post-release ET − G on file Acc@5: +0.144 (4B), +0.018 [−0.003, +0.039] (E4B), +0.013 [−0.006, +0.031] (32B); on strict Acc@10 the 32B gain is +0.033 [+0.011, +0.055]. Shell: Qwen3-32B strict Acc@10 without tools is 0.180 against 0.242 in the main harness.
+- **Steps and tokens.** Four models take fewer steps with the full set (Qwen3-1.7B, 4B, 8B, Gemma 4 E2B); the other five take as many or more. The `tokens` column is the last request's count, not a sum.
+- **Permutation precision.** With 1,000,000 flips the Qwen3-32B full-set test has p = 0.0089 (Holm 0.062).

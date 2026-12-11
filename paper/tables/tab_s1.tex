@@ -17,6 +17,6 @@ Gemma 4 E4B & +0.066 & +0.063 [+0.050, +0.077] & +0.010 [$-$0.008, +0.027] & $-$
 Gemma 4 12B & +0.012 & +0.009 [+0.003, +0.015] & +0.003 [$-$0.015, +0.021] & $-$0.000 [$-$0.001, +0.000] \\
 \bottomrule
 \end{tabular}
-\caption{\textbf{S1 (pre-specified secondary analysis): the ET$-$G gain split into an exposure term} (the tools show every gold function more often), \textbf{an uptake term} (the model submits it more often once shown) \textbf{and an unexposed term.} Canonical Acc@10, 500 main tasks, seeds 1--5; the split conditions on a post-treatment variable and is descriptive. From Qwen3-14B to Qwen3-32B the exposure term barely moves and the uptake term disappears.}
+\caption{\textbf{S1 (secondary analysis added to the design during data collection): the ET$-$G gain split into an exposure term} (the tools show every gold function more often), \textbf{an uptake term} (the model submits it more often once shown) \textbf{and an unexposed term.} Function Acc@10, 500 main tasks, seeds 1--5; the split conditions on a post-treatment variable and is descriptive. A gold function counts as shown if any displayed line falls inside its span, a single grep hit in its body included; the uptake term changes sign at Qwen3-4B under a stricter rule, so we do not interpret it.}
 \label{tab:s1}
 \end{table*}

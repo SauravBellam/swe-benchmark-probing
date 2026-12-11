@@ -1,15 +1,15 @@
 \begin{table*}[t]
 \centering
-\small
+\scriptsize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{lrlr}
+\begin{tabular}{llllrrrrr}
 \toprule
-Model & SET$-$SG (shell) & 95\% CI & ET$-$G (main harness) \\
+Model & SET$-$SG, primary & SET$-$SG, strict & SET$-$SG, file Acc@5 & Strict SG & Strict G & File SG & File G & ET$-$G \\
 \midrule
-Qwen3-4B & +0.128 & [+0.102, +0.156] & +0.101 \\
-Qwen3-32B (FP8) & +0.102 & [+0.078, +0.126] & +0.026 \\
+Qwen3-4B & +0.128 [+0.102, +0.156] & +0.152 [+0.125, +0.179] & +0.151 [+0.116, +0.188] & 0.070 & 0.069 & 0.296 & 0.287 & +0.101 \\
+Qwen3-32B & +0.102 [+0.078, +0.126] & +0.146 [+0.119, +0.173] & +0.070 [+0.046, +0.094] & 0.180 & 0.242 & 0.526 & 0.564 & +0.026 \\
 \bottomrule
 \end{tabular}
-\caption{\textbf{S3, the same tools through a shell harness} (block B9; one \texttt{bash} tool over a read-only snapshot; SET adds \texttt{semsearch}, \texttt{find\_entity} and \texttt{graph\_neighbors} as commands; 500 main tasks, seeds 1--5).}
+\caption{\textbf{S3, the same tools through a shell harness} (added to the design during data collection; block B9; one \texttt{bash} tool over a read-only snapshot; SET adds \texttt{semsearch}, \texttt{find\_entity} and \texttt{graph\_neighbors} as commands; 500 main tasks, seeds 1--5). Gains with 95\% CIs on the primary metric (frozen secondary analysis) and, post hoc, on strict function Acc@10 and file Acc@5; baseline levels in the shell (SG) beside grep-only in the main harness (G); and the primary-metric gain in the main harness (ET$-$G).}
 \label{tab:s3}
 \end{table*}
