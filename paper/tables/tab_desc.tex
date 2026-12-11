@@ -4,7 +4,7 @@
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{llrrrrrrr}
 \toprule
-Model & Arm & Canon.\ Acc@10 & File Acc@5 & Recall@10 & Gold shown & Last req.\ tokens (k) & Steps & Seconds \\
+Model & Arm & Acc@10 & File Acc@5 & Strict Recall@10 & Gold shown & Last req.\ tokens (k) & Steps & Seconds \\
 \midrule
 Qwen3-0.6B & G & 0.013 & 0.035 & 0.003 & 0.05 & 1.6 & 7.6 & 6 \\
  & E & 0.082 & 0.221 & 0.102 & 0.41 & 3.1 & 8.9 & 13 \\
@@ -44,6 +44,6 @@ Gemma 4 12B & G & 0.216 & 0.323 & 0.166 & 0.86 & 20.1 & 24.4 & 131 \\
  & ET & 0.227 & 0.356 & 0.189 & 0.86 & 20.8 & 25.0 & 171 \\
 \bottomrule
 \end{tabular}
-\caption{\textbf{Descriptive results per model and arm} (B1, 500 main tasks, seeds 1--5): function Acc@10, file Acc@5, function recall@10, the share of episodes in which some tool output showed every gold function, the mean token count of the episode's last request (prompt plus completion, that is, the context size when the episode ends; not a sum over requests, which is several times larger), and mean steps and wall-clock seconds per episode (one RTX PRO 6000, 16--32 concurrent episodes).}
+\caption{\textbf{Descriptive results per model and arm} (B1, 500 main tasks, seeds 1--5): function Acc@10 (primary metric, with the repair), file Acc@5, function recall@10 under strict matching (without the repair, so it can fall below Acc@10), the share of episodes in which some tool output showed every gold function, the mean token count of the episode's last request (prompt plus completion, that is, the context size when the episode ends; not a sum over requests, which is several times larger), and mean steps and wall-clock seconds per episode (one RTX PRO 6000, 16--32 concurrent episodes).}
 \label{tab:desc}
 \end{table*}

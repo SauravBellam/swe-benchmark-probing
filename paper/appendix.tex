@@ -60,6 +60,7 @@ UTC, 2026 & Event \\
 \input{tables/tab_nbucket}
 \input{tables/tab_repo}
 \input{tables/tab_cluster}
+\input{tables/tab_wording}
 
 \paragraph{Precision of the permutation tests, the H3 samples, and outputs not shown (post hoc).} With 10,000 sign flips a $p$-value near 0.008 has a standard error of about 0.0009. With 1,000,000 flips the Qwen3-32B full-set test of H1 gives $p=\mcP$, and \mcHolm{} after the same Holm step, so its outcome does not depend on the number of draws. The H3 difference on the 750 extension tasks exceeds that on the 500 main tasks by \hThreeGap{} \hThreeGapCI{} (Welch $p=\hThreeGapP$): on the extension tasks Qwen3-4B scores higher and Qwen3-32B lower in both of their arms. No task was run in both blocks, so this cannot be assigned to the task sample or to the session. Under the bootstrap over repositories the one-sided bound of H3 is \clusterHthreeLB, still below the margin. The frozen output file also holds accuracy by mention bucket and by repository for every tool set, the two H2 contrasts taken separately, and the logistic model with log size as a covariate; they are in \code{behaviour\_analysis.json} and are omitted here for space.
 

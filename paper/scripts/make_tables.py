@@ -181,8 +181,8 @@ for t in STUDY:
         r = acc[(t, a)]
         rows.append([NAME[t] if a == "G" else "", a, f(r["canonical"], sign=False), f(r["file5"], sign=False), f(r["recall10"], sign=False),
                      f(r["gold_revealed"], 2, sign=False), f"{r['tokens'] / 1000:.1f}", f"{r['steps']:.1f}", f"{r['seconds']:.0f}"])
-write("tab_desc", rows, ["Model", "Arm", "Canon.\\ Acc@10", "File Acc@5", "Recall@10", "Gold shown", "Last req.\\ tokens (k)", "Steps", "Seconds"], "llrrrrrrr",
-      caption="\\textbf{Descriptive results per model and arm} (B1, 500 main tasks, seeds 1--5): function Acc@10, file Acc@5, function recall@10, the share of episodes in which some tool output showed every gold function, the mean token count of the episode's last request (prompt plus completion, that is, the context size when the episode ends; not a sum over requests, which is several times larger), and mean steps and wall-clock seconds per episode (one RTX PRO 6000, 16--32 concurrent episodes).",
+write("tab_desc", rows, ["Model", "Arm", "Acc@10", "File Acc@5", "Strict Recall@10", "Gold shown", "Last req.\\ tokens (k)", "Steps", "Seconds"], "llrrrrrrr",
+      caption="\\textbf{Descriptive results per model and arm} (B1, 500 main tasks, seeds 1--5): function Acc@10 (primary metric, with the repair), file Acc@5, function recall@10 under strict matching (without the repair, so it can fall below Acc@10), the share of episodes in which some tool output showed every gold function, the mean token count of the episode's last request (prompt plus completion, that is, the context size when the episode ends; not a sum over requests, which is several times larger), and mean steps and wall-clock seconds per episode (one RTX PRO 6000, 16--32 concurrent episodes).",
       label="tab:desc", small=False, star=True, size="scriptsize")
 
 # ---------------------------------------------------------------- endings (appendix) from the relabeled table
@@ -301,6 +301,16 @@ for t in STUDY: assert all(abs(VS[t][a]["valid"] - SR[t][a]["valid"]) < 6e-4 for
 rows = [[NAME[t].replace(" (FP8)", "")] + [f(SR[t][a]["valid"], 2, sign=False) for a in A6] + [pct(SR[t][a]["no_submit"]) for a in A6] + [f(SR[t][a]["canonical"], sign=False) for a in ("G", "PL", "ET")] for t in STUDY]
 write("tab_valid", rows, ["& \\multicolumn{6}{c}{Valid entry (share)} & \\multicolumn{6}{c}{No submission (\\%)} & \\multicolumn{3}{c}{Function Acc@10} \\\\\n\\cmidrule(lr){2-7}\\cmidrule(lr){8-13}\\cmidrule(lr){14-16}\nModel", "G", "E", "T", "ET", "PL", "N", "G", "E", "T", "ET", "PL", "N", "G", "PL", "ET"], "l" + "r" * 15,
       caption="\\textbf{Valid entries and missing submissions by tool set} (main runs; five seeds, two for N; post hoc). Left: share of episodes with at least one valid submitted entry. Middle: percentage of episodes that end without a submission. Right: function Acc@10 for grep-only, placebo and the full set. With grep only, Qwen3-4B and 8B fail to submit in about a third of their episodes. The placebo raises the valid-entry share of small Qwen3 models well above grep-only without raising accuracy. Without repository access, Gemma~4 E4B and 12B mostly do not answer.", label="tab:valid", star=True, size="scriptsize", sep=3)
+
+WG_ = SC["wording"]; PC_ = SC["paraphrase_contrast"]; rows = []
+h2main = one(B["H1_canonical"], model="qwen3-4b", arm="ET"), one(B["H1_canonical"], model="qwen3-32b-fp8", arm="ET")
+rows.append(["Main prompt", f(h2main[0]["delta"]) + " " + ci(h2main[0]["ci95"]), f(h2main[1]["delta"]) + " " + ci(h2main[1]["ci95"]),
+             f(SC["h2_steps"]["smaller_minus_32B"]["qwen3-4b"]["delta"]) + " " + ci(SC["h2_steps"]["smaller_minus_32B"]["qwen3-4b"]["ci95"]), f(W["main"]["delta"]) + " " + ci(W["main"]["ci95"])])
+for v, lab in (("p1", "Paraphrase 1"), ("p2", "Paraphrase 2")):
+    g4, g32 = WG_[v]["gain_ET_minus_G"]["qwen3-4b"], WG_[v]["gain_ET_minus_G"]["qwen3-32b-fp8"]
+    rows.append([lab, f(g4["delta"]) + " " + ci(g4["ci95"]), f(g32["delta"]) + " " + ci(g32["ci95"]), f(PC_[v]["delta"]) + " " + ci(PC_[v]["ci95"]), f(W[v]["delta"]) + " " + ci(W[v]["ci95"])])
+write("tab_wording", rows, ["Prompt", "ET$-$G, Qwen3-4B", "ET$-$G, Qwen3-32B", "4B gain $-$ 32B gain", "H3 difference"], "lllll",
+      caption="\\textbf{Sensitivity to the wording of the prompt} (block B4 and the matching main runs; 500 main tasks, five seeds; 95\\% CIs). The tool gain of each model, the difference between the two gains, and the H3 difference (Qwen3-4B with the full set minus Qwen3-32B with grep only) under the main prompt and the two paraphrases of Appendix~\\ref{app:harness}. Only the H3 wording condition was pre-specified; the gains and their difference under the paraphrases are post hoc. The tool gain and the size contrast keep their sign under every wording; the H3 difference moves the most.", label="tab:wording", star=True, size="footnotesize")
 
 # ---------------------------------------------------------------- no-access accuracy by how the issue mentions the target (appendix; post hoc)
 NB = SC["arm_N_buckets"]["per_model"]; rows = []

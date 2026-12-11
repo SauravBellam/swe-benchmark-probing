@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lllll}
+\toprule
+Prompt & ET$-$G, Qwen3-4B & ET$-$G, Qwen3-32B & 4B gain $-$ 32B gain & H3 difference \\
+\midrule
+Main prompt & +0.101 [+0.076, +0.126] & +0.026 [+0.007, +0.045] & +0.075 [+0.047, +0.104] & $-$0.074 [$-$0.100, $-$0.048] \\
+Paraphrase 1 & +0.126 [+0.098, +0.156] & +0.039 [+0.018, +0.059] & +0.087 [+0.053, +0.121] & $-$0.043 [$-$0.070, $-$0.016] \\
+Paraphrase 2 & +0.149 [+0.122, +0.176] & +0.030 [+0.012, +0.047] & +0.119 [+0.090, +0.148] & $-$0.004 [$-$0.030, +0.023] \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Sensitivity to the wording of the prompt} (block B4 and the matching main runs; 500 main tasks, five seeds; 95\% CIs). The tool gain of each model, the difference between the two gains, and the H3 difference (Qwen3-4B with the full set minus Qwen3-32B with grep only) under the main prompt and the two paraphrases of Appendix~\ref{app:harness}. Only the H3 wording condition was pre-specified; the gains and their difference under the paraphrases are post hoc. The tool gain and the size contrast keep their sign under every wording; the H3 difference moves the most.}
+\label{tab:wording}
+\end{table*}
