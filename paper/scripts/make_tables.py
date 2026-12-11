@@ -169,10 +169,10 @@ def h3row(label, r): return [label, f(r["delta"]), ci(r["ci95"]), f(r["lower95_o
 assert abs(HS["pooled_1250"]["delta"] - H3["delta"]) < 5e-4 and abs(HS["main_500"]["delta"] - H3["wording"]["main"]["delta"]) < 5e-4   # the recomputation agrees with the frozen analysis
 W = H3["wording"]   # rows other than the extension split are printed from the frozen analysis, so its bootstrap draws are the ones reported
 h3c = lambda label, r: [label, f(r["delta"]), ci(r["ci95"]), f(r["lower95_one_sided"])]
-rows = [h3c("1,250 tasks (primary)", H3), h3c("\\quad 500 main", W["main"]), h3c("\\quad 750 extension", HS["extension_750"]),
+rows = [h3c("1,250 tasks", H3), h3c("\\quad 500 main", W["main"]), h3c("\\quad 750 extension", HS["extension_750"]),
         h3c("\\midrule Paraphrase 1, 500 main", W["p1"]), h3c("Paraphrase 2, 500 main", W["p2"])]
 write("tab_h3", rows, ["Tasks and prompt", "$\\Delta$", "95\\% CI", "Bound"], "lrlr",
-      caption="\\textbf{H3.} Qwen3-4B with the full tool set minus Qwen3-32B with grep only, function Acc@10, five seeds. Bound: one-sided 95\\% lower bound; non-inferiority requires it to exceed $-0.05$ on the first row. The pre-specified wording condition is that $\\Delta$ stay above $-0.05$ under both paraphrases, which it does. The main/extension split is post hoc.", label="tab:h3", star=True)
+      caption="\\textbf{H3.} Qwen3-4B with the full tool set minus Qwen3-32B with grep only, function Acc@10, five seeds. Bound: one-sided 95\\% lower bound; non-inferiority requires it to exceed $-0.05$ on the first row. The pre-specified wording condition is that $\\Delta$ stay above $-0.05$ under both paraphrases, which it does. The main/extension split is post hoc.", label="tab:h3", size="footnotesize", sep=2.5)
 
 # ---------------------------------------------------------------- descriptive by size and arm (appendix)
 rows = []
